@@ -30,6 +30,85 @@ export function selectInterviewQuestion(conceptId, askedIds = []) {
 
 const FILLERS = ["um", "uh", "like", "actually", "basically", "youknow", "err"];
 
+// --- Number-word normalisation ---------------------------------------------
+// Speech recognition often writes numbers as words ("eight hundred and
+// eighty"), while rubric keywords use digits ("880"). Convert spoken number
+// sequences to digits before matching so spoken answers aren't penalised
+// for the transcriber's formatting.
+const ONES = {
+  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7,
+  eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13,
+  fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+};
+const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const isNumberWord = (w) =>
+  w in ONES || w in TENS || w === "hundred" || w === "thousand" || w === "million" || w === "point";
+
+/** "eight hundred and eighty" -> "880"; "three point five" -> "3.5". */
+export function normalizeNumberWords(text) {
+  const tokens = String(text ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  const out = [];
+  let i = 0;
+  while (i < tokens.length) {
+    if (!isNumberWord(tokens[i])) {
+      out.push(tokens[i]);
+      i++;
+      continue;
+    }
+    // Consume one number sequence (allowing "and" between parts).
+    let total = 0;
+    let current = 0;
+    let decimal = null;
+    let sawAny = false;
+    while (i < tokens.length) {
+      const w = tokens[i];
+      if (w in ONES) { current += ONES[w]; sawAny = true; }
+      else if (w in TENS) { current += TENS[w]; sawAny = true; }
+      else if (w === "hundred") { current = (current || 1) * 100; sawAny = true; }
+      else if (w === "thousand") { total += (current || 1) * 1000; current = 0; sawAny = true; }
+      else if (w === "million") { total += (current || 1) * 1000000; current = 0; sawAny = true; }
+      else if (w === "point") { decimal = ""; }
+      else if (w === "and" && sawAny && decimal === null) {
+        // connector inside a number ("eight hundred and eighty") — peek ahead
+        const next = tokens[i + 1];
+        if (next && isNumberWord(next)) { i++; continue; }
+        break;
+      } else break;
+      i++;
+      if (decimal !== null) {
+        // after "point", each following digit word extends the fraction
+        while (i < tokens.length && tokens[i] in ONES && ONES[tokens[i]] < 10) {
+          decimal += String(ONES[tokens[i]]);
+          i++;
+        }
+        break;
+      }
+    }
+    if (sawAny) out.push(String(total + current) + (decimal ? `.${decimal}` : ""));
+  }
+  return out.join(" ");
+}
+
+// Spelling-variant-insensitive term match: "generalisation" matches
+// "generalization", plurals match singulars, digits match number words
+// (caller passes already-normalised text).
+function termMatches(normalizedText, rawTerm) {
+  const variants = (s) =>
+    s
+      .replace(/isation/g, "ization")
+      .replace(/isations/g, "izations")
+      .replace(/ising/g, "izing")
+      .replace(/ise\b/g, "ize");
+  const hay = variants(normalizedText);
+  const term = variants(String(rawTerm).toLowerCase());
+  if (hay.includes(term)) return true;
+  if (/^[a-z]+$/.test(term) && term.length > 3) {
+    if (term.endsWith("s") && hay.includes(term.slice(0, -1))) return true;
+    if (hay.includes(`${term}s`)) return true;
+  }
+  return false;
+}
+
 // Core vocabulary a genuine answer on each topic naturally uses. Combined
 // with the question's rubric keywords, this is the topic-relevance test:
 // an answer can hit generic rubric words ("data", "model") while actually
@@ -55,9 +134,9 @@ const TOPIC_TERMS = {
  */
 export function scoreInterviewAnswer(answerText, question, { durationSec = 0, mode = "typed" } = {}) {
   const text = String(answerText ?? "");
-  const lower = text.toLowerCase();
+  const lower = normalizeNumberWords(text);
   const keywords = question?.keywords ?? [];
-  const matched = keywords.filter((k) => lower.includes(k.toLowerCase()));
+  const matched = keywords.filter((k) => termMatches(lower, k));
   const missing = keywords.filter((k) => !matched.includes(k));
   const coverage = keywords.length ? matched.length / keywords.length : 0;
 
@@ -82,7 +161,7 @@ export function scoreInterviewAnswer(answerText, question, { durationSec = 0, mo
       ...(TOPIC_TERMS[question?.conceptId] ?? []),
     ]),
   ];
-  const topicHits = topicTerms.filter((t) => lower.includes(t)).length;
+  const topicHits = topicTerms.filter((t) => termMatches(lower, t)).length;
   const topicRatio = topicTerms.length ? topicHits / topicTerms.length : 0;
   const offTopic = topicHits < 4;
   if (offTopic) score = Math.min(score, 24);

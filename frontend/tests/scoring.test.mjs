@@ -9,7 +9,8 @@ import { applyDiagnostic, scoreDiagnostic, selectDiagnosticQuestions } from "../
 import { applyPractice, practiceQuestionsFor, weakestConceptForTarget } from "../src/lib/practice.js";
 import { TARGETS } from "../src/lib/data.js";
 import { compareClaims, extractClaimedSkills } from "../src/lib/resumeSkills.js";
-import { applyInterviewAnswer, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget as interviewWeakest } from "../src/lib/interview.js";
+import { applyInterviewAnswer, normalizeNumberWords, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget as interviewWeakest } from "../src/lib/interview.js";
+import { parseJudgeJson } from "../src/lib/aiJudge.js";
 import { computeDeliveryMetrics, describeDelivery } from "../src/lib/voiceMetrics.js";
 import { generateCareerPath, placementScenarios } from "../src/lib/careerPath.js";
 import { summariseFairnessSlices, supportNotes, weakestProfileConcepts } from "../src/lib/faculty.js";
@@ -269,6 +270,15 @@ const framesWith = (silentFrames) => [
 ];
 check("voice: 6s continuous silence measured as longest pause 6s", computeDeliveryMetrics(framesWith(60)).longestPauseSec === 6);
 check("voice: 3s pause is NOT flagged as a long pause; 6s is", !/long pause/.test(describeDelivery({ deliveryScore: 80, longestPauseSec: 3, pitchVariability: 0.15, silenceRatio: 0.15, loudnessCv: 0.4 })?.summary ?? "x") && /long pause of about 6 seconds/.test(describeDelivery({ deliveryScore: 60, longestPauseSec: 6, pitchVariability: 0.15, silenceRatio: 0.3, loudnessCv: 0.4 })?.summary ?? ""));
+
+// Number words + BYOK judge parsing
+check("normalizeNumberWords: eight hundred and eighty -> 880", normalizeNumberWords("eight hundred and eighty").includes("880"));
+check("normalizeNumberWords: three point five -> 3.5, two thousand twenty four -> 2024", normalizeNumberWords("three point five").includes("3.5") && normalizeNumberWords("two thousand and twenty four").includes("2024"));
+check("scoreInterviewAnswer: spoken 880 matches digit keyword 880", (() => { const s = scoreInterviewAnswer("The total is eight hundred and eighty rupees after the discount.", { conceptId: "aptitude", keywords: ["880", "discount"], prompt: "x" }, { mode: "typed" }); return s.matched.includes("880"); })());
+check("scoreInterviewAnswer: generalization spelling matches generalisation keyword", (() => { const s = scoreInterviewAnswer("Good generalization needs regularization and validation data.", { conceptId: "ml-basics", keywords: ["generalisation", "regularisation"], prompt: "x" }, { mode: "typed" }); return s.matched.includes("generalisation") && s.matched.includes("regularisation"); })());
+check("parseJudgeJson: clean JSON verdict", (() => { const v = parseJudgeJson('{"score": 82, "covered": ["overfitting"], "missing": ["regularisation"], "feedback": "Solid start.", "relevant": true}'); return v?.score === 82 && v.covered[0] === "overfitting" && v.relevant === true; })());
+check("parseJudgeJson: fenced/messy reply still parses, score clamped", (() => { const v = parseJudgeJson("Here you go:\n```json\n{\"score\": 140, \"covered\": [], \"missing\": [\"x\"], \"feedback\": \"ok\"}\n```"); return v?.score === 100 && v.relevant === true; })());
+check("parseJudgeJson: garbage -> null", parseJudgeJson("no json here") === null && parseJudgeJson("") === null);
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
