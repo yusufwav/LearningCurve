@@ -1,0 +1,221 @@
+import { useMemo, useState } from "react";
+import { generateCareerPath, placementScenarios } from "../lib/careerPath.js";
+
+const API = "http://localhost:8000";
+
+const bandWords = (band) =>
+  band === "likely" ? "Looking likely" : band === "possible" ? "Possible — worth pushing" : "An uphill one for now";
+
+export default function CareerView({ profile, target, result, onNavigate }) {
+  const path = useMemo(() => generateCareerPath(profile, target), [profile, target]);
+  const [placement, setPlacement] = useState({ state: "idle", data: null, base: null, scenarios: [] });
+
+  const checkPlacement = async () => {
+    const { base, scenarios } = placementScenarios(profile);
+    setPlacement({ state: "loading", data: null, base, scenarios: [] });
+    try {
+      const res = await fetch(`${API}/placement`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(base),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      // What-if steps: each asks the model "with this one change, what happens?"
+      const evaluated = await Promise.all(
+        scenarios.map(async (scenario) => {
+          try {
+            const cfRes = await fetch(`${API}/counterfactual`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ base, changes: scenario.changes }),
+            });
+            if (!cfRes.ok) throw new Error(`HTTP ${cfRes.status}`);
+            return { ...scenario, cf: await cfRes.json() };
+          } catch {
+            return { ...scenario, cf: null };
+          }
+        })
+      );
+      evaluated.sort((a, b) => (b.cf?.delta ?? -Infinity) - (a.cf?.delta ?? -Infinity));
+      setPlacement({ state: "done", data, base, scenarios: evaluated });
+    } catch {
+      setPlacement({ state: "error", data: null, base, scenarios: [] });
+    }
+  };
+
+  return (
+    <section className="card career-card">
+      <span className="eyebrow">Career &amp; path</span>
+      <h2 className="adm-title">Raising your odds, step by step</h2>
+      <p className="adm-sub">
+        Two different numbers live here. Your <strong>readiness</strong> ({result.index}/100 for{" "}
+        {target.label}) is this app&apos;s own gated score. Your{" "}
+        <strong>placement chance</strong> below comes from a separate model trained on real
+        placement records — useful as a compass, never a verdict.
+      </p>
+
+      {result.gatesConsidered?.length > 0 && (
+        <div className="gate-list" aria-live="polite">
+          {result.gatesConsidered.map((g) => (
+            <p key={g.id} className={g.binding ? "gate-line binding" : "gate-line"}>
+              {g.binding ? "Heads-up — " : "Checked — "}
+              {g.message}
+            </p>
+          ))}
+        </div>
+      )}
+
+      <h3 className="fit-title career-section-title">
+        Your path to {target.label}
+        {path.steps.length > 0 && (
+          <span className="career-total">
+            {" "}· {path.steps.length} steps · about {path.totalWeeks} weeks of focused practice
+          </span>
+        )}
+      </h3>
+      <p className="adm-sub">
+        Foundations come before the topics that depend on them. Inside each layer, the biggest
+        gap goes first — that&apos;s the fastest honest progress.
+      </p>
+
+      {path.steps.length === 0 ? (
+        <p className="result-line">
+          Every {target.label} topic is already at its goal. Keep things warm with light practice
+          so nothing slips, and enjoy the view from up here.
+        </p>
+      ) : (
+        <ol className="path-list">
+          {path.steps.map((step, i) => (
+            <li key={step.conceptId} className="path-step">
+              <span className="path-num" aria-hidden="true">{i + 1}</span>
+              <div className="path-main">
+                <div className="imp-row path-row">
+                  <span className="imp-label">{step.label}</span>
+                  <div
+                    className="imp-track"
+                    role="img"
+                    aria-label={`${step.label}: now ${step.mastery} out of 100, goal ${step.goal}`}
+                  >
+                    <i className="imp-white" style={{ width: `${step.mastery}%` }} />
+                    <i className="goal-tick" style={{ left: `${step.goal}%` }} aria-hidden="true" />
+                  </div>
+                  <span className="imp-nums">{step.mastery} → {step.goal}</span>
+                </div>
+                <p className="path-meta">
+                  Gap {step.gap} · about {step.effortWeeks} week{step.effortWeeks === 1 ? "" : "s"}
+                  {step.prerequisites.length > 0 && (
+                    <>
+                      {" "}· after{" "}
+                      {step.prerequisites
+                        .map((p) => `${p.label} (${p.mastery}/${p.goal}${p.ready ? ", ready" : ""})`)
+                        .join(", ")}
+                    </>
+                  )}
+                </p>
+                <p className="path-action">{step.action}</p>
+              </div>
+              <button
+                type="button"
+                className="btn-ghost path-btn"
+                onClick={() => onNavigate?.(step.tab)}
+              >
+                {step.tab === "interview" ? "Practise speaking" : "Practise now"}
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {path.ready.length > 0 && (
+        <p className="adm-note career-ready">
+          Already at goal: {path.ready.map((r) => `${r.label} (${r.mastery}/${r.goal})`).join(" · ")}
+        </p>
+      )}
+
+      <div className="risk-panel">
+        <h3 className="fit-title" style={{ marginTop: 0 }}>Placement chance &amp; what-if steps</h3>
+        <p className="adm-sub">
+          A model trained on 1,137 real Indian engineering placement records (after removing
+          duplicates). It only looks at CGPA, internships, backlog history and stream — never
+          gender, caste or income. Tap once and we also ask it what one change at a time would do.
+        </p>
+        <div className="quiz-nav" style={{ marginTop: 16 }}>
+          <span className="adm-note">Needs the backend on — the study path above works either way.</span>
+          <button type="button" className="btn-primary" onClick={checkPlacement} disabled={placement.state === "loading"}>
+            {placement.state === "loading" ? "Asking the model…" : "Check my placement chance"}
+          </button>
+        </div>
+
+        {placement.state === "error" && (
+          <p className="risk-error">
+            Couldn&apos;t reach the placement model just now. Start the backend (Overview shows
+            Connected/Offline at the top) and tap again — your study path above is unaffected.
+          </p>
+        )}
+
+        {placement.state === "done" && placement.data && (
+          <div aria-live="polite">
+            <div className="risk-result" style={{ marginTop: 18 }}>
+              <div className="risk-head">
+                <div>
+                  <p className="risk-big">{Math.round(placement.data.placement_probability * 100)}%</p>
+                  <p className="risk-words">{bandWords(placement.data.placement_band)}</p>
+                </div>
+                <p className="risk-note">
+                  Estimated from CGPA {placement.base.cgpa}, {placement.base.internships}{" "}
+                  internship{placement.base.internships === 1 ? "" : "s"}, backlog history{" "}
+                  {placement.base.historyOfBacklogs ? "yes" : "no"}, stream {placement.base.stream}.
+                  Model holdout accuracy check (AUC) {placement.data.model_holdout_auc?.toFixed(3) ?? "—"}.
+                </p>
+              </div>
+              <div className="risk-drivers">
+                {placement.data.drivers?.map((d) => (
+                  <div className="result-row" key={d.factor}>
+                    <span>{d.factor}</span>
+                    <span className="result-count">
+                      {d.factor.startsWith("stream:")
+                        ? d.value > 0
+                          ? "your stream"
+                          : "—"
+                        : d.factor === "backlog history"
+                          ? d.value > 0
+                            ? "yes"
+                            : "no"
+                          : d.value}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <h4 className="career-sub">If you changed one thing</h4>
+            <div className="scenario-grid">
+              {placement.scenarios.map((s) => (
+                <article key={s.id} className="scenario-card">
+                  <h5>{s.label}</h5>
+                  <p className="scenario-detail">{s.detail}</p>
+                  {s.cf ? (
+                    <p className="scenario-delta">
+                      {Math.round(s.cf.base_probability * 100)}% → {Math.round(s.cf.counterfactual_probability * 100)}%
+                      <span className={s.cf.delta > 0 ? "delta-up" : "delta-flat"}>
+                        {" "}({s.cf.delta > 0 ? "+" : ""}{Math.round(s.cf.delta * 100)} pts)
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="scenario-detail">Not available right now.</p>
+                  )}
+                </article>
+              ))}
+            </div>
+            <p className="adm-note">
+              These are model estimates for similar past students — guidance for choosing your next
+              move, not a promise about you.
+            </p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

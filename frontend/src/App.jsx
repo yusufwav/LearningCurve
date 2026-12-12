@@ -11,6 +11,7 @@ import AdmissionView from "./components/AdmissionView.jsx";
 import AcademicsView from "./components/AcademicsView.jsx";
 import ResumeView from "./components/ResumeView.jsx";
 import InterviewView from "./components/InterviewView.jsx";
+import CareerView from "./components/CareerView.jsx";
 
 const API = "http://localhost:8000";
 
@@ -304,6 +305,8 @@ export default function App() {
             <ResumeView profile={profile} setProfile={setProfile} />
           ) : tab === "interview" ? (
             <InterviewView profile={profile} setProfile={setProfile} target={target} />
+          ) : tab === "career" ? (
+            <CareerView profile={profile} target={target} result={result} onNavigate={setTab} />
           ) : (
             <ViewPlaceholder {...PLACEHOLDERS[tab]} />
           )}
