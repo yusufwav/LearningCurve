@@ -10,7 +10,7 @@ import { applyPractice, practiceQuestionsFor, weakestConceptForTarget } from "..
 import { TARGETS } from "../src/lib/data.js";
 import { compareClaims, extractClaimedSkills } from "../src/lib/resumeSkills.js";
 import { applyInterviewAnswer, normalizeNumberWords, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget as interviewWeakest } from "../src/lib/interview.js";
-import { parseJudgeJson } from "../src/lib/aiJudge.js";
+import { DECISION_PRESETS, decisionsUrl, isDeciderModel, isReasoningModel, parseInterviewDecision, parseDecisionResume, parseJudgeJson, parseResumeJson } from "../src/lib/aiJudge.js";
 import { computeDeliveryMetrics, describeDelivery } from "../src/lib/voiceMetrics.js";
 import { generateCareerPath, placementScenarios } from "../src/lib/careerPath.js";
 import { summariseFairnessSlices, supportNotes, weakestProfileConcepts } from "../src/lib/faculty.js";
@@ -279,6 +279,17 @@ check("scoreInterviewAnswer: generalization spelling matches generalisation keyw
 check("parseJudgeJson: clean JSON verdict", (() => { const v = parseJudgeJson('{"score": 82, "covered": ["overfitting"], "missing": ["regularisation"], "feedback": "Solid start.", "relevant": true}'); return v?.score === 82 && v.covered[0] === "overfitting" && v.relevant === true; })());
 check("parseJudgeJson: fenced/messy reply still parses, score clamped", (() => { const v = parseJudgeJson("Here you go:\n```json\n{\"score\": 140, \"covered\": [], \"missing\": [\"x\"], \"feedback\": \"ok\"}\n```"); return v?.score === 100 && v.relevant === true; })());
 check("parseJudgeJson: garbage -> null", parseJudgeJson("no json here") === null && parseJudgeJson("") === null);
+
+check("decision presets: decider-flash first, all OpenRouter-based", DECISION_PRESETS.length >= 3 && DECISION_PRESETS[0].model === "perplexity/pplx-decider-flash-v1.3:free" && DECISION_PRESETS.every((p) => p.baseUrl.startsWith("https://openrouter.ai/") && p.model.length > 3));
+check("isReasoningModel: sonar-reasoning + decider + nemotron detected, mini not", isReasoningModel("perplexity/sonar-reasoning-pro") && isReasoningModel("perplexity/pplx-decider-v1.3:free") && isReasoningModel("nvidia/nemotron-3-nano") && !isReasoningModel("openai/gpt-4o-mini"));
+check("parseResumeJson: valid claims kept, unknown concept dropped, dupes merged", (() => { const v = parseResumeJson('{"skills":[{"conceptId":"python","term":"pandas","evidence":"dashboards"},{"conceptId":"python","term":"pandas","evidence":"again"},{"conceptId":"cooking","term":"knife","evidence":"x"}],"summary":"Data-heavy resume."}'); return v?.claims.python.length === 1 && v.claims.python[0] === "pandas" && !("cooking" in v.claims) && v.summary.includes("Data-heavy"); })());
+check("parseResumeJson: garbage -> null", parseResumeJson("not json") === null);
+
+check("isDeciderModel: pplx-decider variants + jev detected, chat models not", isDeciderModel("perplexity/pplx-decider-flash-v1.3:free") && isDeciderModel("perplexity/pplx-decider-v1.3:free") && isDeciderModel("typesafe/jev-1.14") && !isDeciderModel("perplexity/sonar-reasoning-pro") && !isDeciderModel("openai/gpt-4o-mini"));
+check("decisionsUrl: openrouter v1 base -> alpha decisions endpoint", decisionsUrl("https://openrouter.ai/api/v1") === "https://openrouter.ai/api/alpha/decisions" && decisionsUrl("https://openrouter.ai/api/v1/") === "https://openrouter.ai/api/alpha/decisions");
+check("parseInterviewDecision: score 3.2/4 -> 80, relevant kept", (() => { const v = parseInterviewDecision({ on_topic: { type: "noul", noul: 0.9 }, quality: { type: "score", score: 3.2 } }); return v?.score === 80 && v.relevant === true; })());
+check("parseInterviewDecision: off-topic noul caps score at 24; refusal -> null", (() => { const v = parseInterviewDecision({ on_topic: { type: "noul", noul: 0.1 }, quality: { type: "score", score: 3.5 } }); const r = parseInterviewDecision({ on_topic: { type: "refusal" }, quality: { type: "score", score: 2 } }); return v?.score === 24 && v.relevant === false && r === null; })());
+check("parseDecisionResume: noul>=0.5 claims only valid concepts", (() => { const v = parseDecisionResume({ claim_python: { type: "noul", noul: 0.95 }, claim_sql: { type: "noul", noul: 0.2 }, claim_dsa: { type: "refusal" } }); return v?.claims.python?.[0] === "Python" && !("sql" in v.claims) && !("dsa" in v.claims); })());
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
