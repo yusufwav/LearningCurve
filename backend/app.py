@@ -10,12 +10,14 @@ import joblib
 import pandas as pd
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 ARTIFACTS = Path(__file__).parent / "artifacts"
 MODEL_PATH = ARTIFACTS / "model.joblib"
 METRICS_PATH = ARTIFACTS / "metrics.json"
 COHORT_PATH = ARTIFACTS / "cohort.csv"
+PLACEMENT_MODEL_PATH = ARTIFACTS / "placement_model.joblib"
+PLACEMENT_METRICS_PATH = ARTIFACTS / "placement_metrics.json"
 
 app = FastAPI(title="LearningCurve ML API")
 app.add_middleware(
@@ -29,6 +31,12 @@ _model = joblib.load(MODEL_PATH) if MODEL_PATH.exists() else None
 _metrics = json.loads(METRICS_PATH.read_text()) if METRICS_PATH.exists() else {}
 FEATURES = _metrics.get("features", [])
 _cohort = pd.read_csv(COHORT_PATH) if COHORT_PATH.exists() else pd.DataFrame()
+_placement_model = joblib.load(PLACEMENT_MODEL_PATH) if PLACEMENT_MODEL_PATH.exists() else None
+_placement_metrics = (
+    json.loads(PLACEMENT_METRICS_PATH.read_text()) if PLACEMENT_METRICS_PATH.exists() else {}
+)
+_PLACEMENT_FEATURES = _placement_metrics.get("features", [])
+_PLACEMENT_STREAMS = _placement_metrics.get("stream_categories", [])
 
 # Direction of risk per feature: -1 means lower value = higher risk
 _RISK_DIRECTION = {
@@ -63,6 +71,8 @@ def health():
         "model_loaded": _model is not None,
         "holdout_auc": _metrics.get("holdout_auc"),
         "holdout_accuracy": _metrics.get("holdout_accuracy"),
+        "placement_model_loaded": _placement_model is not None,
+        "placement_holdout_auc": _placement_metrics.get("holdout_auc"),
     }
 
 
@@ -108,6 +118,88 @@ def cohort_summary():
         "feature_importances": _metrics.get("feature_importances", {}),
         "holdout_auc": _metrics.get("holdout_auc"),
         "holdout_accuracy": _metrics.get("holdout_accuracy"),
+    }
+
+
+class PlacementFeatures(BaseModel):
+    cgpa: float = Field(..., ge=0, le=10)
+    internships: int = Field(..., ge=0, le=20)
+    historyOfBacklogs: bool
+    stream: str
+
+
+class CounterfactualRequest(BaseModel):
+    base: PlacementFeatures
+    changes: dict
+
+
+def _placement_row(f: PlacementFeatures) -> pd.DataFrame:
+    row = {name: 0.0 for name in _PLACEMENT_FEATURES}
+    if "Internships" in row:
+        row["Internships"] = float(f.internships)
+    if "CGPA" in row:
+        row["CGPA"] = float(f.cgpa)
+    if "HistoryOfBacklogs" in row:
+        row["HistoryOfBacklogs"] = 1.0 if f.historyOfBacklogs else 0.0
+    key = f"Stream_{f.stream}"
+    if key in row:
+        row[key] = 1.0
+    return pd.DataFrame([row])[_PLACEMENT_FEATURES]
+
+
+def _placement_probability(f: PlacementFeatures) -> float:
+    return float(_placement_model.predict_proba(_placement_row(f))[0, 1])
+
+
+def _placement_band(p: float) -> str:
+    return "likely" if p >= 0.65 else "possible" if p >= 0.4 else "unlikely"
+
+
+@app.post("/placement")
+def placement(f: PlacementFeatures):
+    if _placement_model is None:
+        raise HTTPException(503, "Placement model not trained yet — run train_placement.py")
+    proba = _placement_probability(f)
+    imp = _placement_metrics.get("feature_importances", {})
+    labels = {"Internships": "internships", "CGPA": "CGPA", "HistoryOfBacklogs": "backlog history"}
+    row = _placement_row(f).iloc[0]
+    drivers = [
+        {
+            "factor": labels.get(name, name.replace("Stream_", "stream: ")),
+            "value": float(row[name]),
+            "importance": round(float(imp.get(name, 0)), 4),
+        }
+        for name in sorted(imp, key=lambda n: -imp[n])[:3]
+    ]
+    return {
+        "placement_probability": round(proba, 4),
+        "placement_band": _placement_band(proba),
+        "drivers": drivers,
+        "model_holdout_auc": _placement_metrics.get("holdout_auc"),
+    }
+
+
+@app.post("/counterfactual")
+def counterfactual(req: CounterfactualRequest):
+    if _placement_model is None:
+        raise HTTPException(503, "Placement model not trained yet — run train_placement.py")
+    merged = req.base.model_dump()
+    merged.update(req.changes)
+    try:
+        cf = PlacementFeatures(**merged)
+    except ValidationError as e:
+        raise HTTPException(422, str(e))
+    base_p = _placement_probability(req.base)
+    cf_p = _placement_probability(cf)
+    base_dump = req.base.model_dump()
+    applied = {k: v for k, v in merged.items() if merged[k] != base_dump.get(k)}
+    return {
+        "base_probability": round(base_p, 4),
+        "counterfactual_probability": round(cf_p, 4),
+        "delta": round(cf_p - base_p, 4),
+        "applied_changes": applied,
+        "base_band": _placement_band(base_p),
+        "counterfactual_band": _placement_band(cf_p),
     }
 
 
