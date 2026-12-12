@@ -8,6 +8,7 @@ import { academicComponentFromRisk, buildModel1Features, buildPlacementFeatures,
 import { applyDiagnostic, scoreDiagnostic, selectDiagnosticQuestions } from "../src/lib/diagnostic.js";
 import { applyPractice, practiceQuestionsFor, weakestConceptForTarget } from "../src/lib/practice.js";
 import { TARGETS } from "../src/lib/data.js";
+import { compareClaims, extractClaimedSkills } from "../src/lib/resumeSkills.js";
 
 let failures = 0;
 const check = (name, cond) => {
@@ -186,6 +187,16 @@ check("practiceQuestionsFor: 3 DSA questions", dsaQs.length === 3 && dsaQs.every
 const practiceRight = applyPractice(structuredClone(priya), dsaQs, Object.fromEntries(dsaQs.map((q) => [q.id, q.answerIndex])));
 check("applyPractice: all correct DSA +18 -> 56, source quiz", getConcept(practiceRight, "dsa").mastery === 56 && getConcept(practiceRight, "dsa").source === "quiz");
 check("weakestConceptForTarget: Priya/SDE -> dsa", weakestConceptForTarget(priya, TARGETS.sde) === "dsa");
+
+// Resume claimed-vs-validated logic
+const claimed = extractClaimedSkills("Built REST APIs with Python and React. Used SQL databases and machine learning with scikit-learn. Skilled in algorithms and data structures.");
+check("extractClaimedSkills: finds python/backend/react/sql/ml/dsa", ["python", "backend-apis", "web-react", "sql", "ml-basics", "dsa"].every((id) => claimed[id]?.length > 0));
+check("extractClaimedSkills: empty text -> {}", Object.keys(extractClaimedSkills("")).length === 0);
+const comparison = compareClaims(priya, claimed);
+const rowOf = (id) => comparison.rows.find((r) => r.conceptId === id);
+check("compareClaims: Python backed (68), DSA unproven (38), ML unproven (18)", rowOf("python").status === "backed" && rowOf("dsa").status === "unproven" && rowOf("ml-basics").status === "unproven");
+check("compareClaims: unclaimed concept -> not-claimed", rowOf("os").status === "not-claimed");
+check("compareClaims: validated component derived (score 47, conf 1)", comparison.validatedComponent.score === 47 && comparison.validatedComponent.confidence === 1);
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
