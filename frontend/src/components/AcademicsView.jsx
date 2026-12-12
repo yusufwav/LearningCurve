@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CONCEPTS } from "../lib/data.js";
 import { getConcept } from "../lib/profile.js";
 import { applyPractice, practiceQuestionsFor, weakestConceptForTarget } from "../lib/practice.js";
@@ -15,6 +15,16 @@ export default function AcademicsView({ profile, setProfile, target }) {
   const [studyHours, setStudyHours] = useState(profile.studyHoursWeek ?? "");
   const [onTimePct, setOnTimePct] = useState(profile.onTimeRatio != null ? Math.round(profile.onTimeRatio * 100) : "");
   const [risk, setRisk] = useState({ state: "idle", data: null });
+  const [impression, setImpression] = useState(null); // { pre, estimate, conceptId }
+  const [grown, setGrown] = useState(false);
+
+  // Amber impression bar grows ~1s after results appear (immediately if reduced motion,
+  // decided at submit time below — the effect only owns the timer).
+  useEffect(() => {
+    if (!submitted || !impression || grown) return undefined;
+    const t = window.setTimeout(() => setGrown(true), 1000);
+    return () => window.clearTimeout(t);
+  }, [submitted, impression, grown]);
 
   const questions = useMemo(() => practiceQuestionsFor(conceptId), [conceptId]);
   const question = questions[index];
@@ -25,9 +35,24 @@ export default function AcademicsView({ profile, setProfile, target }) {
     setAnswers({});
     setSubmitted(false);
     setIndex(0);
+    setImpression(null);
+    setGrown(false);
+  };
+
+  const resetPractice = () => {
+    setAnswers({});
+    setSubmitted(false);
+    setIndex(0);
+    setImpression(null);
+    setGrown(false);
   };
 
   const submitPractice = () => {
+    // Snapshot proven mastery BEFORE applying results — the white bar.
+    const pre = getConcept(profile, conceptId).mastery;
+    const estimate = scoreDiagnostic(questions, answers).percent;
+    setImpression({ pre, estimate, conceptId });
+    setGrown(Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches));
     setProfile((prev) => applyPractice(prev, questions, answers));
     setSubmitted(true);
   };
@@ -141,6 +166,38 @@ export default function AcademicsView({ profile, setProfile, target }) {
             You got {score.correct} of {score.total} right. Your map has been updated —
             have a look at Overview any time.
           </p>
+          {impression && (
+            <div className="impression-box">
+              <h3 className="imp-title">How you came across</h3>
+              <p className="imp-sub">
+                White is your level over time. Yellow is the impression from this quiz — roughly.
+                Interviews mostly see the yellow.
+              </p>
+              <div className="imp-row">
+                <span className="imp-label">{CONCEPTS.find((c) => c.id === impression.conceptId)?.label}</span>
+                <div
+                  className="imp-track"
+                  role="img"
+                  aria-label={`${CONCEPTS.find((c) => c.id === impression.conceptId)?.label}: proven level ${impression.pre} out of 100, quiz impression ${impression.estimate} out of 100`}
+                >
+                  <i className="imp-white" style={{ width: `${impression.pre}%` }} />
+                  <i
+                    className="imp-amber"
+                    style={{ width: grown ? `${impression.estimate}%` : "0%" }}
+                  />
+                </div>
+                <span className="imp-nums">{impression.pre} → {impression.estimate}</span>
+              </div>
+              <p className="impression-note">
+                {impression.estimate - impression.pre >= 20 &&
+                  "You came across stronger than your foundations yet — great for interviews. Now back the impression up with practice so the white bar catches up."}
+                {impression.estimate - impression.pre <= -20 &&
+                  "You know more than this quiz showed. Practising explaining out loud will help it come out under pressure."}
+                {Math.abs(impression.estimate - impression.pre) < 20 &&
+                  "Your impression and your proven level are close — what you show is what you've built."}
+              </p>
+            </div>
+          )}
           {questions.map((q) => {
             const chosen = answers[q.id];
             const ok = chosen === q.answerIndex;
@@ -159,14 +216,14 @@ export default function AcademicsView({ profile, setProfile, target }) {
             <button
               type="button"
               className="btn-ghost"
-              onClick={() => { setAnswers({}); setSubmitted(false); setIndex(0); }}
+              onClick={resetPractice}
             >
               Practise again
             </button>
             <button
               type="button"
               className="btn-primary"
-              onClick={() => { setAnswers({}); setSubmitted(false); setIndex(0); }}
+              onClick={resetPractice}
             >
               Pick another topic
             </button>

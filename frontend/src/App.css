@@ -352,6 +352,45 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .review-mark { font-weight: 650; color: var(--ok); }
 .review-item.wrong .review-mark { color: var(--gap); }
 .review-explain { margin: 5px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+.impression-box { margin-top: 22px; border-top: 1px solid var(--border); padding-top: 20px; }
+.imp-title { margin: 0; font-size: 18px; font-weight: 620; }
+.imp-sub { margin: 6px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--text-muted); max-width: 560px; }
+.imp-row {
+  display: grid;
+  grid-template-columns: 150px 1fr 110px;
+  align-items: center;
+  column-gap: 16px;
+  margin-top: 16px;
+  min-width: 0;
+}
+.imp-label { font-size: 13.5px; font-weight: 560; min-width: 0; }
+.imp-track { position: relative; height: 26px; min-width: 0; }
+.imp-track::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+}
+.imp-white, .imp-amber {
+  position: absolute;
+  left: 0; top: 50%;
+  transform: translateY(-50%);
+  height: 26px;
+  border-radius: 999px;
+}
+.imp-white { background: var(--text); }
+.imp-amber { background: var(--accent); transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+.imp-nums { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-secondary); text-align: right; white-space: nowrap; }
+.impression-note { margin: 12px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--text-secondary); max-width: 560px; }
+@media (max-width: 720px) {
+  .imp-row { grid-template-columns: 104px 1fr 76px; column-gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .imp-amber { transition: none; }
+}
 .risk-panel { margin-top: 30px; border-top: 1px solid var(--border); padding-top: 24px; }
 .habits-grid { margin-top: 16px; }
 .risk-error {
