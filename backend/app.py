@@ -272,6 +272,85 @@ def counterfactual(req: CounterfactualRequest):
     }
 
 
+def _strip_html(text: str, limit: int = 400) -> str:
+    import re
+
+    clean = re.sub(r"<[^>]+>", " ", str(text or ""))
+    return re.sub(r"\s+", " ", clean).strip()[:limit]
+
+
+@app.get("/jobs")
+def jobs(tag: str = ""):
+    """Live job listings for the Career map. Jobicy (free, no key) first,
+    Arbeitnow second. Only real listings are returned — the frontend adds
+    clearly-labelled synthetic demo jobs itself. Apply links always point
+    at the original posting on the source site (attribution terms)."""
+    import urllib.request
+    import urllib.parse
+
+    headers = {"User-Agent": "LearningCurve-hackathon/1.0"}
+    results = []
+    sources = []
+
+    def fetch_json(url):
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return json.loads(resp.read().decode("utf-8", "ignore"))
+
+    # Primary: Jobicy remote jobs filtered to India.
+    try:
+        q = {"count": 30, "geo": "india"}
+        if tag:
+            q["tag"] = tag
+        data = fetch_json("https://jobicy.com/api/v2/remote-jobs?" + urllib.parse.urlencode(q))
+        for j in data.get("jobs", []):
+            results.append({
+                "id": f"jobicy-{j.get('id')}",
+                "title": j.get("jobTitle", "Untitled role"),
+                "company": j.get("companyName", "Unknown company"),
+                "location": j.get("jobGeo") or "India (remote)",
+                "url": j.get("url", ""),
+                "excerpt": _strip_html(j.get("jobExcerpt") or j.get("jobDescription")),
+                "tags": [t for t in [j.get("jobIndustry"), j.get("jobLevel")] if t],
+                "source": "Jobicy",
+                "synthetic": False,
+            })
+        if results:
+            sources.append("Jobicy")
+    except Exception:
+        pass
+
+    # Secondary: Arbeitnow, kept only when the listing is India/remote-based.
+    if len(results) < 5:
+        try:
+            data = fetch_json("https://www.arbeitnow.com/api/job-board-api")
+            kept = 0
+            for j in data.get("data", []):
+                loc = str(j.get("location") or "")
+                if "india" not in loc.lower() and str(j.get("remote")) != "True":
+                    continue
+                results.append({
+                    "id": f"arbeitnow-{j.get('slug')}",
+                    "title": j.get("title", "Untitled role"),
+                    "company": j.get("company_name", "Unknown company"),
+                    "location": loc or "Remote",
+                    "url": j.get("url", ""),
+                    "excerpt": _strip_html(j.get("description")),
+                    "tags": j.get("tags") or [],
+                    "source": "Arbeitnow",
+                    "synthetic": False,
+                })
+                kept += 1
+                if kept >= 10:
+                    break
+            if kept:
+                sources.append("Arbeitnow")
+        except Exception:
+            pass
+
+    return {"jobs": results[:30], "sources_used": sources}
+
+
 class RealStudentFeatures(BaseModel):
     """UCI sem-1 schema for the real-data model (prediction point: end of sem 1)."""
     admission_grade: float = Field(..., ge=0, le=200)
