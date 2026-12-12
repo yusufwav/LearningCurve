@@ -1,4 +1,4 @@
-# SkillSetu architecture (foundation)
+# LearningCurve architecture (foundation)
 
 The house slab. Features are rooms built on top — none exist yet beyond placeholders.
 
@@ -31,7 +31,7 @@ docs/            this file
 }
 ```
 
-Every feature reads/writes this shape (localStorage key `skillsetu-profile-v1` in demo; one `user_concept_metrics` table in production). Concept writes go through `applyConceptResult` so trend/attempts/confidence stay consistent.
+Every feature reads/writes this shape (localStorage key `learningcurve-profile-v1` (legacy `skillsetu-profile-v1` read as fallback) in demo; one `user_concept_metrics` table in production). Concept writes go through `applyConceptResult` so trend/attempts/confidence stay consistent.
 
 ## Scoring contract
 

@@ -1,4 +1,4 @@
-# SkillSetu
+# LearningCurve
 
 **One skill graph that learns from seven features** — admission → academics → placement.
 

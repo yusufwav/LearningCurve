@@ -93,7 +93,7 @@ export default function App() {
     <main className="shell">
       <header>
         <div>
-          <h1>SkillSetu</h1>
+          <h1>LearningCurve</h1>
           <p>One skill graph · admission → academics → placement</p>
         </div>
         <span className={backendOnline ? "pill ok" : "pill"}>
@@ -125,7 +125,7 @@ export default function App() {
         <span className="muted">{profile.name} · CGPA {profile.cgpa} · {profile.arrears} arrears · attendance {profile.attendance}%</span>
       </div>
 
-      <nav className="tabs" role="tablist" aria-label="SkillSetu views">
+      <nav className="tabs" role="tablist" aria-label="LearningCurve views">
         {TABS.map(([key, label]) => (
           <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>{label}</button>
         ))}

@@ -21,7 +21,7 @@ from xgboost import XGBClassifier
 
 URL = "https://raw.githubusercontent.com/kaushalsharma02/Student-Placement-Prediction/main/collegePlace.csv"
 
-req = urllib.request.Request(URL, headers={"User-Agent": "skillsetu-experiment"})
+req = urllib.request.Request(URL, headers={"User-Agent": "learningcurve-experiment"})
 df = pd.read_csv(io.BytesIO(urllib.request.urlopen(req, timeout=30).read()))
 print(f"rows={len(df)} unique={df.drop_duplicates().shape[0]} "
       f"placed_rate={df['PlacedOrNot'].mean():.1%} "

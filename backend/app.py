@@ -1,4 +1,4 @@
-"""SkillSetu ML backend: XGBoost risk prediction + cohort aggregates.
+"""LearningCurve ML backend: XGBoost risk prediction + cohort aggregates.
 
 Run:  uvicorn app:app --reload --port 8000     (from backend/)
 Docs: http://localhost:8000/docs
@@ -17,7 +17,7 @@ MODEL_PATH = ARTIFACTS / "model.joblib"
 METRICS_PATH = ARTIFACTS / "metrics.json"
 COHORT_PATH = ARTIFACTS / "cohort.csv"
 
-app = FastAPI(title="SkillSetu ML API")
+app = FastAPI(title="LearningCurve ML API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # local hackathon demo (Vite on :5173)
