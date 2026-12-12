@@ -12,6 +12,7 @@ import { compareClaims, extractClaimedSkills } from "../src/lib/resumeSkills.js"
 import { applyInterviewAnswer, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget as interviewWeakest } from "../src/lib/interview.js";
 import { computeDeliveryMetrics, describeDelivery } from "../src/lib/voiceMetrics.js";
 import { generateCareerPath, placementScenarios } from "../src/lib/careerPath.js";
+import { summariseFairnessSlices, supportNotes, weakestProfileConcepts } from "../src/lib/faculty.js";
 
 let failures = 0;
 const check = (name, cond) => {
@@ -230,6 +231,18 @@ check("careerPath: steps carry gap/effort/action; ready list separate", priyaPat
 check("careerPath: Arjun/SDE near-ready (DSA/SQL/Backend gaps only)", (() => { const p = generateCareerPath(arjun, TARGETS.sde); return p.steps.map((s) => s.conceptId).join(",") === "dsa,backend-apis,sql" && p.ready.length === 7; })());
 check("placementScenarios: Priya gets internship+arrears+cgpa what-ifs", (() => { const s = placementScenarios(priya); return s.base.internships === 0 && s.scenarios.map((x) => x.id).join(",") === "internship,clear-arrears,cgpa" && s.scenarios[2].changes.cgpa === 6.9; })());
 check("placementScenarios: Arjun skips arrears scenario", placementScenarios(arjun).scenarios.map((x) => x.id).join(",") === "internship,cgpa");
+
+// Faculty logic
+const fairness = summariseFairnessSlices([
+  { key: "Gender=0", kind: "gender", code: "0", n: 438, dropout_rate: 0.297, auc: 0.919, recall: 0.792 },
+  { key: "Gender=1", kind: "gender", code: "1", n: 288, dropout_rate: 0.535, auc: 0.912, recall: 0.792 },
+  { key: "Course=171", kind: "course", code: "171", n: 42, dropout_rate: 0.357, auc: 0.756, recall: 0.867 },
+  { key: "Course=8014", kind: "course", code: "8014", n: 33, dropout_rate: 0.333, auc: 0.955, recall: 1.0 },
+]);
+check("fairness: gender pair labelled + gap ~0 pts", fairness.gender.length === 2 && fairness.gender[0].label === "Gender = 0" && fairness.genderRecallGapPts !== null && fairness.genderRecallGapPts < 1 && fairness.gender[0].recallPct === 79);
+check("fairness: course ranges summarised", fairness.courseCount === 2 && Math.abs(fairness.courseRecall.min - 0.867) < 1e-9 && fairness.courseRecall.max === 1);
+check("weakestProfileConcepts: Priya -> ML, SQL, DSA", weakestProfileConcepts(priya).map((c) => c.conceptId).join(",") === "ml-basics,sql,dsa");
+check("supportNotes: Priya attendance+arrears flagged", supportNotes(priya).length === 2 && supportNotes(arjun).length === 0);
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
