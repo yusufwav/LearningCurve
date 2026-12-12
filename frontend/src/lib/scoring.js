@@ -51,17 +51,27 @@ export function computeReadiness(profile, targetKey = "sde") {
   const target = TARGETS[resolvedTargetKey];
   const keys = Object.keys(COMPONENT_LABELS);
 
+  // Admission prior decays with stage + accumulated evidence: it seeds the
+  // profile at intake, then real semester evidence takes over (renormalised).
+  const yearN = finiteOrNull(safeProfile.year);
+  const year = yearN === null ? 2 : Math.max(1, Math.floor(yearN));
+  const stageFactor = year <= 1 ? 1 : year === 2 ? 0.8 : year === 3 ? 0.55 : 0.4;
+  const totalAttempts = Object.values(safeProfile.concepts ?? {}).reduce(
+    (s, c) => s + (finiteOrNull(c?.attempts) ?? 0), 0);
+  const evidenceFactor = Math.max(0.15, 1 / (1 + totalAttempts / 30));
+
   const available = keys
     .map((key) => {
       const comp = safeProfile.components?.[key] ?? { score: null, confidence: 0 };
       const rawScore = finiteOrNull(comp.score);
       const conf = finiteOrNull(comp.confidence);
+      const rawWeight = Number(target.weights?.[key] ?? 0);
       return {
         key,
         label: COMPONENT_LABELS[key],
         score: rawScore === null ? null : clampScore(rawScore),
         confidence: conf === null ? 0 : Math.min(1, Math.max(0, conf)),
-        baseWeight: Number(target.weights?.[key] ?? 0),
+        baseWeight: key === "admissionPrior" ? rawWeight * stageFactor * evidenceFactor : rawWeight,
       };
     })
     .filter((c) => c.score !== null && c.baseWeight > 0);

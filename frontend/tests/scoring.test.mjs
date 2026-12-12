@@ -1,7 +1,7 @@
 // Edge-case suite for lib/profile.js + lib/scoring.js. Run: npm test (in frontend/)
 import { PERSONAS } from "../src/lib/data.js";
 import { computeReadiness } from "../src/lib/scoring.js";
-import { applyConceptResult, getConcept, sanitizeProfile } from "../src/lib/profile.js";
+import { applyConceptResult, deriveDocumentsComponent, deriveExperienceComponent, getConcept, sanitizeProfile } from "../src/lib/profile.js";
 
 let failures = 0;
 const check = (name, cond) => {
@@ -12,7 +12,7 @@ const check = (name, cond) => {
 const priya = structuredClone(PERSONAS[0]);
 const arjun = structuredClone(PERSONAS[1]);
 
-check("Priya sde index 47", computeReadiness(priya, "sde").index === 47);
+check("Priya sde index 45 (post-decay)", computeReadiness(priya, "sde").index === 45);
 check("Arjun sde index 79", computeReadiness(arjun, "sde").index === 79);
 
 // Gates still bind on real evidence
@@ -92,6 +92,50 @@ check("sanitize: attendance clamped 100", dirty.attendance === 100);
 check("sanitize: concept sanitized", dirty.concepts.dsa.mastery === 0 && dirty.concepts.dsa.attempts === 3);
 check("sanitize: score clamped, '' -> null", dirty.components.academic.score === 100 && dirty.components.interview.score === null);
 check("sanitize: bad document status -> pending", dirty.documents.resume === "pending" && dirty.documents.transcript === "verified");
+
+// Recency timestamp
+const stamped = applyConceptResult(priya, "dsa", { scoreDelta: 4 });
+check("lastAttempt stamped on apply", typeof getConcept(stamped, "dsa").lastAttempt === "number" && getConcept(stamped, "dsa").lastAttempt > 0);
+const corruptTs = structuredClone(priya);
+corruptTs.concepts.dsa.lastAttempt = "x";
+check("corrupt lastAttempt -> null", getConcept(corruptTs, "dsa").lastAttempt === null);
+check("seed concepts have null lastAttempt", getConcept(priya, "dsa").lastAttempt === null);
+
+// Derivation helpers
+check("deriveDocuments: Priya seed -> 70/0.7", (() => { const d = deriveDocumentsComponent(priya); return d.score === 70 && d.confidence === 0.7; })());
+check("deriveDocuments: empty -> null", deriveDocumentsComponent({ documents: {} }).score === null);
+check("deriveExperience: null counts -> null", deriveExperienceComponent({ experienceCounts: { internships: null, projects: null } }).score === null);
+check("deriveExperience: 1 intern + 3 projects -> 71", deriveExperienceComponent({ experienceCounts: { internships: 1, projects: 3 } }).score === 71);
+check("deriveExperience: explicit zeros -> 0/0.4", (() => { const e = deriveExperienceComponent({ experienceCounts: { internships: 0, projects: 0 } }); return e.score === 0 && e.confidence === 0.4; })());
+
+// Admission-prior decay: early/low-evidence >> late/high-evidence weight
+const early = structuredClone(priya); early.year = 1;
+for (const c of Object.values(early.concepts)) c.attempts = 0;
+const late = structuredClone(priya); late.year = 4;
+for (const c of Object.values(late.concepts)) c.attempts += 200;
+const wEarly = computeReadiness(early, "sde").components.find((c) => c.key === "admissionPrior").weight;
+const wLate = computeReadiness(late, "sde").components.find((c) => c.key === "admissionPrior").weight;
+check("admission weight decays (early > late)", wEarly > wLate * 5);
+
+// Context is support-only: flipping it must not change the index
+const ctxFlip = structuredClone(priya);
+ctxFlip.context = { internetAccess: false, tuition: false, medium: "hindi", commuteMinutes: 120 };
+check("context invariance (fairness)", computeReadiness(ctxFlip, "sde").index === computeReadiness(priya, "sde").index);
+
+// sanitizeProfile: new schema fields
+const dirty2 = sanitizeProfile({
+  concepts: {}, components: {},
+  priorPercent: "abc", studyHoursWeek: 99, onTimeRatio: 2,
+  experienceCounts: { internships: "2", projects: -1 },
+  context: { internetAccess: "yes", tuition: true, medium: "hindi", commuteMinutes: -5 },
+  suggestions: [{ id: 5, type: 9, status: "bogus", confidence: 9 }, null, { status: "completed" }],
+});
+check("sanitize: priorPercent abc -> null", dirty2.priorPercent === null);
+check("sanitize: studyHoursWeek clamped 60", dirty2.studyHoursWeek === 60);
+check("sanitize: onTimeRatio clamped 1", dirty2.onTimeRatio === 1);
+check("sanitize: context typed (bad -> null, commute -> 0)", dirty2.context.internetAccess === null && dirty2.context.tuition === true && dirty2.context.medium === "hindi" && dirty2.context.commuteMinutes === 0);
+check("sanitize: suggestions filtered/defaulted", dirty2.suggestions.length === 2 && dirty2.suggestions[0].status === "suggested" && dirty2.suggestions[0].confidence === 1 && dirty2.suggestions[1].status === "completed");
+check("sanitize: experienceCounts coerced", dirty2.experienceCounts.internships === 2 && dirty2.experienceCounts.projects === 0);
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
