@@ -7,6 +7,7 @@ import AsciiBackground from "./components/AsciiBackground.jsx";
 import SkillGraph from "./components/SkillGraph.jsx";
 import ComponentScorecard from "./components/ComponentScorecard.jsx";
 import ViewPlaceholder from "./components/ViewPlaceholder.jsx";
+import AdmissionView from "./components/AdmissionView.jsx";
 
 const API = "http://localhost:8000";
 
@@ -287,6 +288,13 @@ export default function App() {
               <ComponentScorecard result={result} />
               <SkillGraph profile={profile} target={target} />
             </div>
+          ) : tab === "admission" ? (
+            <AdmissionView
+              profile={profile}
+              setProfile={setProfile}
+              onTargetChange={setTargetKey}
+              onSeeOverview={() => setTab("overview")}
+            />
           ) : (
             <ViewPlaceholder {...PLACEHOLDERS[tab]} />
           )}
