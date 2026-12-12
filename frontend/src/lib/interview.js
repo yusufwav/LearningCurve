@@ -30,6 +30,24 @@ export function selectInterviewQuestion(conceptId, askedIds = []) {
 
 const FILLERS = ["um", "uh", "like", "actually", "basically", "youknow", "err"];
 
+// Core vocabulary a genuine answer on each topic naturally uses. Combined
+// with the question's rubric keywords, this is the topic-relevance test:
+// an answer can hit generic rubric words ("data", "model") while actually
+// talking about something else — fewer than 4 distinct topic ideas spotted
+// means the answer is treated as off-topic and capped.
+const TOPIC_TERMS = {
+  python: ["variable", "function", "list", "dictionary", "loop", "string", "integer", "class", "object", "module", "exception", "tuple"],
+  aptitude: ["percentage", "ratio", "average", "speed", "distance", "profit", "series", "probability", "interest", "remainder", "total"],
+  communication: ["presentation", "audience", "team", "feedback", "explain", "listen", "conflict", "prepare", "structure", "message", "conversation", "clarify"],
+  dsa: ["array", "tree", "graph", "stack", "queue", "node", "pointer", "sorting", "searching", "complexity", "recursion", "hash"],
+  dbms: ["table", "row", "column", "primary key", "foreign key", "normalization", "transaction", "index", "query", "relation", "schema"],
+  os: ["process", "thread", "memory", "scheduling", "kernel", "deadlock", "context switch", "cpu", "operating system", "resource"],
+  sql: ["select", "join", "where", "group by", "order by", "table", "query", "aggregate", "filter", "rows", "clause"],
+  "web-react": ["component", "state", "props", "render", "jsx", "hook", "dom", "frontend", "user interface", "click", "page"],
+  "backend-apis": ["api", "endpoint", "request", "response", "server", "authentication", "rest", "database", "status code", "json", "route"],
+  "ml-basics": ["model", "training", "dataset", "predict", "classification", "regression", "features", "algorithm", "accuracy", "supervised", "overfitting", "validation"],
+};
+
 /**
  * Score a spoken/typed answer against the question's keyword rubric.
  * mode "speech" also factors pace (words per minute); typed answers are
@@ -54,7 +72,21 @@ export function scoreInterviewAnswer(answerText, question, { durationSec = 0, mo
   }
   const fillerRate = words ? fillerCount / words : 0;
   const base = mode === "speech" ? coverage * 0.7 + paceScore * 0.3 : coverage;
-  const score = Math.round(Math.min(1, Math.max(0, base - Math.min(0.15, fillerRate * 1.5))) * 100);
+  let score = Math.round(Math.min(1, Math.max(0, base - Math.min(0.15, fillerRate * 1.5))) * 100);
+
+  // Topic-relevance gate: count distinct on-topic ideas (rubric keywords +
+  // the concept's core vocabulary) actually present in the answer.
+  const topicTerms = [
+    ...new Set([
+      ...keywords.map((k) => k.toLowerCase()),
+      ...(TOPIC_TERMS[question?.conceptId] ?? []),
+    ]),
+  ];
+  const topicHits = topicTerms.filter((t) => lower.includes(t)).length;
+  const topicRatio = topicTerms.length ? topicHits / topicTerms.length : 0;
+  const offTopic = topicHits < 4;
+  if (offTopic) score = Math.min(score, 24);
+  else if (topicRatio < 0.18) score = Math.round(score * 0.75);
 
   return {
     score,
@@ -64,6 +96,10 @@ export function scoreInterviewAnswer(answerText, question, { durationSec = 0, mo
     wordCount: words,
     wpm,
     fillerCount,
+    topicHits,
+    topicTotal: topicTerms.length,
+    topicRatioPct: Math.round(topicRatio * 100),
+    offTopic,
   };
 }
 

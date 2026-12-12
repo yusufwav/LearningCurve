@@ -256,5 +256,19 @@ check("projectGeo: Delhi west of Kolkata west of Guwahati; Bengaluru south of De
 
 check("indiaZones: outline + 10 zone paths/bboxes present, sane viewBox", INDIA_OUTLINE_PATH.length > 10000 && INDIA_VIEWBOX.w === 1000 && INDIA_VIEWBOX.h > 850 && INDIA_VIEWBOX.h < 1000 && Object.keys(INDIA_ZONE_PATHS).length === 10 && Object.values(INDIA_ZONE_PATHS).every((p) => p.startsWith("M") && p.endsWith("Z")) && Object.keys(INDIA_ZONE_BBOX).length === 10 && Object.values(INDIA_ZONE_BBOX).every((b) => b.maxX > b.minX && b.maxY > b.minY && b.minX >= 0 && b.maxX <= 1000));
 
+// Topic-relevance gate + long-silence accuracy
+const mlQ = selectInterviewQuestion("ml-basics", []);
+const onTopic = scoreInterviewAnswer("Overfitting happens when a model memorises the training data instead of learning patterns. Regularisation, validation sets and simpler features help generalisation and accuracy.", mlQ, { mode: "typed" });
+check("topic gate: genuine ML answer passes with full score", onTopic.offTopic === false && onTopic.topicHits >= 4 && onTopic.score >= 60);
+const offTopicAns = scoreInterviewAnswer("Our cricket team does training every evening and the coach studies match data to build a model of the opposition, like basically every day.", mlQ, { mode: "typed" });
+check("topic gate: off-topic answer (cricket) capped at 24 despite keyword hits", offTopicAns.offTopic === true && offTopicAns.score <= 24 && offTopicAns.matched.length > 0);
+const framesWith = (silentFrames) => [
+  ...Array.from({ length: 50 }, (_, i) => ({ rms: 0.12, pitch: 180 + (i % 5) * 10 })),
+  ...Array.from({ length: silentFrames }, () => ({ rms: 0, pitch: null })),
+  ...Array.from({ length: 50 }, (_, i) => ({ rms: 0.12, pitch: 180 + (i % 5) * 10 })),
+];
+check("voice: 6s continuous silence measured as longest pause 6s", computeDeliveryMetrics(framesWith(60)).longestPauseSec === 6);
+check("voice: 3s pause is NOT flagged as a long pause; 6s is", !/long pause/.test(describeDelivery({ deliveryScore: 80, longestPauseSec: 3, pitchVariability: 0.15, silenceRatio: 0.15, loudnessCv: 0.4 })?.summary ?? "x") && /long pause of about 6 seconds/.test(describeDelivery({ deliveryScore: 60, longestPauseSec: 6, pitchVariability: 0.15, silenceRatio: 0.3, loudnessCv: 0.4 })?.summary ?? ""));
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;

@@ -327,11 +327,13 @@ export default function InterviewView({ profile, setProfile, target }) {
               <span className="imp-nums">{lastResult.pre} → {lastResult.scored.score}</span>
             </div>
             <p className="impression-note">
-              {diff >= 20 &&
+              {lastResult.scored.offTopic &&
+                "This answer drifted off-topic, so it scored low no matter how it was delivered. Re-try the same question and aim your words at what was actually asked."}
+              {!lastResult.scored.offTopic && diff >= 20 &&
                 "You came across stronger than your proven level — interviewers will like that. Keep practising so the white bar catches up."}
-              {diff <= -20 &&
+              {!lastResult.scored.offTopic && diff <= -20 &&
                 "You know more than this answer showed. Practising out loud will help it come out under pressure."}
-              {Math.abs(diff) < 20 &&
+              {!lastResult.scored.offTopic && Math.abs(diff) < 20 &&
                 "What you showed and what you've built are close — a solid, honest answer."}
             </p>
           </div>
@@ -344,6 +346,13 @@ export default function InterviewView({ profile, setProfile, target }) {
               </p>
               {lastResult.scored.missing.length > 0 && (
                 <p className="feedback-missing">Worth adding: {lastResult.scored.missing.join(", ")}</p>
+              )}
+              {lastResult.scored.offTopic && (
+                <p className="feedback-missing">
+                  Topic check: this sounded like a different topic — only {lastResult.scored.topicHits}{" "}
+                  {conceptLabel} idea{lastResult.scored.topicHits === 1 ? "" : "s"} spotted. Try answering
+                  the actual question head-on.
+                </p>
               )}
             </div>
             <div className="feedback-block">
@@ -362,7 +371,7 @@ export default function InterviewView({ profile, setProfile, target }) {
                   <p className="feedback-covered">
                     Delivery: {lastResult.delivery.deliveryScore}/100
                     {lastResult.delivery.pitchMean != null && ` · pitch around ${lastResult.delivery.pitchMean} Hz`}
-                    {lastResult.delivery.longestPauseSec >= 2 && ` · longest pause ~${Math.round(lastResult.delivery.longestPauseSec)}s`}
+                    {lastResult.delivery.longestPauseSec >= 5 && ` · longest pause ~${Math.round(lastResult.delivery.longestPauseSec)}s`}
                   </p>
                   <p className="feedback-covered">{describeDelivery(lastResult.delivery)?.summary}</p>
                 </>

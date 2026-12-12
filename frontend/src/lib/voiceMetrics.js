@@ -53,7 +53,9 @@ export function computeDeliveryMetrics(frames, { frameSec = 0.1 } = {}) {
   const silenceScore = bandScore(silenceRatio, 0.08, 0.3, 0, 0.55);
   const pitchScore = pitchVariability === null ? 0.5 : bandScore(pitchVariability, 0.06, 0.28, 0, 0.45);
   const loudScore = loudnessCv === null ? 0.5 : bandScore(loudnessCv, 0.25, 0.8, 0.05, 1.2);
-  const pauseScore = longestPauseSec <= 2 ? 1 : longestPauseSec <= 4 ? 0.6 : 0.3;
+  // "Long stretch of silence" means ~5s+ continuously silent — normal
+  // between-word pauses (1-3s) are thinking time, not a delivery problem.
+  const pauseScore = longestPauseSec <= 5 ? 1 : longestPauseSec <= 7 ? 0.7 : 0.35;
   const deliveryScore = Math.round(
     clamp01(silenceScore * 0.35 + pitchScore * 0.25 + loudScore * 0.2 + pauseScore * 0.2) * 100
   );
@@ -72,7 +74,7 @@ export function computeDeliveryMetrics(frames, { frameSec = 0.1 } = {}) {
 export function describeDelivery(metrics) {
   if (!metrics || metrics.deliveryScore === null) return null;
   const parts = [];
-  if (metrics.longestPauseSec >= 3) parts.push(`a long pause of about ${Math.round(metrics.longestPauseSec)} seconds`);
+  if (metrics.longestPauseSec >= 5) parts.push(`a long pause of about ${Math.round(metrics.longestPauseSec)} seconds`);
   if (metrics.pitchVariability !== null && metrics.pitchVariability < 0.05) parts.push("a fairly monotone pitch");
   else if (metrics.pitchVariability !== null && metrics.pitchVariability > 0.3) parts.push("pitch jumping around a lot");
   if (metrics.silenceRatio !== null && metrics.silenceRatio > 0.45) parts.push("long stretches of silence");
