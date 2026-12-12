@@ -13,34 +13,54 @@ export const COMPONENT_LABELS = {
   experience: "Experience",
 };
 
+const clampScore = (v) => Math.min(100, Math.max(0, v));
+const finiteOrNull = (v) => {
+  if (v === null || v === undefined || (typeof v === "string" && v.trim() === "")) return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
 export const GATES = [
   {
     id: "academic-eligibility",
     cap: 55,
-    applies: (profile) => Number(profile.arrears ?? 0) >= 2 || Number(profile.cgpa ?? 0) < 6.0,
+    // Missing CGPA/arrears evidence must NOT trip the gate (missing != failing).
+    applies: (profile) => {
+      const arrears = finiteOrNull(profile?.arrears);
+      const cgpa = finiteOrNull(profile?.cgpa);
+      return (arrears !== null && arrears >= 2) || (cgpa !== null && cgpa < 6.0);
+    },
     message: "Academic eligibility gate: CGPA < 6.0 or ≥2 active arrears caps readiness (mirrors placement screening).",
   },
   {
     id: "communication-floor",
     cap: 65,
-    applies: (profile, target) =>
-      target.clientFacing && getConcept(profile, "communication").mastery < 40,
+    // Only evidence-backed communication mastery (attempts > 0) can trip this.
+    applies: (profile, target) => {
+      if (!target.clientFacing) return false;
+      const comm = getConcept(profile, "communication");
+      return comm.attempts > 0 && comm.mastery < 40;
+    },
     message: "Communication floor: below 40 for a client-facing target caps readiness at 65.",
   },
 ];
 
 export function computeReadiness(profile, targetKey = "sde") {
-  const target = TARGETS[targetKey] ?? TARGETS.sde;
+  const safeProfile = profile && typeof profile === "object" ? profile : { components: {}, concepts: {} };
+  const resolvedTargetKey = TARGETS[targetKey] ? targetKey : "sde";
+  const target = TARGETS[resolvedTargetKey];
   const keys = Object.keys(COMPONENT_LABELS);
 
   const available = keys
     .map((key) => {
-      const comp = profile?.components?.[key] ?? { score: null, confidence: 0 };
+      const comp = safeProfile.components?.[key] ?? { score: null, confidence: 0 };
+      const rawScore = finiteOrNull(comp.score);
+      const conf = finiteOrNull(comp.confidence);
       return {
         key,
         label: COMPONENT_LABELS[key],
-        score: comp.score === null || comp.score === undefined ? null : Number(comp.score),
-        confidence: Number(comp.confidence ?? 0),
+        score: rawScore === null ? null : clampScore(rawScore),
+        confidence: conf === null ? 0 : Math.min(1, Math.max(0, conf)),
         baseWeight: Number(target.weights?.[key] ?? 0),
       };
     })
@@ -56,25 +76,34 @@ export function computeReadiness(profile, targetKey = "sde") {
   }
 
   const gatesApplied = [];
+  const gatesConsidered = [];
   for (const gate of GATES) {
-    if (gate.applies(profile, target) && index > gate.cap) {
-      gatesApplied.push({ id: gate.id, cap: gate.cap, message: gate.message });
-      index = Math.min(index, gate.cap);
+    if (gate.applies(safeProfile, target)) {
+      const binding = index > gate.cap;
+      gatesConsidered.push({ id: gate.id, cap: gate.cap, binding, message: gate.message });
+      if (binding) {
+        gatesApplied.push({ id: gate.id, cap: gate.cap, message: gate.message });
+        index = Math.min(index, gate.cap);
+      }
     }
   }
 
   const sorted = [...components].sort((a, b) => b.score - a.score);
+  const strengths = sorted.slice(0, 2);
+  const strengthKeys = new Set(strengths.map((c) => c.key));
+  const weakest = sorted.slice(-2).reverse().filter((c) => !strengthKeys.has(c.key));
   const drivers = [
-    ...sorted.slice(0, 2).map((c) => ({ kind: "strength", ...c })),
-    ...(sorted.length > 2 ? [{ kind: "weakest", ...sorted[sorted.length - 1] }] : []),
+    ...strengths.map((c) => ({ kind: "strength", ...c })),
+    ...weakest.map((c) => ({ kind: "weakest", ...c })),
   ];
 
   return {
     index,
-    targetKey,
+    targetKey: resolvedTargetKey,
     targetLabel: target.label,
     components,
     gatesApplied,
+    gatesConsidered,
     drivers,
     confidence: components.length
       ? Math.round(components.reduce((s, c) => s + c.weight * c.confidence, 0) * 100) / 100
