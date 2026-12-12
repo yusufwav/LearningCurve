@@ -2,6 +2,27 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CONCEPTS } from "../lib/data.js";
 import { getConcept } from "../lib/profile.js";
 import { applyInterviewAnswer, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget } from "../lib/interview.js";
+import { computeDeliveryMetrics, describeDelivery } from "../lib/voiceMetrics.js";
+
+function estimatePitch(buf, sampleRate) {
+  const step = 2;
+  const n = Math.floor(buf.length / step);
+  const sr = sampleRate / step;
+  let energy = 0;
+  for (let i = 0; i < n; i++) { const v = buf[i * step]; energy += v * v; }
+  if (energy <= 0) return null;
+  const minLag = Math.floor(sr / 400);
+  const maxLag = Math.min(n - 1, Math.floor(sr / 50));
+  let bestLag = -1;
+  let bestCorr = -1;
+  for (let lag = minLag; lag <= maxLag; lag++) {
+    let corr = 0;
+    for (let i = 0; i < n - lag; i++) corr += buf[i * step] * buf[(i + lag) * step];
+    corr /= energy;
+    if (corr > bestCorr) { bestCorr = corr; bestLag = lag; }
+  }
+  return bestCorr >= 0.35 && bestLag > 0 ? sr / bestLag : null;
+}
 
 export default function InterviewView({ profile, setProfile, target }) {
   const defaultConcept = useMemo(
@@ -19,6 +40,9 @@ export default function InterviewView({ profile, setProfile, target }) {
   const [grown, setGrown] = useState(false);
   const startRef = useRef(0);
   const recognitionRef = useRef(null);
+  const audioRef = useRef(null); // { ctx, stream, analyser, interval }
+  const voiceFramesRef = useRef([]);
+  const deliveryRef = useRef(null);
 
   const speechSupported = typeof window !== "undefined" && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
@@ -51,7 +75,35 @@ export default function InterviewView({ profile, setProfile, target }) {
     setMode("typed");
   };
 
-  const startSpeech = () => {
+  const startSpeech = async () => {
+    // Voice-delivery analysis (best-effort): mic stream -> loudness/pitch frames.
+    // If the mic is denied, speech recognition below may still work; delivery
+    // metrics simply stay unavailable and scoring falls back to content only.
+    voiceFramesRef.current = [];
+    deliveryRef.current = null;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 2048;
+      source.connect(analyser);
+      const buf = new Float32Array(2048);
+      const interval = window.setInterval(() => {
+        analyser.getFloatTimeDomainData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+        const rms = Math.sqrt(sum / buf.length);
+        voiceFramesRef.current.push({
+          rms,
+          pitch: rms >= 0.02 ? estimatePitch(buf, ctx.sampleRate) : null,
+        });
+      }, 100);
+      audioRef.current = { ctx, stream, analyser, interval };
+    } catch {
+      audioRef.current = null;
+    }
+
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) return;
     const rec = new SR();
@@ -71,19 +123,38 @@ export default function InterviewView({ profile, setProfile, target }) {
     try { rec.start(); } catch { setRecording(false); }
   };
 
+  const stopVoiceAnalysis = () => {
+    const a = audioRef.current;
+    if (!a) return deliveryRef.current;
+    window.clearInterval(a.interval);
+    a.stream.getTracks().forEach((t) => t.stop());
+    a.ctx.close().catch(() => {});
+    audioRef.current = null;
+    const metrics = computeDeliveryMetrics(voiceFramesRef.current);
+    deliveryRef.current = metrics;
+    return metrics;
+  };
+
   const stopSpeech = () => {
     try { recognitionRef.current?.stop(); } catch { /* already stopped */ }
     recognitionRef.current = null;
     setRecording(false);
+    stopVoiceAnalysis();
   };
 
   const submit = () => {
     if (!question || !answerText.trim()) return;
     stopSpeech();
     const durationSec = startRef.current ? (performance.now() - startRef.current) / 1000 : 0;
-    const scored = scoreInterviewAnswer(answerText, question, { durationSec, mode });
+    const base = scoreInterviewAnswer(answerText, question, { durationSec, mode });
+    // Spoken answers: impression blends content with measured delivery.
+    const deliveryNow = deliveryRef.current;
+    const blended = deliveryNow?.deliveryScore != null && mode === "speech"
+      ? Math.round((base.score + deliveryNow.deliveryScore) / 2)
+      : base.score;
+    const scored = { ...base, score: blended };
     const pre = getConcept(profile, question.conceptId).mastery;
-    setLastResult({ scored, pre, question });
+    setLastResult({ scored, pre, question, delivery: deliveryNow });
     setGrown(Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches));
     setProfile((prev) => applyInterviewAnswer(prev, question, scored));
   };
@@ -217,6 +288,16 @@ export default function InterviewView({ profile, setProfile, target }) {
                 Filler words (um, like…): {lastResult.scored.fillerCount}
                 {lastResult.scored.fillerCount > 3 ? " — pauses are fine; try replacing fillers with a short pause." : "."}
               </p>
+              {lastResult.delivery?.deliveryScore != null && (
+                <>
+                  <p className="feedback-covered">
+                    Delivery: {lastResult.delivery.deliveryScore}/100
+                    {lastResult.delivery.pitchMean != null && ` · pitch around ${lastResult.delivery.pitchMean} Hz`}
+                    {lastResult.delivery.longestPauseSec >= 2 && ` · longest pause ~${Math.round(lastResult.delivery.longestPauseSec)}s`}
+                  </p>
+                  <p className="feedback-covered">{describeDelivery(lastResult.delivery)?.summary}</p>
+                </>
+              )}
             </div>
           </div>
           <p className="source-line">{lastResult.question.source}</p>
