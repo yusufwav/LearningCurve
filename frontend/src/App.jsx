@@ -3,6 +3,7 @@ import "./App.css";
 import { PERSONAS, TARGETS } from "./lib/data.js";
 import { loadProfile, saveProfile } from "./lib/profile.js";
 import { computeReadiness } from "./lib/scoring.js";
+import AsciiBackground from "./components/AsciiBackground.jsx";
 import SkillGraph from "./components/SkillGraph.jsx";
 import ComponentScorecard from "./components/ComponentScorecard.jsx";
 import ViewPlaceholder from "./components/ViewPlaceholder.jsx";
@@ -21,48 +22,142 @@ const TABS = [
 
 const PLACEHOLDERS = {
   admission: {
-    title: "AI Admission Assistant — readiness intake",
-    purpose: "Seeds the profile: prior marks + a short diagnostic (aptitude, DSA basics, communication) produce the admissionPrior readiness index and initial concept mastery. Output is a readiness index, never admit/reject.",
-    inputs: ["12th / prior %", "Diagnostic quiz answers", "Context taps: internet access, tuition, medium"],
-    outputs: ["admissionPrior component", "Initial concepts.* mastery", "Stream-fit gaps (CS / IT / ECE...)"],
-    hooks: ["Writes profile.concepts + components.admissionPrior", "Diagnostic subscores also feed stream-fit priors"],
+    title: "Where you're starting from",
+    purpose:
+      "Takes your past marks and a short starter quiz (logic, coding basics, and communication) to sketch out what you already know. It only helps plan your path — never a pass or fail.",
+    inputs: [
+      "School / 12th marks",
+      "Short starter quiz answers",
+      "Study setup (internet access, extra classes, medium)",
+    ],
+    outputs: [
+      "Starting readiness score",
+      "First snapshot of your skill map",
+      "Ideas on which streams fit you best",
+    ],
+    hooks: [
+      "Writes profile.concepts + components.admissionPrior",
+      "Diagnostic subscores also feed stream-fit priors",
+    ],
   },
   academics: {
-    title: "Academics — performance prediction",
-    purpose: "Quiz/exam results update concept mastery; Model 1 (XGBoost, existing backend) predicts next-exam at-risk probability with drivers.",
-    inputs: ["Quiz scores per concept", "Attendance, study hours, assignment delays"],
-    outputs: ["academic component", "Risk band + top drivers", "Weakest-prerequisite alerts"],
-    hooks: ["POST /predict on backend", "applyConceptResult() writes concepts.*"],
+    title: "How your studies are going",
+    purpose:
+      "Turns your quiz and exam results into live updates on your skill map, and gives you an early heads-up if a subject needs extra attention.",
+    inputs: [
+      "Quiz scores by topic",
+      "Attendance, weekly study hours, and assignment habits",
+    ],
+    outputs: [
+      "Study standing score",
+      "Early heads-up on tough subjects",
+      "Foundations to brush up on first",
+    ],
+    hooks: [
+      "POST /predict on backend",
+      "applyConceptResult() writes concepts.*",
+    ],
   },
   resume: {
-    title: "AI Resume Analyzer — claimed vs validated",
-    purpose: "Extracts claimed skills/documents from resume, cross-checks against evidence-backed mastery. Inflated claims are flagged, not rewarded.",
-    inputs: ["Resume PDF or pasted text", "Documents checklist statuses"],
-    outputs: ["validatedSkills component", "documents component", "Claim-inflation flags + fix suggestions"],
-    hooks: ["POST /extract-resume on backend", "Writes components.validatedSkills/documents"],
+    title: "Resume & paperwork check",
+    purpose:
+      "Reads the skills and projects on your resume and compares them with what you've actually practised, so you know what's backed up and what could use a quick proof.",
+    inputs: [
+      "Your resume (PDF or pasted text)",
+      "Checklist of verified documents",
+    ],
+    outputs: [
+      "Skills backed by proof",
+      "Paperwork readiness score",
+      "Gentle flags on skills worth verifying",
+    ],
+    hooks: [
+      "POST /extract-resume on backend",
+      "Writes components.validatedSkills/documents",
+    ],
   },
   career: {
-    title: "Career Recommendation & Learning Path",
-    purpose: "Target role overlay on the skill graph; suggestions ranked by predicted placement-probability gain per effort-week (counterfactual, Model 2).",
-    inputs: ["Selected target role", "Concept gaps + gates from scoring.js"],
-    outputs: ["Ranked learning path", "Suggestion cards with impact/effort/confidence", "Placement-probability counterfactuals"],
-    hooks: ["computeReadiness(profile, target)", "POST /placement + /counterfactual (planned)"],
+    title: "Career paths & next steps",
+    purpose:
+      "Lays your chosen role over your skill map and suggests the highest-payoff topics to work on next for the time you have.",
+    inputs: [
+      "Your chosen target role",
+      "Skill gaps and any eligibility blockers",
+    ],
+    outputs: [
+      "Step-by-step study plan",
+      "Next topic cards with time and impact",
+      "How each step lifts your readiness",
+    ],
+    hooks: [
+      "computeReadiness(profile, target)",
+      "POST /placement + /counterfactual (planned)",
+    ],
   },
   interview: {
-    title: "AI Interview Preparation",
-    purpose: "Mock interviews target the weakest concepts for the chosen role; rubric subscores (coverage, fluency, communication) feed the interview component.",
-    inputs: ["Target weak concepts", "Spoken (Web Speech) or typed answers"],
-    outputs: ["interview component subscores", "Concept mastery updates", "Next-drill suggestions"],
-    hooks: ["Question banks per concept (offline-safe)", "applyConceptResult() on completion"],
+    title: "Calm interview practice",
+    purpose:
+      "Gives you bite-sized mock questions focused on your weaker topics, and checks how clearly and thoroughly you explain your answer.",
+    inputs: [
+      "Topics you want to strengthen",
+      "Spoken (Web Speech) or typed practice answers",
+    ],
+    outputs: [
+      "Clarity and coverage feedback",
+      "Updated skill map mastery",
+      "Suggested next drill",
+    ],
+    hooks: [
+      "Question banks per concept (offline-safe)",
+      "applyConceptResult() on completion",
+    ],
   },
   faculty: {
-    title: "Smart Student Management — faculty view",
-    purpose: "Cohort heatmap (aggregate only) + at-risk list from Model 1, with intervention assignments back into student paths.",
-    inputs: ["Cohort aggregates (/cohort-summary)", "Per-student risk bands"],
-    outputs: ["Class heatmap by concept", "At-risk queue", "Intervention assignments"],
-    hooks: ["GET /cohort-summary on backend", "Fairness audit slices (aggregate, privacy-safe)"],
+    title: "Class overview (for mentors)",
+    purpose:
+      "A privacy-safe class view showing which topics the whole group finds tricky, so mentors can step in with helpful nudges early.",
+    inputs: [
+      "Class-level summaries (aggregate only)",
+      "Students needing a hand",
+    ],
+    outputs: [
+      "Topic-by-topic class heatmap",
+      "Support check-in list",
+      "Targeted practice nudges",
+    ],
+    hooks: [
+      "GET /cohort-summary on backend",
+      "Fairness audit slices (aggregate, privacy-safe)",
+    ],
   },
 };
+
+function getTimeGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+function getHeroSummary(index, targetLabel) {
+  if (index >= 75) {
+    return `You're in a strong spot for ${targetLabel} — keep your steady rhythm going.`;
+  }
+  if (index >= 45) {
+    return `You're building real momentum toward ${targetLabel} — one small step tonight helps.`;
+  }
+  if (index > 0) {
+    return `Every starting point counts — pick one topic for ${targetLabel} and take it slow.`;
+  }
+  return `Whenever you're ready, we'll map out your path toward ${targetLabel}.`;
+}
+
+function formatArrears(arrears) {
+  if (arrears === null || arrears === undefined) return "backlogs not listed";
+  if (arrears === 0) return "no backlogs";
+  if (arrears === 1) return "1 backlog";
+  return `${arrears} backlogs`;
+}
 
 export default function App() {
   const [profile, setProfile] = useState(() => loadProfile() ?? structuredClone(PERSONAS[0]));
@@ -89,60 +184,118 @@ export default function App() {
     setProfile(structuredClone(persona));
   };
 
+  const firstName = (profile.name || "Student").split(" ")[0];
+
   return (
-    <main className="shell">
-      <header>
-        <div>
-          <h1>LearningCurve</h1>
-          <p>One skill graph · admission → academics → placement</p>
-        </div>
-        <span className={backendOnline ? "pill ok" : "pill"}>
-          ML backend {backendOnline ? "online" : "offline"}
-        </span>
-      </header>
+    <div className="app-root">
+      <AsciiBackground />
 
-      <div className="controls card">
-        <div className="persona-switch">
-          <span className="muted">Persona:</span>
-          {PERSONAS.map((p) => (
-            <button
-              key={p.personaId}
-              className={profile.personaId === p.personaId ? "active" : ""}
-              onClick={() => loadPersona(p)}
-            >
-              {p.name.split(" ")[0]} ({p.stream})
-            </button>
-          ))}
-        </div>
-        <label className="target-select">
-          Target role
-          <select value={targetKey} onChange={(e) => setTargetKey(e.target.value)}>
-            {Object.entries(TARGETS).map(([key, t]) => (
-              <option key={key} value={key}>{t.label}</option>
-            ))}
-          </select>
-        </label>
-        <span className="muted">{profile.name} · CGPA {profile.cgpa} · {profile.arrears} arrears · attendance {profile.attendance}%</span>
+      <div className="app-content">
+        <header className="topbar">
+          <div className="topbar-inner">
+            <div className="brand">
+              <span className="brand-mark" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <path
+                    d="M10 2.5L17.5 16H2.5L10 2.5Z"
+                    stroke="#E8B54D"
+                    strokeWidth="1.6"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M6.5 13C8.2 12.6 9.6 10.7 10.9 8.2"
+                    stroke="#E8B54D"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+              <span className="brand-name">LearningCurve</span>
+            </div>
+
+            <nav className="tabs" role="tablist" aria-label="LearningCurve views">
+              {TABS.map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === key}
+                  className={tab === key ? "tab-link active" : "tab-link"}
+                  onClick={() => setTab(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+
+            <div className="topbar-status">
+              <span
+                className={backendOnline ? "status-chip ok" : "status-chip"}
+                title={backendOnline ? "ML backend reachable" : "Using local saved progress"}
+              >
+                <span className="status-dot" aria-hidden="true" />
+                <span>{backendOnline ? "Connected" : "Offline"}</span>
+              </span>
+            </div>
+          </div>
+        </header>
+
+        <main className="shell">
+          <section className="hero">
+            <p className="eyebrow">Nightly check-in</p>
+            <h1>
+              {getTimeGreeting()}, {firstName}
+            </h1>
+            <p className="hero-summary">{getHeroSummary(result.index, target.label)}</p>
+            <p className="hero-meta">
+              {profile.name} · Year {profile.year || 1} {profile.stream} · CGPA{" "}
+              {profile.cgpa ?? "—"} · {formatArrears(profile.arrears)} · {profile.attendance}% attendance
+            </p>
+
+            <div className="hero-controls">
+              <div className="control-group">
+                <span className="control-label">Student</span>
+                <div className="persona-switch">
+                  {PERSONAS.map((p) => (
+                    <button
+                      key={p.personaId}
+                      type="button"
+                      className={profile.personaId === p.personaId ? "pill-btn active" : "pill-btn"}
+                      onClick={() => loadPersona(p)}
+                    >
+                      {p.name.split(" ")[0]} ({p.stream})
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <label className="control-group target-select">
+                <span className="control-label">Aiming for</span>
+                <select value={targetKey} onChange={(e) => setTargetKey(e.target.value)}>
+                  {Object.entries(TARGETS).map(([key, t]) => (
+                    <option key={key} value={key}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </section>
+
+          {tab === "overview" ? (
+            <div className="overview-stack">
+              <ComponentScorecard result={result} />
+              <SkillGraph profile={profile} target={target} />
+            </div>
+          ) : (
+            <ViewPlaceholder {...PLACEHOLDERS[tab]} />
+          )}
+
+          <footer className="site-footer">
+            <span>LearningCurve · Saved on this device · Take it one step at a time.</span>
+          </footer>
+        </main>
       </div>
-
-      <nav className="tabs" role="tablist" aria-label="LearningCurve views">
-        {TABS.map(([key, label]) => (
-          <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>{label}</button>
-        ))}
-      </nav>
-
-      {tab === "overview" ? (
-        <div className="grid">
-          <SkillGraph profile={profile} target={target} />
-          <ComponentScorecard result={result} />
-        </div>
-      ) : (
-        <ViewPlaceholder {...PLACEHOLDERS[tab]} />
-      )}
-
-      <footer className="muted">
-        Foundation build — features plug into `lib/profile.js` state + `lib/scoring.js` contract. See docs/ARCHITECTURE.md.
-      </footer>
-    </main>
+    </div>
   );
 }
