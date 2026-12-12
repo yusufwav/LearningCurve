@@ -1,104 +1,141 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "./App.css";
+import { PERSONAS, TARGETS } from "./lib/data.js";
+import { loadProfile, saveProfile } from "./lib/profile.js";
+import { computeReadiness } from "./lib/scoring.js";
+import SkillGraph from "./components/SkillGraph.jsx";
+import ComponentScorecard from "./components/ComponentScorecard.jsx";
+import ViewPlaceholder from "./components/ViewPlaceholder.jsx";
 
 const API = "http://localhost:8000";
 
-const FIELDS = [
-  ["prev_percent", "Previous semester %", 0, 100, 1],
-  ["attendance", "Attendance %", 0, 100, 1],
-  ["study_hours_week", "Study hrs / week", 0, 30, 0.5],
-  ["quiz_avg", "Quiz average %", 0, 100, 1],
-  ["on_time_ratio", "On-time assignments", 0, 1, 0.05],
-  ["mastery_avg", "Avg skill mastery", 0, 100, 1],
-  ["backlogs", "Active backlogs", 0, 6, 1],
+const TABS = [
+  ["overview", "Overview"],
+  ["admission", "Admission"],
+  ["academics", "Academics"],
+  ["resume", "Resume"],
+  ["career", "Career & Path"],
+  ["interview", "Interview"],
+  ["faculty", "Faculty"],
 ];
 
-const PRESETS = {
-  "At-risk persona": { prev_percent: 55, attendance: 58, study_hours_week: 4, quiz_avg: 52, on_time_ratio: 0.5, mastery_avg: 45, backlogs: 1 },
-  Strong: { prev_percent: 85, attendance: 92, study_hours_week: 14, quiz_avg: 84, on_time_ratio: 0.95, mastery_avg: 80, backlogs: 0 },
+const PLACEHOLDERS = {
+  admission: {
+    title: "AI Admission Assistant — readiness intake",
+    purpose: "Seeds the profile: prior marks + a short diagnostic (aptitude, DSA basics, communication) produce the admissionPrior readiness index and initial concept mastery. Output is a readiness index, never admit/reject.",
+    inputs: ["12th / prior %", "Diagnostic quiz answers", "Context taps: internet access, tuition, medium"],
+    outputs: ["admissionPrior component", "Initial concepts.* mastery", "Stream-fit gaps (CS / IT / ECE...)"],
+    hooks: ["Writes profile.concepts + components.admissionPrior", "Diagnostic subscores also feed stream-fit priors"],
+  },
+  academics: {
+    title: "Academics — performance prediction",
+    purpose: "Quiz/exam results update concept mastery; Model 1 (XGBoost, existing backend) predicts next-exam at-risk probability with drivers.",
+    inputs: ["Quiz scores per concept", "Attendance, study hours, assignment delays"],
+    outputs: ["academic component", "Risk band + top drivers", "Weakest-prerequisite alerts"],
+    hooks: ["POST /predict on backend", "applyConceptResult() writes concepts.*"],
+  },
+  resume: {
+    title: "AI Resume Analyzer — claimed vs validated",
+    purpose: "Extracts claimed skills/documents from resume, cross-checks against evidence-backed mastery. Inflated claims are flagged, not rewarded.",
+    inputs: ["Resume PDF or pasted text", "Documents checklist statuses"],
+    outputs: ["validatedSkills component", "documents component", "Claim-inflation flags + fix suggestions"],
+    hooks: ["POST /extract-resume on backend", "Writes components.validatedSkills/documents"],
+  },
+  career: {
+    title: "Career Recommendation & Learning Path",
+    purpose: "Target role overlay on the skill graph; suggestions ranked by predicted placement-probability gain per effort-week (counterfactual, Model 2).",
+    inputs: ["Selected target role", "Concept gaps + gates from scoring.js"],
+    outputs: ["Ranked learning path", "Suggestion cards with impact/effort/confidence", "Placement-probability counterfactuals"],
+    hooks: ["computeReadiness(profile, target)", "POST /placement + /counterfactual (planned)"],
+  },
+  interview: {
+    title: "AI Interview Preparation",
+    purpose: "Mock interviews target the weakest concepts for the chosen role; rubric subscores (coverage, fluency, communication) feed the interview component.",
+    inputs: ["Target weak concepts", "Spoken (Web Speech) or typed answers"],
+    outputs: ["interview component subscores", "Concept mastery updates", "Next-drill suggestions"],
+    hooks: ["Question banks per concept (offline-safe)", "applyConceptResult() on completion"],
+  },
+  faculty: {
+    title: "Smart Student Management — faculty view",
+    purpose: "Cohort heatmap (aggregate only) + at-risk list from Model 1, with intervention assignments back into student paths.",
+    inputs: ["Cohort aggregates (/cohort-summary)", "Per-student risk bands"],
+    outputs: ["Class heatmap by concept", "At-risk queue", "Intervention assignments"],
+    hooks: ["GET /cohort-summary on backend", "Fairness audit slices (aggregate, privacy-safe)"],
+  },
 };
 
-const SKILLS = [
-  ["Python", 72, 85], ["DBMS", 41, 75], ["DSA", 38, 85], ["OS", 45, 70],
-  ["React", 66, 70], ["Communication", 52, 75], ["Aptitude", 60, 80], ["Backend APIs", 48, 80],
-];
-
 export default function App() {
-  const [features, setFeatures] = useState(PRESETS["At-risk persona"]);
-  const [health, setHealth] = useState(null);
-  const [prediction, setPrediction] = useState(null);
-  const [error, setError] = useState("");
+  const [profile, setProfile] = useState(() => loadProfile() ?? structuredClone(PERSONAS[0]));
+  const [targetKey, setTargetKey] = useState("sde");
+  const [tab, setTab] = useState("overview");
+  const [backendOnline, setBackendOnline] = useState(false);
 
+  useEffect(() => saveProfile(profile), [profile]);
   useEffect(() => {
-    fetch(`${API}/health`).then((r) => r.json()).then(setHealth).catch(() => setHealth({ status: "backend offline" }));
+    fetch(`${API}/health`)
+      .then((r) => setBackendOnline(r.ok))
+      .catch(() => setBackendOnline(false));
   }, []);
 
-  useEffect(() => {
-    let live = true;
-    fetch(`${API}/predict`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(features),
-    })
-      .then((r) => r.json())
-      .then((d) => { if (live) { setPrediction(d); setError(""); } })
-      .catch(() => { if (live) setError("Backend offline — start: cd backend && .venv\\Scripts\\uvicorn app:app --port 8000"); });
-    return () => { live = false; };
-  }, [features]);
+  const target = TARGETS[targetKey];
+  const result = useMemo(() => computeReadiness(profile, targetKey), [profile, targetKey]);
+
+  const loadPersona = (persona) => setProfile(structuredClone(persona));
 
   return (
     <main className="shell">
       <header>
         <div>
           <h1>SkillSetu</h1>
-          <p>One skill graph · admission → exams → placement</p>
+          <p>One skill graph · admission → academics → placement</p>
         </div>
-        <span className={health?.model_loaded ? "pill ok" : "pill"}>
-          {health ? `ML backend ${health.model_loaded ? `online · AUC ${health.holdout_auc?.toFixed(3)}` : "offline"}` : "connecting…"}
+        <span className={backendOnline ? "pill ok" : "pill"}>
+          ML backend {backendOnline ? "online" : "offline"}
         </span>
       </header>
 
-      <section className="grid">
-        <div className="card graph">
-          <h2>Skill graph — current vs SDE Intern target</h2>
-          {SKILLS.map(([name, cur, target]) => (
-            <div className="skill" key={name}>
-              <span>{name}</span>
-              <div className="bar"><i style={{ width: `${cur}%` }} /><b style={{ left: `${target}%` }} /></div>
-              <em className={target - cur > 25 ? "gap" : ""}>{cur} → {target}</em>
-            </div>
+      <div className="controls card">
+        <div className="persona-switch">
+          <span className="muted">Persona:</span>
+          {PERSONAS.map((p) => (
+            <button
+              key={p.personaId}
+              className={profile.personaId === p.personaId ? "active" : ""}
+              onClick={() => loadPersona(p)}
+            >
+              {p.name.split(" ")[0]} ({p.stream})
+            </button>
           ))}
-          <p className="hint">White tick = target. Red = gap &gt; 25. Sunday: real graph state from quiz / resume / interview (not hardcoded).</p>
         </div>
-
-        <div className="card">
-          <h2>Performance prediction (XGBoost)</h2>
-          <div className="presets">
-            {Object.keys(PRESETS).map((p) => (
-              <button key={p} onClick={() => setFeatures(PRESETS[p])}>{p}</button>
+        <label className="target-select">
+          Target role
+          <select value={targetKey} onChange={(e) => setTargetKey(e.target.value)}>
+            {Object.entries(TARGETS).map(([key, t]) => (
+              <option key={key} value={key}>{t.label}</option>
             ))}
-          </div>
-          {FIELDS.map(([key, label, min, max, step]) => (
-            <label className="field" key={key}>
-              <span>{label} <b>{features[key]}</b></span>
-              <input type="range" min={min} max={max} step={step} value={features[key]}
-                onChange={(e) => setFeatures({ ...features, [key]: Number(e.target.value) })} />
-            </label>
-          ))}
-          {prediction && (
-            <div className={`risk ${prediction.risk_band}`}>
-              <strong>{Math.round(prediction.risk_probability * 100)}% at-risk</strong>
-              <span>{prediction.risk_band} band</span>
-              <ul>
-                {prediction.top_drivers.map((d) => (
-                  <li key={d.factor}>{d.factor}: {d.value} (cohort {d.cohort_mean}) — {d.direction}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {error && <p className="error">{error}</p>}
+          </select>
+        </label>
+        <span className="muted">{profile.name} · CGPA {profile.cgpa} · {profile.arrears} arrears · attendance {profile.attendance}%</span>
+      </div>
+
+      <nav className="tabs">
+        {TABS.map(([key, label]) => (
+          <button key={key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>{label}</button>
+        ))}
+      </nav>
+
+      {tab === "overview" ? (
+        <div className="grid">
+          <SkillGraph profile={profile} target={target} />
+          <ComponentScorecard result={result} />
         </div>
-      </section>
+      ) : (
+        <ViewPlaceholder {...PLACEHOLDERS[tab]} />
+      )}
+
+      <footer className="muted">
+        Foundation build — features plug into `lib/profile.js` state + `lib/scoring.js` contract. See docs/ARCHITECTURE.md.
+      </footer>
     </main>
   );
 }
