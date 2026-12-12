@@ -332,6 +332,39 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
   .hero { padding: 26px 0 24px; }
   .index-num { font-size: 44px; }
 }
+/* ---------- academics practice + risk ---------- */
+.academics-card { max-width: 860px; }
+.concept-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 20px; }
+.concept-chip {
+  text-align: left; background: var(--surface-solid); color: var(--text);
+  border: 1px solid var(--border-strong); border-radius: 14px; padding: 12px 14px;
+  font-size: 14px; font-weight: 560;
+}
+.concept-chip small { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--text-muted); }
+.concept-chip:hover { border-color: var(--text-muted); }
+.concept-chip.selected { background: var(--text); border-color: var(--text); color: #0a0a0a; }
+.concept-chip.selected small { color: #52525b; }
+.practice-quiz { margin-top: 28px; }
+.practice-review { margin-top: 6px; }
+.review-item { padding: 14px 0; border-top: 1px solid var(--border); }
+.review-prompt { margin: 0; font-size: 15px; font-weight: 560; line-height: 1.45; }
+.review-answer { margin: 7px 0 0; font-size: 13.5px; color: var(--text-secondary); }
+.review-mark { font-weight: 650; color: var(--ok); }
+.review-item.wrong .review-mark { color: var(--gap); }
+.review-explain { margin: 5px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+.risk-panel { margin-top: 30px; border-top: 1px solid var(--border); padding-top: 24px; }
+.habits-grid { margin-top: 16px; }
+.risk-error {
+  margin: 16px 0 0; padding: 12px 14px; font-size: 13.5px; line-height: 1.5;
+  border: 1px solid var(--border-strong); border-radius: 12px; color: var(--text-secondary);
+}
+.risk-result { margin-top: 20px; border: 1px solid var(--border); border-radius: 16px; padding: 20px; background: rgba(255, 255, 255, 0.03); }
+.risk-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
+.risk-big { margin: 0; font-family: var(--font-display); font-size: 52px; line-height: 0.95; letter-spacing: 0.02em; }
+.risk-words { margin: 8px 0 0; font-size: 16px; font-weight: 620; }
+.risk-note { margin: 0; font-size: 13px; line-height: 1.55; color: var(--text-muted); max-width: 340px; }
+.risk-drivers { margin-top: 16px; border-top: 1px solid var(--border); }
+
 /* ---------- admission diagnostic ---------- */
 .admission-card { max-width: 860px; }
 .card h2.adm-title { font-size: 26px; margin: 8px 0 0; }
