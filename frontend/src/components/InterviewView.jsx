@@ -3,7 +3,7 @@ import { CONCEPTS } from "../lib/data.js";
 import { getConcept } from "../lib/profile.js";
 import { applyInterviewAnswer, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget } from "../lib/interview.js";
 import { computeDeliveryMetrics, describeDelivery } from "../lib/voiceMetrics.js";
-import { clearByokConfig, judgeAnswer, loadByokConfig, saveByokConfig } from "../lib/aiJudge.js";
+import { clearByokConfig, DECISION_PRESETS, judgeAnswer, loadByokConfig, saveByokConfig } from "../lib/aiJudge.js";
 
 function estimatePitch(buf, sampleRate) {
   const step = 2;
@@ -298,6 +298,22 @@ export default function InterviewView({ profile, setProfile, target }) {
                 never sent to LearningCurve&apos;s server. Any OpenAI-compatible endpoint works,
                 e.g. OpenRouter. Without a key, the built-in checklist marker is used.
               </p>
+              <div className="byok-presets">
+                <span className="adm-note">Decision-model presets:</span>
+                {DECISION_PRESETS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className="btn-ghost"
+                    title={p.hint}
+                    onClick={() =>
+                      setByokDraft((d) => ({ ...d, baseUrl: p.baseUrl, model: p.model }))
+                    }
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
               <div className="intake-grid">
                 <label className="adm-field">
                   <span>Base URL</span>

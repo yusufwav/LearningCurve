@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { compareClaims, CLAIM_STATUS_LABELS, extractClaimedSkills } from "../lib/resumeSkills.js";
 import { deriveDocumentsComponent } from "../lib/profile.js";
+import { extractResumeWithAi, loadByokConfig } from "../lib/aiJudge.js";
 
 const API = "http://localhost:8000";
 
@@ -25,6 +26,8 @@ export default function ResumeView({ profile, setProfile }) {
   const [error, setError] = useState("");
   const [comparison, setComparison] = useState(null);
   const [docState, setDocState] = useState(() => ({ ...(profile.documents ?? {}) }));
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiNote, setAiNote] = useState(null); // { kind: "ok" | "err", text }
 
   const analyze = (rawText) => {
     const trimmed = String(rawText ?? "").trim();
@@ -59,6 +62,54 @@ export default function ResumeView({ profile, setProfile }) {
       setError("Couldn't read that PDF just now (is the backend on?). Pasting the text works exactly the same — copy your resume text into the box and tap Analyze.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  // BYOK semantic re-check: same key as Interview (saved in this browser).
+  // Sends the resume text above to the user's chosen provider only.
+  const recheckWithAi = async () => {
+    const cfg = loadByokConfig();
+    if (!cfg?.apiKey) {
+      setAiNote({
+        kind: "err",
+        text: "No AI key saved yet — add one in the Interview tab's “AI marking with your own key” panel; the same key is reused here.",
+      });
+      return;
+    }
+    if (!text.trim()) {
+      setAiNote({ kind: "err", text: "Paste your resume text first, then re-check with AI." });
+      return;
+    }
+    setAiBusy(true);
+    setAiNote(null);
+    try {
+      const parsed = await extractResumeWithAi(cfg, text);
+      const deterministic = extractClaimedSkills(text);
+      const merged = { ...deterministic };
+      let extra = 0;
+      for (const [id, terms] of Object.entries(parsed.claims)) {
+        const before = merged[id]?.length ?? 0;
+        merged[id] = [...new Set([...(merged[id] ?? []), ...terms])];
+        if (!deterministic[id]) extra += 1;
+        else if (merged[id].length > before) extra += 1;
+      }
+      const result = compareClaims(profile, merged);
+      setComparison(result);
+      setProfile((prev) => ({
+        ...prev,
+        components: { ...prev.components, validatedSkills: result.validatedComponent },
+      }));
+      setAiNote({
+        kind: "ok",
+        text: `AI re-check done (${cfg.model}): ${extra} extra claim${extra === 1 ? "" : "s"} found beyond the checklist. ${parsed.summary}`.trim(),
+      });
+    } catch (err) {
+      setAiNote({
+        kind: "err",
+        text: `AI re-check failed (${err?.message ?? "unknown error"}) — checklist result unchanged.`,
+      });
+    } finally {
+      setAiBusy(false);
     }
   };
 
@@ -104,8 +155,22 @@ export default function ResumeView({ profile, setProfile }) {
         <button type="button" className="btn-primary" onClick={() => analyze(text)} disabled={busy}>
           Analyze my resume
         </button>
+        <button
+          type="button"
+          className="btn-ghost"
+          onClick={recheckWithAi}
+          disabled={busy || aiBusy}
+          title="Sends the resume text above to your configured AI provider (BYOK key from the Interview tab)"
+        >
+          {aiBusy ? "Asking AI…" : "Re-check with AI (BYOK)"}
+        </button>
       </div>
       {error && <p className="risk-error">{error}</p>}
+      {aiNote && (
+        <p className={aiNote.kind === "err" ? "risk-error" : "adm-note"} style={aiNote.kind === "ok" ? { marginTop: 12, lineHeight: 1.55 } : undefined}>
+          {aiNote.text}
+        </p>
+      )}
 
       {comparison && (
         <div className="claim-results" aria-live="polite">
