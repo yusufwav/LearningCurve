@@ -13,6 +13,12 @@ const finite = (v, fallback = 0) => {
   const n = Number(v);
   return Number.isFinite(n) ? n : fallback;
 };
+// Like finite(), but missing/empty/non-numeric stays null ("no evidence").
+const finiteOrNull = (v) => {
+  if (v === null || v === undefined || (typeof v === "string" && v.trim() === "")) return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
 const round4 = (v) => Math.round(v * 10000) / 10000;
 
 function sanitizeConcept(found) {
@@ -64,12 +70,63 @@ export function applyConceptResult(profile, conceptId, result = {}) {
   return { ...profile, concepts: { ...profile.concepts, [conceptId]: updated } };
 }
 
+const COMPONENT_KEYS = [
+  "admissionPrior", "academic", "validatedSkills", "documents", "interview", "experience",
+];
+const DOCUMENT_STATUSES = new Set(["verified", "pending", "missing", "expired"]);
+
+/**
+ * Validate + sanitize an untrusted persisted profile (localStorage or import).
+ * Returns null for structurally invalid input; otherwise a profile whose
+ * numerics are finite/clamped and whose enums are whitelisted. Missing
+ * cgpa/arrears stay null ("no evidence") rather than becoming 0/failing.
+ */
+export function sanitizeProfile(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  if (!raw.concepts || typeof raw.concepts !== "object") return null;
+  if (!raw.components || typeof raw.components !== "object") return null;
+
+  const concepts = {};
+  for (const [id, value] of Object.entries(raw.concepts)) {
+    concepts[id] = sanitizeConcept(value);
+  }
+  const components = {};
+  for (const key of COMPONENT_KEYS) {
+    const comp = raw.components[key];
+    if (!comp || typeof comp !== "object") continue;
+    const score = finiteOrNull(comp.score);
+    components[key] = {
+      score: score === null ? null : clamp(score, 0, 100),
+      confidence: round4(clamp(finite(comp.confidence) ?? 0, 0, 1)),
+    };
+  }
+  const documents = {};
+  if (raw.documents && typeof raw.documents === "object") {
+    for (const [id, status] of Object.entries(raw.documents)) {
+      documents[id] = DOCUMENT_STATUSES.has(status) ? status : "pending";
+    }
+  }
+  const cgpa = finiteOrNull(raw.cgpa);
+  const arrears = finiteOrNull(raw.arrears);
+  return {
+    personaId: typeof raw.personaId === "string" && raw.personaId ? raw.personaId : "custom",
+    name: typeof raw.name === "string" && raw.name ? raw.name : "Unknown",
+    stream: typeof raw.stream === "string" && raw.stream ? raw.stream : "Unknown",
+    year: Math.max(0, Math.floor(finite(raw.year) ?? 0)),
+    cgpa: cgpa === null ? null : clamp(cgpa, 0, 10),
+    arrears: arrears === null ? null : Math.max(0, Math.floor(arrears)),
+    attendance: clamp(finite(raw.attendance) ?? 0, 0, 100),
+    concepts,
+    components,
+    documents,
+  };
+}
+
 export function loadProfile() {
   try {
     const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return parsed && parsed.concepts && parsed.components ? parsed : null;
+    return sanitizeProfile(JSON.parse(raw));
   } catch {
     return null;
   }
