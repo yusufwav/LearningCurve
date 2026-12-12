@@ -149,7 +149,8 @@ const countBy = (arr) => arr.reduce((m, q) => ((m[q.conceptId] = (m[q.conceptId]
 const diagCounts = countBy(DIAGNOSTIC_BANK);
 const intCounts = countBy(INTERVIEW_BANK);
 check("diagnostic bank: 30 Qs, 3 per concept", DIAGNOSTIC_BANK.length === 30 && Object.values(diagCounts).every((n) => n === 3));
-check("interview bank: 20 prompts, 2 per concept", INTERVIEW_BANK.length === 20 && Object.values(intCounts).every((n) => n === 2));
+check("interview bank: 200 prompts, 20 per concept", INTERVIEW_BANK.length === 200 && Object.values(intCounts).every((n) => n === 20));
+check("interview bank: every entry carries a source credit", INTERVIEW_BANK.every((e) => typeof e.source === "string" && e.source.length > 0));
 check("diagnostic: 4 choices + valid answerIndex + explanation", DIAGNOSTIC_BANK.every((q) => q.choices.length === 4 && Number.isInteger(q.answerIndex) && q.answerIndex >= 0 && q.answerIndex < 4 && typeof q.explanation === "string" && q.explanation.length > 0));
 check("banks: unique ids, interview keywords 4-7", (() => { const ids = [...DIAGNOSTIC_BANK, ...INTERVIEW_BANK].map((q) => q.id); return new Set(ids).size === ids.length && INTERVIEW_BANK.every((q) => q.keywords.length >= 4 && q.keywords.length <= 7 && q.keywords.every((k) => typeof k === "string" && k.length > 0)); })());
 
