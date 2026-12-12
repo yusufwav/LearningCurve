@@ -4,22 +4,23 @@ import { REGIONS, SYNTHETIC_JOBS, fitForJob, inferJobSkills, jobDotPosition, reg
 
 const API = "http://localhost:8000";
 
-// Stylised India silhouette (simplified polygon, demo map — not to scale).
+// Stylised India silhouette traced to real coastline proportions
+// (simplified points, demo map — not survey-accurate).
 const SILHOUETTE =
-  "330,70 400,52 435,95 475,78 525,118 605,138 685,168 765,208 835,248 868,296 818,328 848,362 782,412 702,432 645,468 602,558 562,648 502,758 458,862 432,938 382,802 332,702 302,602 272,522 242,472 202,432 232,382 182,352 212,302 262,232 302,152";
+  "250,60 300,35 345,70 330,110 400,120 455,140 520,155 590,175 660,205 720,235 745,285 800,270 890,300 915,345 880,395 845,380 815,430 785,468 718,462 692,508 665,545 620,600 590,665 545,725 505,790 465,860 440,985 425,1000 390,900 365,800 350,700 330,620 300,545 285,500 240,470 200,455 185,505 150,472 135,420 170,390 205,362 230,302 255,235 270,172 240,122 235,85";
 
-// Zone tiles (clipped to the silhouette). Rough state-group borders.
+// Zone tiles sharing borders (clipped to the silhouette).
 const ZONE_POINTS = {
-  kashmir: "200,20 720,20 720,190 525,120 435,95 302,152 240,250",
-  north: "240,250 435,95 525,120 565,255 480,335 325,325 255,285",
-  gangetic: "525,120 685,168 765,208 705,335 480,335 565,255",
-  ne: "685,168 920,190 930,350 702,432 705,335 765,208",
-  west: "175,295 325,325 480,335 475,475 300,525 205,435 195,350",
-  central: "480,335 705,335 702,432 645,525 520,505 475,475",
-  east: "705,335 702,432 645,468 605,560 540,545 520,505 645,525",
-  deccan: "300,525 475,475 520,505 545,625 350,625 295,600",
-  "south-central": "520,505 540,545 605,560 565,720 495,705 545,625",
-  south: "350,625 495,705 565,720 505,765 458,862 432,938 382,802 332,702 295,600",
+  kashmir: "120,20 760,20 760,255 720,235 660,205 590,175 520,155 455,140 400,120 330,110 345,70 300,35 250,60 235,85 240,122 270,172 255,235 230,302 200,335 150,335",
+  north: "150,335 230,302 255,235 270,172 322,182 382,242 432,302 472,362 432,432 300,442 200,402",
+  gangetic: "322,182 400,120 455,140 520,155 590,175 660,205 720,235 748,288 702,362 622,382 522,372 472,362 432,302 382,242",
+  ne: "660,205 720,235 748,288 800,270 890,300 915,345 880,395 845,380 815,430 790,470 730,455 705,362 622,382",
+  west: "200,402 300,442 432,432 462,522 422,602 300,592 228,522 185,505 150,472 135,420 170,390 205,362 230,302",
+  central: "432,432 522,372 622,382 702,362 705,500 665,548 600,562 520,567 462,522",
+  east: "622,382 702,362 730,455 705,500 665,545 622,605 572,602 558,522 600,442",
+  deccan: "300,592 422,602 462,522 520,567 548,662 472,702 358,692 298,642",
+  "south-central": "520,567 558,522 572,602 562,722 498,792 442,762 472,702 548,662",
+  south: "358,692 472,702 442,762 498,792 465,862 440,985 425,1000 390,900 365,800 350,700 298,642",
 };
 
 export default function JobsMap({ profile }) {
@@ -90,13 +91,28 @@ export default function JobsMap({ profile }) {
       </p>
 
       <div className="jobsmap-wrap">
-        <svg className="india-map" viewBox="0 0 1000 1000" role="img" aria-label={`Stylised map of India. Selected region: ${region.label}. ${regionJobs.length} jobs shown.`}>
+        <svg className="india-map" viewBox="0 0 1000 1050" role="img" aria-label={`Stylised map of India. Selected region: ${region.label}. ${regionJobs.length} jobs shown.`}>
           <defs>
             <clipPath id="indiaClip">
               <polygon points={SILHOUETTE} />
             </clipPath>
+            <pattern id="indiaHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="7" height="7" fill="rgba(255,255,255,0.025)" />
+              <line x1="0" y1="0" x2="0" y2="7" stroke="rgba(255,255,255,0.065)" strokeWidth="1" />
+            </pattern>
+            <radialGradient id="zoneGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="rgba(255,255,255,0.20)" />
+              <stop offset="55%" stopColor="rgba(232,181,77,0.10)" />
+              <stop offset="100%" stopColor="rgba(232,181,77,0)" />
+            </radialGradient>
           </defs>
-          <polygon points={SILHOUETTE} className="india-silhouette" clipPath="url(#indiaClip)" />
+          {[180, 380, 580, 780].map((x) => (
+            <line key={`v${x}`} x1={x} y1="0" x2={x} y2="1050" className="graticule" />
+          ))}
+          {[220, 460, 700, 940].map((y) => (
+            <line key={`h${y}`} x1="0" y1={y} x2="1000" y2={y} className="graticule" />
+          ))}
+          <polygon points={SILHOUETTE} fill="url(#indiaHatch)" clipPath="url(#indiaClip)" />
           {REGIONS.filter((r) => r.id !== "remote").map((r) => (
             <polygon
               key={r.id}
@@ -106,10 +122,17 @@ export default function JobsMap({ profile }) {
               onClick={() => pickRegion(r.id)}
             />
           ))}
+          {regionId !== "remote" && (
+            <g className="zone-halo" pointerEvents="none">
+              <circle cx={region.anchor.x} cy={region.anchor.y} r="150" fill="url(#zoneGlow)" />
+              <circle cx={region.anchor.x} cy={region.anchor.y} r="58" className="halo-ring" />
+              <circle cx={region.anchor.x} cy={region.anchor.y} r="112" className="halo-ring" />
+            </g>
+          )}
           <polygon points={SILHOUETTE} className="india-outline" />
           {REGIONS.filter((r) => r.id !== "remote").map((r) => (
             <g key={`${r.id}-label`} className="zone-anchor" onClick={() => pickRegion(r.id)}>
-              <circle cx={r.anchor.x} cy={r.anchor.y} r="4" className={r.id === regionId ? "anchor-dot selected" : "anchor-dot"} />
+              <circle cx={r.anchor.x} cy={r.anchor.y} r={r.id === regionId ? 4.5 : 2.6} className={r.id === regionId ? "anchor-dot selected" : "anchor-dot"} />
             </g>
           ))}
           {regionJobs.map((job) => (
@@ -117,7 +140,7 @@ export default function JobsMap({ profile }) {
               key={job.id}
               cx={job.pos.x}
               cy={job.pos.y}
-              r={4.5 + job.fit * 0.09}
+              r={5 + job.fit * 0.1}
               className={[
                 "job-dot",
                 job.synthetic ? "synthetic" : "",
@@ -130,12 +153,23 @@ export default function JobsMap({ profile }) {
           ))}
         </svg>
 
+        {!selectedJob && (
+        <div
+          className={region.anchor.x > 620 ? "zone-pill flip" : "zone-pill"}
+          style={{ left: `${region.anchor.x / 10}%`, top: `${(region.anchor.y / 1050) * 100}%` }}
+          aria-hidden="true"
+        >
+          <strong>{region.label}</strong>
+          <span>{regionJobs.length} opening{regionJobs.length === 1 ? "" : "s"} · tap a dot</span>
+        </div>
+        )}
+
         {selectedJob && (
           <aside
             className="job-panel"
             style={{
               left: `${selectedJob.pos.x / 10}%`,
-              top: `${selectedJob.pos.y / 10}%`,
+              top: `${selectedJob.pos.y / 10.5}%`,
               transform: selectedJob.pos.x > 620 ? "translate(calc(-100% - 14px), -50%)" : "translate(14px, -50%)",
             }}
             aria-live="polite"
