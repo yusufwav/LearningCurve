@@ -283,4 +283,4 @@ async def extract_resume(file: UploadFile = File(...)):
         raise HTTPException(422, "PDF only in this endpoint; paste text in the UI fallback")
     reader = PdfReader(io.BytesIO(await file.read()))
     text = "\n".join((p.extract_text() or "") for p in reader.pages)
-    return {"chars": len(text), "text_preview": text[:4000]}
+    return {"chars": len(text), "text_preview": text[:20000]}
