@@ -332,6 +332,59 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
   .hero { padding: 26px 0 24px; }
   .index-num { font-size: 44px; }
 }
+/* ---------- admission diagnostic ---------- */
+.admission-card { max-width: 860px; }
+.card h2.adm-title { font-size: 26px; margin: 8px 0 0; }
+.adm-sub { margin: 10px 0 0; font-size: 15px; line-height: 1.55; color: var(--text-secondary); max-width: 620px; }
+.adm-note { font-size: 12.5px; color: var(--text-muted); }
+.intake-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; margin-top: 24px; }
+.adm-field { display: flex; flex-direction: column; gap: 7px; font-size: 13px; font-weight: 560; color: var(--text-secondary); min-width: 0; }
+.adm-field input, .adm-field select {
+  background: var(--surface-solid); border: 1px solid var(--border-strong);
+  border-radius: 10px; color: var(--text); padding: 11px 13px; font-size: 14.5px; width: 100%;
+}
+.btn-primary {
+  background: var(--text); color: #0a0a0a; border: 1px solid var(--text);
+  border-radius: 999px; padding: 10px 18px; font-size: 14px; font-weight: 620;
+}
+.btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn-ghost {
+  background: transparent; border: 1px solid var(--border-strong); color: var(--text);
+  border-radius: 999px; padding: 10px 18px; font-size: 14px;
+}
+.btn-ghost:disabled { opacity: 0.35; cursor: not-allowed; }
+.quiz-nav { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 26px; }
+.quiz-progress { height: 4px; background: rgba(255, 255, 255, 0.08); border-radius: 999px; margin: 22px 0 26px; overflow: hidden; }
+.quiz-progress i { display: block; height: 100%; background: var(--text); border-radius: 999px; transition: width 0.3s ease; }
+.quiz-question h3 { font-size: 20px; line-height: 1.4; margin: 6px 0 18px; max-width: 640px; font-weight: 600; }
+.quiz-concept { margin: 0; font-size: 11.5px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-muted); }
+.choices { display: flex; flex-direction: column; gap: 10px; max-width: 640px; }
+.choice-btn {
+  text-align: left; background: var(--surface-solid); color: var(--text);
+  border: 1px solid var(--border-strong); border-radius: 12px; padding: 13px 16px; font-size: 14.5px;
+}
+.choice-btn:hover { border-color: var(--text-muted); }
+.choice-btn.selected { background: var(--text); color: #0a0a0a; border-color: var(--text); font-weight: 620; }
+.result-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
+.result-score { text-align: right; flex-shrink: 0; }
+.result-score strong { font-family: var(--font-display); font-size: 54px; line-height: 0.95; letter-spacing: 0.02em; }
+.result-score span { color: var(--text-muted); font-size: 14px; margin-left: 3px; }
+.result-line { margin: 16px 0 0; font-size: 14.5px; line-height: 1.55; color: var(--text-secondary); max-width: 620px; }
+.result-list { margin-top: 18px; border-top: 1px solid var(--border); }
+.result-row { display: flex; justify-content: space-between; padding: 10px 2px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.result-count { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.fit-title { margin: 26px 0 4px; font-size: 18px; font-weight: 620; }
+.fit-list { margin-top: 12px; display: flex; flex-direction: column; }
+.fit-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 2px; border-top: 1px solid var(--border); }
+.fit-label { flex: 1; min-width: 180px; font-weight: 560; font-size: 14.5px; }
+.fit-best {
+  font-size: 10.5px; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase;
+  border: 1px solid var(--border-strong); border-radius: 999px; padding: 3px 9px; margin-left: 10px; color: var(--text);
+}
+.fit-gap { color: var(--text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) { .intake-grid { grid-template-columns: 1fr; } }
+
 @media (prefers-reduced-motion: reduce) {
   .bar i { transition: none; }
+  .quiz-progress i { transition: none; }
 }
