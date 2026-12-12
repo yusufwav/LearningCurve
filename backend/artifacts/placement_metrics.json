@@ -1,0 +1,41 @@
+{
+  "task": "placement_classification",
+  "source_url": "https://raw.githubusercontent.com/kaushalsharma02/Student-Placement-Prediction/main/collegePlace.csv",
+  "n_raw": 2966,
+  "n_deduped": 1137,
+  "placed_rate_deduped": 0.5795954265611257,
+  "cs_placed_rate_deduped": 0.6213991769547325,
+  "holdout_auc": 0.8717250631313131,
+  "holdout_accuracy": 0.7280701754385965,
+  "features": [
+    "Internships",
+    "CGPA",
+    "HistoryOfBacklogs",
+    "Stream_Civil",
+    "Stream_Computer Science",
+    "Stream_Electrical",
+    "Stream_Electronics And Communication",
+    "Stream_Information Technology",
+    "Stream_Mechanical"
+  ],
+  "stream_categories": [
+    "Civil",
+    "Computer Science",
+    "Electrical",
+    "Electronics And Communication",
+    "Information Technology",
+    "Mechanical"
+  ],
+  "feature_importances": {
+    "Internships": 0.07617714256048203,
+    "CGPA": 0.6037290692329407,
+    "HistoryOfBacklogs": 0.07622691988945007,
+    "Stream_Civil": 0.06022649630904198,
+    "Stream_Computer Science": 0.0251834224909544,
+    "Stream_Electrical": 0.08873946964740753,
+    "Stream_Electronics And Communication": 0.021762927994132042,
+    "Stream_Information Technology": 0.01921822503209114,
+    "Stream_Mechanical": 0.02873631939291954
+  },
+  "note": "Trained on deduped Indian engineering placement data (actionable features only; demographics excluded). Raw CSV not bundled \u2014 verify Kaggle licence before redistributing data."
+}
