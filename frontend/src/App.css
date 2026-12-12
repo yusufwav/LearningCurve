@@ -452,6 +452,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 }
 @keyframes rec-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 .interview-answer { min-height: 120px; }
+.speech-error { margin-top: 14px; }
 .interview-feedback { margin-top: 26px; border-top: 1px solid var(--border); padding-top: 4px; }
 .interview-feedback .impression-box { border-top: none; padding-top: 18px; margin-top: 0; }
 .feedback-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 24px; }
@@ -543,30 +544,38 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 }
 
 /* ---------- jobs map ---------- */
-.jobsmap-wrap { position: relative; margin-top: 20px; border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 18px; overflow: hidden; background: #101012; }
+.jobsmap-section { margin-top: 36px; }
+.jobsmap-head-card { max-width: 880px; }
+.jobsmap-wrap { position: relative; margin-top: 28px; }
+.province-pill {
+  position: absolute; transform: translate(-50%, -50%); z-index: 2; pointer-events: none;
+  background: #ffffff; color: #0a0a0a; border: 1px solid rgba(10, 10, 10, 0.35);
+  border-radius: 999px; padding: 5px 12px; font-size: 11px; font-weight: 620;
+  white-space: nowrap; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  animation: pill-in 0.22s ease both;
+}
+.province-pill.selected { left: 14px; top: 58px; transform: none; box-shadow: 0 0 0 2px var(--accent), 0 6px 18px rgba(0, 0, 0, 0.45); }
+.all-india-btn { left: 14px; top: 14px; transform: none; pointer-events: auto; cursor: pointer; font-family: inherit; }
+.all-india-btn:hover { background: #e8e8e8; }
+@keyframes pill-in { from { opacity: 0; } to { opacity: 1; } }
+.province-group { transition: opacity 0.65s ease, transform 0.95s cubic-bezier(0.22, 1, 0.36, 1); transform-box: view-box; }
+@media (prefers-reduced-motion: reduce) {
+  .province-group { transition: opacity 0.3s ease; }
+  .province-pill { animation: none; }
+}
 .india-map { display: block; width: 100%; height: auto; }
 .graticule { stroke: rgba(255, 255, 255, 0.055); stroke-width: 1; stroke-dasharray: 2 7; }
-.india-outline { fill: none; stroke: rgba(255, 255, 255, 0.5); stroke-width: 1.6; pointer-events: none; }
-.zone-path { fill: transparent; stroke: rgba(255, 255, 255, 0.16); stroke-width: 1.2; cursor: pointer; transition: fill 0.2s ease, stroke 0.2s ease; }
-.zone-path:hover { fill: rgba(255, 255, 255, 0.05); }
-.zone-path.selected { fill: rgba(255, 255, 255, 0.045); stroke: #ffffff; stroke-width: 1.9; }
-.halo-ring { fill: none; stroke: rgba(255, 255, 255, 0.22); stroke-width: 1.1; stroke-dasharray: 3 7; }
+.india-outline { fill: none; stroke: rgba(255, 255, 255, 0.5); stroke-width: 1.6; pointer-events: none; transition: opacity 0.65s ease; }
+.india-hatch-base { transition: opacity 0.65s ease; }
+.zone-path { stroke: rgba(255, 255, 255, 0.22); stroke-width: 1.2; cursor: pointer; transition: stroke 0.25s ease, fill 0.25s ease; }
+.zone-path:hover:not(.selected) { fill: rgba(255, 255, 255, 0.16); stroke: rgba(255, 255, 255, 0.5); }
+.zone-path.selected { stroke: var(--accent); stroke-width: 2.4; }
 .zone-anchor { cursor: pointer; }
-.anchor-dot { fill: rgba(255, 255, 255, 0.32); }
-.anchor-dot.selected { fill: #ffffff; }
-.zone-pill {
-  position: absolute; transform: translate(18px, -50%); pointer-events: none; z-index: 2;
-  background: rgba(18, 18, 20, 0.9); border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px; padding: 7px 14px 8px; display: flex; flex-direction: column; gap: 1px;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5); max-width: 250px;
-}
-.zone-pill strong { font-size: 12.5px; font-weight: 620; line-height: 1.35; }
-.zone-pill span { font-size: 10px; color: var(--text-muted); white-space: nowrap; }
-.zone-pill.flip { transform: translate(calc(-100% - 18px), -50%); }
-.job-dot { fill: #ffffff; fill-opacity: 0.92; cursor: pointer; stroke: #0a0a0a; stroke-width: 1.2; }
-.job-dot.synthetic { fill-opacity: 0.55; stroke: #ffffff; stroke-dasharray: 3 3; stroke-width: 1.2; }
-.job-dot:hover { fill-opacity: 1; }
-.job-dot.selected { fill: var(--accent); fill-opacity: 1; stroke: #ffffff; stroke-dasharray: none; }
+.anchor-dot { fill: #ffffff; fill-opacity: 0.55; stroke: none; }
+.anchor-dot.selected { fill: #ffffff; fill-opacity: 1; stroke: none; }
+.job-dot { fill: #ffffff; fill-opacity: 1; cursor: pointer; stroke: none; }
+.job-dot.synthetic { fill: #ffffff; fill-opacity: 1; stroke: none; }
+.job-dot.selected { fill: var(--accent); stroke: none; }
 .job-panel {
   position: absolute; width: min(270px, 72%); max-height: 100%; overflow-y: auto;
   background: #141416; border: 1px solid var(--border-strong); border-radius: 14px;
@@ -599,9 +608,10 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
   text-transform: uppercase; color: var(--text-muted);
 }
 .job-apply { display: inline-block; margin-top: 10px; padding: 7px 14px; font-size: 12.5px; text-decoration: none; }
-.jobsmap-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 @media (max-width: 720px) {
-  .job-panel { width: min(230px, 76%); }
+  .jobsmap-section { margin-top: 26px; }
+  .job-panel { width: min(240px, 82%); }
+  .province-pill { font-size: 9px; padding: 4px 8px; }
 }
 
 /* ---------- admission diagnostic ---------- */
