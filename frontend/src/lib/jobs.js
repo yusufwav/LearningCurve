@@ -3,18 +3,19 @@
 import { CONCEPT_MAP } from "./data.js";
 import { getConcept } from "./profile.js";
 
+// Anchors are hub-city points projected into the indiaZones.js viewBox.
 export const REGIONS = [
-  { id: "kashmir", label: "J&K · Himachal", anchor: { x: 300, y: 115 } },
-  { id: "north", label: "Delhi NCR · Haryana · Punjab", anchor: { x: 352, y: 282 } },
-  { id: "gangetic", label: "Uttar Pradesh · Bihar", anchor: { x: 522, y: 322 } },
-  { id: "ne", label: "North-East", anchor: { x: 808, y: 352 } },
-  { id: "west", label: "Rajasthan · Gujarat", anchor: { x: 242, y: 472 } },
-  { id: "central", label: "Madhya Pradesh · Chhattisgarh", anchor: { x: 412, y: 502 } },
-  { id: "east", label: "West Bengal · Odisha · Jharkhand", anchor: { x: 662, y: 502 } },
-  { id: "deccan", label: "Maharashtra · Goa", anchor: { x: 342, y: 612 } },
-  { id: "south-central", label: "Telangana · Andhra Pradesh", anchor: { x: 482, y: 682 } },
-  { id: "south", label: "Karnataka · Tamil Nadu · Kerala", anchor: { x: 432, y: 832 } },
-  { id: "remote", label: "Remote · India-wide", anchor: { x: 500, y: 430 } },
+  { id: "kashmir", label: "J&K · Himachal", anchor: { x: 226, y: 95 } },
+  { id: "north", label: "Delhi NCR · Haryana · Punjab", anchor: { x: 309, y: 269 } },
+  { id: "gangetic", label: "Uttar Pradesh · Bihar", anchor: { x: 437, y: 325 } },
+  { id: "ne", label: "North-East", anchor: { x: 806, y: 347 } },
+  { id: "west", label: "Rajasthan · Gujarat", anchor: { x: 150, y: 446 } },
+  { id: "central", label: "Madhya Pradesh · Chhattisgarh", anchor: { x: 263, y: 456 } },
+  { id: "east", label: "West Bengal · Odisha · Jharkhand", anchor: { x: 690, y: 460 } },
+  { id: "deccan", label: "Maharashtra · Goa", anchor: { x: 194, y: 589 } },
+  { id: "south-central", label: "Telangana · Andhra Pradesh", anchor: { x: 353, y: 625 } },
+  { id: "south", label: "Karnataka · Tamil Nadu · Kerala", anchor: { x: 322, y: 765 } },
+  { id: "remote", label: "Remote · India-wide", anchor: { x: 370, y: 494 } },
 ];
 
 const REGION_OF = new Map();
@@ -88,8 +89,8 @@ export function jobDotPosition(job) {
   }
   const spread = job.regionId === "remote" ? 2.2 : 1;
   return {
-    x: Math.min(920, Math.max(170, region.anchor.x + ((h1 % 200) - 100) * 0.7 * spread)),
-    y: Math.min(990, Math.max(90, region.anchor.y + ((h2 % 160) - 80) * 0.55 * spread)),
+    x: Math.min(960, Math.max(60, region.anchor.x + ((h1 % 200) - 100) * 0.5 * spread)),
+    y: Math.min(930, Math.max(30, region.anchor.y + ((h2 % 160) - 80) * 0.45 * spread)),
   };
 }
 
