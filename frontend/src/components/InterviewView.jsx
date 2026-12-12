@@ -43,6 +43,28 @@ export default function InterviewView({ profile, setProfile, target }) {
   const audioRef = useRef(null); // { ctx, stream, analyser, interval }
   const voiceFramesRef = useRef([]);
   const deliveryRef = useRef(null);
+  const wantsRecRef = useRef(false); // user intent: keep listening until they tap stop
+  const fatalRecRef = useRef(false); // a fatal SR error happened — don't auto-restart
+  const restartTimerRef = useRef(null);
+  const restartCountRef = useRef(0);
+  const [speechError, setSpeechError] = useState(null);
+
+  // Stop recognition + mic analysis when leaving the view.
+  useEffect(
+    () => () => {
+      wantsRecRef.current = false;
+      window.clearTimeout(restartTimerRef.current);
+      try { recognitionRef.current?.stop(); } catch { /* already stopped */ }
+      const a = audioRef.current;
+      if (a) {
+        window.clearInterval(a.interval);
+        a.stream.getTracks().forEach((t) => t.stop());
+        a.ctx.close().catch(() => {});
+        audioRef.current = null;
+      }
+    },
+    []
+  );
 
   const speechSupported = typeof window !== "undefined" && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
@@ -110,13 +132,54 @@ export default function InterviewView({ profile, setProfile, target }) {
     rec.continuous = true;
     rec.interimResults = false;
     rec.lang = "en-IN";
-    rec.onresult = (event) => {
-      const picked = [...event.results].map((r) => r[0].transcript).join(" ");
-      setAnswerText((t) => `${t} ${picked}`.trim());
+    const FATAL = {
+      "not-allowed": "Microphone access was blocked for speech recognition. Allow the mic in your browser's site settings, then try again — or just type your answer.",
+      "service-not-allowed": "Speech recognition isn't allowed here. Typing works exactly the same for scoring.",
+      "audio-capture": "No working microphone was found. Plug one in, allow mic access, or type your answer.",
+      network: "The browser's speech service couldn't be reached (it needs internet). Typing works offline.",
+      "service-not-available": "Speech recognition isn't available in this browser right now (Edge/Firefox often can't). Chrome handles it best — or type your answer.",
     };
-    rec.onend = () => setRecording(false);
-    rec.onerror = () => setRecording(false);
+    rec.onresult = (event) => {
+      restartCountRef.current = 0;
+      let picked = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        if (event.results[i].isFinal) picked += `${event.results[i][0].transcript} `;
+      }
+      if (picked.trim()) setAnswerText((t) => `${t} ${picked}`.trim());
+    };
+    rec.onerror = (event) => {
+      const code = event?.error ?? "";
+      if (Object.hasOwn(FATAL, code)) {
+        fatalRecRef.current = true;
+        wantsRecRef.current = false;
+        setSpeechError(FATAL[code]);
+      }
+      // "no-speech" / "aborted" are non-fatal: onend below restarts if wanted.
+    };
+    rec.onend = () => {
+      // Chrome/Edge end recognition sessions on their own after a moment of
+      // silence even with continuous=true. While the user still wants to
+      // record, quietly restart instead of dropping out (budgeted).
+      if (wantsRecRef.current && !fatalRecRef.current && recognitionRef.current === rec) {
+        restartCountRef.current += 1;
+        if (restartCountRef.current > 40) {
+          wantsRecRef.current = false;
+          setRecording(false);
+          setSpeechError("Speech recognition kept stopping on its own. Typing your answer works exactly the same — or try Chrome.");
+          return;
+        }
+        restartTimerRef.current = window.setTimeout(() => {
+          try { rec.start(); } catch { /* restart raced; next onend retries */ }
+        }, 120);
+        return;
+      }
+      setRecording(false);
+    };
     recognitionRef.current = rec;
+    wantsRecRef.current = true;
+    fatalRecRef.current = false;
+    restartCountRef.current = 0;
+    setSpeechError(null);
     startRef.current = performance.now();
     setAnswerText("");
     setRecording(true);
@@ -136,6 +199,8 @@ export default function InterviewView({ profile, setProfile, target }) {
   };
 
   const stopSpeech = () => {
+    wantsRecRef.current = false;
+    window.clearTimeout(restartTimerRef.current);
     try { recognitionRef.current?.stop(); } catch { /* already stopped */ }
     recognitionRef.current = null;
     setRecording(false);
@@ -192,7 +257,7 @@ export default function InterviewView({ profile, setProfile, target }) {
               <button
                 type="button"
                 className={mode === "typed" ? "pill-btn active" : "pill-btn"}
-                onClick={() => { stopSpeech(); setMode("typed"); }}
+                onClick={() => { stopSpeech(); setSpeechError(null); setMode("typed"); }}
               >
                 Type it
               </button>
@@ -218,6 +283,10 @@ export default function InterviewView({ profile, setProfile, target }) {
               )
             )}
           </div>
+
+          {speechError && mode === "speech" && (
+            <p className="risk-error speech-error" role="alert">{speechError}</p>
+          )}
 
           <label className="adm-field resume-label">
             <span>{mode === "speech" ? "What you said (you can also type or edit)" : "Your answer"}</span>

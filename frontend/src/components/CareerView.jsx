@@ -47,6 +47,7 @@ export default function CareerView({ profile, target, result, onNavigate }) {
   };
 
   return (
+    <>
     <section className="card career-card">
       <span className="eyebrow">Career &amp; path</span>
       <h2 className="adm-title">Raising your odds, step by step</h2>
@@ -218,9 +219,11 @@ export default function CareerView({ profile, target, result, onNavigate }) {
         )}
       </div>
 
-      <div className="risk-panel">
-        <JobsMap profile={profile} />
-      </div>
     </section>
+
+    <section className="jobsmap-section" aria-label="Jobs explorer map">
+      <JobsMap profile={profile} />
+    </section>
+    </>
   );
 }
