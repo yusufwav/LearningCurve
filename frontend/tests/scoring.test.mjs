@@ -10,6 +10,7 @@ import { applyPractice, practiceQuestionsFor, weakestConceptForTarget } from "..
 import { TARGETS } from "../src/lib/data.js";
 import { compareClaims, extractClaimedSkills } from "../src/lib/resumeSkills.js";
 import { applyInterviewAnswer, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget as interviewWeakest } from "../src/lib/interview.js";
+import { computeDeliveryMetrics, describeDelivery } from "../src/lib/voiceMetrics.js";
 
 let failures = 0;
 const check = (name, cond) => {
@@ -208,6 +209,17 @@ const ivScore = scoreInterviewAnswer("An array uses contiguous memory and index 
 check("scoreInterviewAnswer: coverage counted from rubric keywords", ivQ.keywords.some((k) => ivScore.matched.includes(k)) && ivScore.coveragePct > 0 && ivScore.wpm === null);
 const ivApplied = applyInterviewAnswer(structuredClone(priya), { ...ivQ, keywords: ["array", "linked list", "index", "contiguous", "pointer", "complexity"] }, { score: 80 });
 check("applyInterviewAnswer: strong answer DSA +6, comm +4, component set", getConcept(ivApplied, "dsa").mastery === 44 && getConcept(ivApplied, "communication").mastery === 56 && ivApplied.components.interview.score === 80);
+
+// Voice delivery metrics (pure frame math)
+const steadyFrames = Array.from({ length: 100 }, (_, i) => ({ rms: 0.12, pitch: i % 2 ? 205 : 195 }));
+const steady = computeDeliveryMetrics(steadyFrames);
+check("voice: steady frames -> silence 0, pitch ~200", steady.silenceRatio === 0 && steady.pitchMean === 200);
+const expressiveFrames = Array.from({ length: 100 }, (_, i) =>
+  i % 5 === 4 ? { rms: 0, pitch: null } : { rms: 0.08 + ((i * 37) % 10) / 50, pitch: 150 + ((i * 53) % 120) });
+const expressive = computeDeliveryMetrics(expressiveFrames);
+check("voice: expressive + natural pauses scores higher than monotone", expressive.silenceRatio === 0.2 && expressive.longestPauseSec === 0.1 && expressive.deliveryScore > steady.deliveryScore);
+check("voice: empty frames -> null delivery", computeDeliveryMetrics([]).deliveryScore === null);
+check("describeDelivery: monotone+long pause named plainly", /monotone/.test(describeDelivery({ deliveryScore: 40, longestPauseSec: 3.5, pitchVariability: 0.03, silenceRatio: 0.1, loudnessCv: 0.5 })?.summary ?? ""));
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
