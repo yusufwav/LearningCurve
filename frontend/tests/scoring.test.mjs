@@ -6,6 +6,8 @@ import { DIAGNOSTIC_BANK } from "../src/lib/diagnosticBank.js";
 import { INTERVIEW_BANK } from "../src/lib/interviewBank.js";
 import { academicComponentFromRisk, buildModel1Features, buildPlacementFeatures, buildRealModel1Features, streamForPlacement } from "../src/lib/features.js";
 import { applyDiagnostic, scoreDiagnostic, selectDiagnosticQuestions } from "../src/lib/diagnostic.js";
+import { applyPractice, practiceQuestionsFor, weakestConceptForTarget } from "../src/lib/practice.js";
+import { TARGETS } from "../src/lib/data.js";
 
 let failures = 0;
 const check = (name, cond) => {
@@ -177,6 +179,13 @@ check("applyDiagnostic: DSA 38+20 -> 58, admissionPrior 100/.75", getConcept(app
 const allWrong = Object.fromEntries(diagQs.map((q) => [q.id, (q.answerIndex + 1) % 4]));
 const appliedWrong = applyDiagnostic(structuredClone(priya), diagQs, allWrong);
 check("applyDiagnostic: all wrong -> DSA 38-8=30, admissionPrior 0", getConcept(appliedWrong, "dsa").mastery === 30 && appliedWrong.components.admissionPrior.score === 0);
+
+// Practice logic (Academics)
+const dsaQs = practiceQuestionsFor("dsa");
+check("practiceQuestionsFor: 3 DSA questions", dsaQs.length === 3 && dsaQs.every((q) => q.conceptId === "dsa"));
+const practiceRight = applyPractice(structuredClone(priya), dsaQs, Object.fromEntries(dsaQs.map((q) => [q.id, q.answerIndex])));
+check("applyPractice: all correct DSA +18 -> 56, source quiz", getConcept(practiceRight, "dsa").mastery === 56 && getConcept(practiceRight, "dsa").source === "quiz");
+check("weakestConceptForTarget: Priya/SDE -> dsa", weakestConceptForTarget(priya, TARGETS.sde) === "dsa");
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
