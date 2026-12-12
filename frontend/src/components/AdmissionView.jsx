@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CONCEPTS, TARGETS } from "../lib/data.js";
 import { getConcept } from "../lib/profile.js";
 import { applyDiagnostic, scoreDiagnostic, selectDiagnosticQuestions } from "../lib/diagnostic.js";
@@ -32,6 +32,15 @@ export default function AdmissionView({ profile, setProfile, onTargetChange, onS
   const [answers, setAnswers] = useState({});
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState(null);
+  const [preMastery, setPreMastery] = useState(null); // snapshot before applying diagnostic
+  const [grown, setGrown] = useState(false);
+
+  // Amber impression bars grow ~1s after results appear (immediately if reduced motion).
+  useEffect(() => {
+    if (stage !== "done" || !preMastery || grown) return undefined;
+    const t = window.setTimeout(() => setGrown(true), 1000);
+    return () => window.clearTimeout(t);
+  }, [stage, preMastery, grown]);
 
   const questions = useMemo(() => selectDiagnosticQuestions(2), []);
   const question = questions[index];
@@ -62,6 +71,10 @@ export default function AdmissionView({ profile, setProfile, onTargetChange, onS
   };
 
   const finish = () => {
+    // Snapshot proven levels BEFORE applying — the white "before" bars.
+    const pre = Object.fromEntries(CONCEPTS.map((c) => [c.id, getConcept(profile, c.id).mastery]));
+    setPreMastery(pre);
+    setGrown(Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches));
     const scored = scoreDiagnostic(questions, answers);
     setResults(scored);
     setProfile((prev) => applyDiagnostic(prev, questions, answers));
@@ -177,6 +190,52 @@ export default function AdmissionView({ profile, setProfile, onTargetChange, onS
           })}
         </div>
 
+        {preMastery && (
+          <div className="compare-box">
+            <h3 className="fit-title">How you came across</h3>
+            <p className="adm-sub">
+              White is your level before the quiz. Yellow is the impression from these questions —
+              roughly, only 2 per topic.
+            </p>
+            <div className="compare-list">
+              {CONCEPTS.map(({ id, label }) => {
+                const r = results.perConcept[id];
+                if (!r) return null;
+                const est = Math.round((r.correct / r.total) * 100);
+                const pre = preMastery[id] ?? 0;
+                return (
+                  <div className="imp-row" key={id}>
+                    <span className="imp-label">{label}</span>
+                    <div className="imp-track" role="img"
+                         aria-label={`${label}: before ${pre} out of 100, quiz impression ${est} out of 100`}>
+                      <i className="imp-white" style={{ width: `${pre}%` }} />
+                      <i className="imp-amber" style={{ width: grown ? `${est}%` : "0%" }} />
+                    </div>
+                    <span className="imp-nums">{pre} → {est}</span>
+                  </div>
+                );
+              })}
+            </div>
+            {(() => {
+              const diffs = CONCEPTS.map(({ id }) => {
+                const r = results.perConcept[id];
+                const est = r ? Math.round((r.correct / r.total) * 100) : 0;
+                return est - (preMastery[id] ?? 0);
+              });
+              const ahead = diffs.filter((d) => d >= 20).length;
+              const behind = diffs.filter((d) => d <= -20).length;
+              const msg = ahead && behind
+                ? "Mixed picture: in some topics you came across stronger than your level, in others your knowledge didn't surface yet. Both gaps shrink with practice."
+                : ahead
+                  ? "In a few topics you came across stronger than your saved level — great for interviews. Practice will make the white bar catch up."
+                  : behind
+                    ? "In a few topics you know more than this quiz showed. Practising explaining out loud will help it come out under pressure."
+                    : "What you showed and what you've built are close — a solid starting picture.";
+              return <p className="impression-note">{msg}</p>;
+            })()}
+          </div>
+        )}
+
         <h3 className="fit-title">Which direction fits you best right now?</h3>
         <p className="adm-sub">Based on how far each goal is from where you stand today (smaller gap = closer fit).</p>
         <div className="fit-list">
@@ -195,7 +254,7 @@ export default function AdmissionView({ profile, setProfile, onTargetChange, onS
         </div>
 
         <div className="quiz-nav">
-          <button type="button" className="btn-ghost" onClick={() => { setStage("intake"); setAnswers({}); setIndex(0); }}>
+          <button type="button" className="btn-ghost" onClick={() => { setStage("intake"); setAnswers({}); setIndex(0); setPreMastery(null); setGrown(false); }}>
             Edit my details
           </button>
           <button type="button" className="btn-primary" onClick={onSeeOverview}>

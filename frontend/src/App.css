@@ -384,6 +384,9 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .imp-white { background: var(--text); }
 .imp-amber { background: var(--accent); transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
 .imp-nums { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-secondary); text-align: right; white-space: nowrap; }
+.compare-box { margin-top: 26px; }
+.compare-list { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+.compare-list .imp-row { margin-top: 0; }
 .impression-note { margin: 12px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--text-secondary); max-width: 560px; }
 @media (max-width: 720px) {
   .imp-row { grid-template-columns: 104px 1fr 76px; column-gap: 12px; }
