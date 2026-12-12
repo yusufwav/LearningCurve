@@ -3,6 +3,7 @@ import { CONCEPTS } from "../lib/data.js";
 import { getConcept } from "../lib/profile.js";
 import { applyInterviewAnswer, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget } from "../lib/interview.js";
 import { computeDeliveryMetrics, describeDelivery } from "../lib/voiceMetrics.js";
+import { clearByokConfig, judgeAnswer, loadByokConfig, saveByokConfig } from "../lib/aiJudge.js";
 
 function estimatePitch(buf, sampleRate) {
   const step = 2;
@@ -48,6 +49,18 @@ export default function InterviewView({ profile, setProfile, target }) {
   const restartTimerRef = useRef(null);
   const restartCountRef = useRef(0);
   const [speechError, setSpeechError] = useState(null);
+  const [byokOpen, setByokOpen] = useState(false);
+  const [byokDraft, setByokDraft] = useState(
+    () =>
+      loadByokConfig() ?? {
+        baseUrl: "https://openrouter.ai/api/v1",
+        model: "",
+        apiKey: "",
+      }
+  );
+  const [hasKey, setHasKey] = useState(() => loadByokConfig()?.apiKey != null);
+  const [useAi, setUseAi] = useState(() => loadByokConfig()?.apiKey != null);
+  const [judging, setJudging] = useState(false);
 
   // Stop recognition + mic analysis when leaving the view.
   useEffect(
@@ -207,19 +220,40 @@ export default function InterviewView({ profile, setProfile, target }) {
     stopVoiceAnalysis();
   };
 
-  const submit = () => {
-    if (!question || !answerText.trim()) return;
+  const submit = async () => {
+    if (!question || !answerText.trim() || judging) return;
     stopSpeech();
     const durationSec = startRef.current ? (performance.now() - startRef.current) / 1000 : 0;
     const base = scoreInterviewAnswer(answerText, question, { durationSec, mode });
-    // Spoken answers: impression blends content with measured delivery.
     const deliveryNow = deliveryRef.current;
-    const blended = deliveryNow?.deliveryScore != null && mode === "speech"
-      ? Math.round((base.score + deliveryNow.deliveryScore) / 2)
-      : base.score;
-    const scored = { ...base, score: blended };
+    // Spoken answers: impression blends content with measured delivery.
+    const blendWithDelivery = (contentScore) =>
+      deliveryNow?.deliveryScore != null && mode === "speech"
+        ? Math.round((contentScore + deliveryNow.deliveryScore) / 2)
+        : contentScore;
+    let scored = { ...base, score: blendWithDelivery(base.score) };
+    let judge = null;
+    let judgeError = null;
+    const cfg = loadByokConfig();
+    if (useAi && cfg?.apiKey) {
+      setJudging(true);
+      try {
+        judge = await judgeAnswer(cfg, question, answerText);
+        scored = {
+          ...base,
+          score: blendWithDelivery(judge.score),
+          aiScore: judge.score,
+          aiFeedback: judge.feedback,
+          offTopic: judge.relevant === false,
+        };
+      } catch (err) {
+        judgeError = err?.message ?? "unknown error";
+      } finally {
+        setJudging(false);
+      }
+    }
     const pre = getConcept(profile, question.conceptId).mastery;
-    setLastResult({ scored, pre, question, delivery: deliveryNow });
+    setLastResult({ scored, pre, question, delivery: deliveryNow, judge, judgeError });
     setGrown(Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches));
     setProfile((prev) => applyInterviewAnswer(prev, question, scored));
   };
@@ -245,6 +279,106 @@ export default function InterviewView({ profile, setProfile, target }) {
           ))}
         </select>
       </label>
+
+      {!lastResult && (
+        <div className="byok-panel">
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={() => setByokOpen((o) => !o)}
+            aria-expanded={byokOpen}
+          >
+            {byokOpen ? "▾" : "▸"} AI marking with your own key (optional)
+          </button>
+          {byokOpen && (
+            <div>
+              <p className="adm-note" style={{ marginTop: 10, lineHeight: 1.55 }}>
+                Bring your own API key (BYOK): answers are marked by the provider you choose,
+                called directly from this browser. Your key is stored only in this browser —
+                never sent to LearningCurve&apos;s server. Any OpenAI-compatible endpoint works,
+                e.g. OpenRouter. Without a key, the built-in checklist marker is used.
+              </p>
+              <div className="intake-grid">
+                <label className="adm-field">
+                  <span>Base URL</span>
+                  <input
+                    type="url"
+                    value={byokDraft.baseUrl}
+                    onChange={(e) => setByokDraft((d) => ({ ...d, baseUrl: e.target.value }))}
+                    placeholder="https://openrouter.ai/api/v1"
+                    autoComplete="off"
+                  />
+                </label>
+                <label className="adm-field">
+                  <span>Model</span>
+                  <input
+                    type="text"
+                    value={byokDraft.model}
+                    onChange={(e) => setByokDraft((d) => ({ ...d, model: e.target.value }))}
+                    placeholder="e.g. deepseek/deepseek-chat"
+                    autoComplete="off"
+                  />
+                </label>
+                <label className="adm-field">
+                  <span>API key</span>
+                  <input
+                    type="password"
+                    value={byokDraft.apiKey}
+                    onChange={(e) => setByokDraft((d) => ({ ...d, apiKey: e.target.value }))}
+                    placeholder="sk-…"
+                    autoComplete="off"
+                  />
+                </label>
+                <label className="adm-field">
+                  <span>When an answer is submitted</span>
+                  <span>
+                    <input
+                      type="checkbox"
+                      checked={useAi}
+                      onChange={(e) => setUseAi(e.target.checked)}
+                      style={{ marginRight: 8 }}
+                    />
+                    Use AI marking (falls back to checklist if it fails)
+                  </span>
+                </label>
+              </div>
+              <div className="quiz-nav" style={{ marginTop: 14 }}>
+                <span className="adm-note">
+                  {hasKey ? "Key saved in this browser." : "No key saved yet — checklist marking only."}
+                </span>
+                <span style={{ display: "flex", gap: 10 }}>
+                  {hasKey && (
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      onClick={() => {
+                        clearByokConfig();
+                        setHasKey(false);
+                        setUseAi(false);
+                        setByokDraft((d) => ({ ...d, apiKey: "" }));
+                      }}
+                    >
+                      Remove key
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => {
+                      if (saveByokConfig(byokDraft)) {
+                        setHasKey(Boolean(byokDraft.apiKey));
+                        setUseAi(Boolean(byokDraft.apiKey));
+                      }
+                    }}
+                  >
+                    Save key
+                  </button>
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {!lastResult ? (
         <div className="interview-box">
@@ -301,8 +435,8 @@ export default function InterviewView({ profile, setProfile, target }) {
 
           <div className="quiz-nav">
             <span className="adm-note">Take your time — aiming for roughly a minute of talking.</span>
-            <button type="button" className="btn-primary" disabled={!answerText.trim()} onClick={submit}>
-              See how I did
+            <button type="button" className="btn-primary" disabled={!answerText.trim() || judging} onClick={submit}>
+              {judging ? "Asking AI judge…" : "See how I did"}
             </button>
           </div>
         </div>
@@ -340,12 +474,30 @@ export default function InterviewView({ profile, setProfile, target }) {
 
           <div className="feedback-grid">
             <div className="feedback-block">
-              <h4>Key points you covered ({lastResult.scored.matched.length}/{lastResult.question.keywords.length})</h4>
+              <h4>
+                Key points you covered
+                {lastResult.judge
+                  ? " (AI marker)"
+                  : ` (${lastResult.scored.matched.length}/${lastResult.question.keywords.length})`}
+              </h4>
               <p className="feedback-covered">
-                {lastResult.scored.matched.length ? lastResult.scored.matched.join(", ") : "No key points spotted yet."}
+                {(lastResult.judge?.covered?.length ? lastResult.judge.covered : lastResult.scored.matched).join(", ") ||
+                  "No key points spotted yet."}
               </p>
-              {lastResult.scored.missing.length > 0 && (
-                <p className="feedback-missing">Worth adding: {lastResult.scored.missing.join(", ")}</p>
+              {(lastResult.judge?.missing?.length ? lastResult.judge.missing : lastResult.scored.missing).length > 0 && (
+                <p className="feedback-missing">
+                  Worth adding: {(lastResult.judge?.missing?.length ? lastResult.judge.missing : lastResult.scored.missing).join(", ")}
+                </p>
+              )}
+              {lastResult.scored.aiFeedback && (
+                <p className="feedback-covered">
+                  <strong>AI marker:</strong> {lastResult.scored.aiFeedback}
+                </p>
+              )}
+              {lastResult.judgeError && (
+                <p className="feedback-missing">
+                  AI judge unavailable ({lastResult.judgeError}) — checklist score shown instead.
+                </p>
               )}
               {lastResult.scored.offTopic && (
                 <p className="feedback-missing">
