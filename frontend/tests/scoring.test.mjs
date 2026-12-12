@@ -14,6 +14,7 @@ import { computeDeliveryMetrics, describeDelivery } from "../src/lib/voiceMetric
 import { generateCareerPath, placementScenarios } from "../src/lib/careerPath.js";
 import { summariseFairnessSlices, supportNotes, weakestProfileConcepts } from "../src/lib/faculty.js";
 import { SYNTHETIC_JOBS, fitForJob, inferJobSkills, jobDotPosition, regionForLocation } from "../src/lib/jobs.js";
+import { INDIA_OUTLINE_PATH, INDIA_VIEWBOX, INDIA_ZONE_PATHS } from "../src/lib/indiaZones.js";
 
 let failures = 0;
 const check = (name, cond) => {
@@ -251,6 +252,8 @@ check("inferJobSkills: React role -> web-react", inferJobSkills({ title: "React 
 check("fitForJob: Priya python-only job fits high (68/70 mastery)", fitForJob(priya, { skills: ["python"] }) === 97 && fitForJob(priya, { skills: ["ml-basics"] }) === 26);
 check("synthetic jobs: 20, all labelled, every region covered", SYNTHETIC_JOBS.length === 20 && SYNTHETIC_JOBS.every((j) => j.synthetic === true && j.source === "Synthetic demo listing") && new Set(SYNTHETIC_JOBS.map((j) => j.regionId)).size === 11);
 check("jobDotPosition: deterministic + inside map bounds", (() => { const a = jobDotPosition(SYNTHETIC_JOBS[0]); const b = jobDotPosition(SYNTHETIC_JOBS[0]); return a.x === b.x && a.y === b.y && a.x >= 150 && a.x <= 900 && a.y >= 80 && a.y <= 940; })());
+
+check("indiaZones: outline + 11 zone paths present, sane viewBox", INDIA_OUTLINE_PATH.length > 10000 && INDIA_VIEWBOX.w === 1000 && INDIA_VIEWBOX.h > 900 && INDIA_VIEWBOX.h < 1050 && Object.keys(INDIA_ZONE_PATHS).length === 11 && Object.values(INDIA_ZONE_PATHS).every((p) => p.startsWith("M") && p.endsWith("Z")));
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
