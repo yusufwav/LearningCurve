@@ -1,0 +1,44 @@
+{
+  "features": [
+    "prev_percent",
+    "attendance",
+    "study_hours_week",
+    "quiz_avg",
+    "on_time_ratio",
+    "mastery_avg",
+    "backlogs"
+  ],
+  "task": "at_risk_classification",
+  "at_risk_rate": 0.28,
+  "holdout_auc": 0.8803047839506173,
+  "holdout_accuracy": 0.8283333333333334,
+  "feature_importances": {
+    "prev_percent": 0.1326645016670227,
+    "attendance": 0.10258738696575165,
+    "study_hours_week": 0.0850960910320282,
+    "quiz_avg": 0.3098808825016022,
+    "on_time_ratio": 0.09692821651697159,
+    "mastery_avg": 0.12891900539398193,
+    "backlogs": 0.14392384886741638
+  },
+  "cohort_means": {
+    "prev_percent": 67.67585274843854,
+    "attendance": 71.91291831482447,
+    "study_hours_week": 6.141639769871608,
+    "quiz_avg": 62.975123289282436,
+    "on_time_ratio": 0.6675026576546734,
+    "mastery_avg": 58.27514497123887,
+    "backlogs": 0.7056666666666667
+  },
+  "cohort_stds": {
+    "prev_percent": 12.031871149579123,
+    "attendance": 15.42792941448033,
+    "study_hours_week": 4.33699459953788,
+    "quiz_avg": 13.251549777546733,
+    "on_time_ratio": 0.1807649835866141,
+    "mastery_avg": 13.399518807817731,
+    "backlogs": 0.835424363329502
+  },
+  "n_train_cohort": 3000,
+  "note": "Trained on synthetic longitudinal cohort (seed=42); live user features use the identical schema."
+}
