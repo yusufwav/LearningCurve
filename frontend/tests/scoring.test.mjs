@@ -9,6 +9,7 @@ import { applyDiagnostic, scoreDiagnostic, selectDiagnosticQuestions } from "../
 import { applyPractice, practiceQuestionsFor, weakestConceptForTarget } from "../src/lib/practice.js";
 import { TARGETS } from "../src/lib/data.js";
 import { compareClaims, extractClaimedSkills } from "../src/lib/resumeSkills.js";
+import { applyInterviewAnswer, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget as interviewWeakest } from "../src/lib/interview.js";
 
 let failures = 0;
 const check = (name, cond) => {
@@ -198,6 +199,15 @@ const rowOf = (id) => comparison.rows.find((r) => r.conceptId === id);
 check("compareClaims: Python backed (68), DSA unproven (38), ML unproven (18)", rowOf("python").status === "backed" && rowOf("dsa").status === "unproven" && rowOf("ml-basics").status === "unproven");
 check("compareClaims: unclaimed concept -> not-claimed", rowOf("os").status === "not-claimed");
 check("compareClaims: validated component derived (score 47, conf 1)", comparison.validatedComponent.score === 47 && comparison.validatedComponent.confidence === 1);
+
+// Interview logic
+check("interviewWeakest: Priya/SDE -> dsa", interviewWeakest(priya, TARGETS.sde) === "dsa");
+check("selectInterviewQuestion: first unasked, cycles when exhausted", selectInterviewQuestion("dsa", []).id === "dsa-i1" && selectInterviewQuestion("dsa", ["dsa-i1"]).id === "dsa-i2");
+const ivQ = selectInterviewQuestion("dsa", []);
+const ivScore = scoreInterviewAnswer("An array uses contiguous memory and index access is constant, but insertion needs shifting because elements sit next to each other in memory.", ivQ, { mode: "typed" });
+check("scoreInterviewAnswer: coverage counted from rubric keywords", ivQ.keywords.some((k) => ivScore.matched.includes(k)) && ivScore.coveragePct > 0 && ivScore.wpm === null);
+const ivApplied = applyInterviewAnswer(structuredClone(priya), { ...ivQ, keywords: ["array", "linked list", "index", "contiguous", "pointer", "complexity"] }, { score: 80 });
+check("applyInterviewAnswer: strong answer DSA +6, comm +4, component set", getConcept(ivApplied, "dsa").mastery === 44 && getConcept(ivApplied, "communication").mastery === 56 && ivApplied.components.interview.score === 80);
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
