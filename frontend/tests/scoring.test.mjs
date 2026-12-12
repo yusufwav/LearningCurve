@@ -5,6 +5,7 @@ import { applyConceptResult, deriveDocumentsComponent, deriveExperienceComponent
 import { DIAGNOSTIC_BANK } from "../src/lib/diagnosticBank.js";
 import { INTERVIEW_BANK } from "../src/lib/interviewBank.js";
 import { academicComponentFromRisk, buildModel1Features, buildPlacementFeatures, buildRealModel1Features, streamForPlacement } from "../src/lib/features.js";
+import { applyDiagnostic, scoreDiagnostic, selectDiagnosticQuestions } from "../src/lib/diagnostic.js";
 
 let failures = 0;
 const check = (name, cond) => {
@@ -164,6 +165,18 @@ const realPriya = buildRealModel1Features(priya);
 check("real mapper: Priya payload", realPriya.admission_grade === 142 && realPriya.prev_qual_grade === 142 && realPriya.sem1_approved === 5 && realPriya.sem1_enrolled === 6 && Math.abs(realPriya.sem1_approved_ratio - 5 / 6) < 1e-9 && realPriya.sem1_grade === 12.8 && realPriya.sem1_evaluations === 78 && realPriya.sem1_without_evaluations === 1 && realPriya.age_at_enrollment === 19 && realPriya.tuition_up_to_date === true && realPriya.scholarship_holder === false);
 const realArjun = buildRealModel1Features(arjun);
 check("real mapper: Arjun payload (evaluations clamp 100)", realArjun.admission_grade === 172 && realArjun.sem1_approved_ratio === 1 && realArjun.sem1_grade === 17.2 && realArjun.sem1_evaluations === 100 && realArjun.age_at_enrollment === 20);
+
+// Diagnostic session logic
+const diagQs = selectDiagnosticQuestions(2);
+check("diagnostic selection: 20 Qs, 2 per concept, deterministic firsts", diagQs.length === 20 && diagQs[0].id === "python-1" && diagQs[1].id === "python-2" && [...new Set(diagQs.map((q) => q.conceptId))].length === 10);
+const allRight = Object.fromEntries(diagQs.map((q) => [q.id, q.answerIndex]));
+const scored = scoreDiagnostic(diagQs, allRight);
+check("diagnostic scoring: all correct -> 100%", scored.percent === 100 && scored.correct === 20 && scored.perConcept.dsa.correct === 2);
+const appliedRight = applyDiagnostic(structuredClone(priya), diagQs, allRight);
+check("applyDiagnostic: DSA 38+20 -> 58, admissionPrior 100/.75", getConcept(appliedRight, "dsa").mastery === 58 && appliedRight.components.admissionPrior.score === 100 && appliedRight.components.admissionPrior.confidence === 0.75);
+const allWrong = Object.fromEntries(diagQs.map((q) => [q.id, (q.answerIndex + 1) % 4]));
+const appliedWrong = applyDiagnostic(structuredClone(priya), diagQs, allWrong);
+check("applyDiagnostic: all wrong -> DSA 38-8=30, admissionPrior 0", getConcept(appliedWrong, "dsa").mastery === 30 && appliedWrong.components.admissionPrior.score === 0);
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
