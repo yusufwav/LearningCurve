@@ -12,6 +12,7 @@ import AcademicsView from "./components/AcademicsView.jsx";
 import ResumeView from "./components/ResumeView.jsx";
 import InterviewView from "./components/InterviewView.jsx";
 import CareerView from "./components/CareerView.jsx";
+import FacultyView from "./components/FacultyView.jsx";
 
 const API = "http://localhost:8000";
 
@@ -307,6 +308,8 @@ export default function App() {
             <InterviewView profile={profile} setProfile={setProfile} target={target} />
           ) : tab === "career" ? (
             <CareerView profile={profile} target={target} result={result} onNavigate={setTab} />
+          ) : tab === "faculty" ? (
+            <FacultyView profile={profile} result={result} />
           ) : (
             <ViewPlaceholder {...PLACEHOLDERS[tab]} />
           )}
