@@ -13,6 +13,7 @@ import { applyInterviewAnswer, scoreInterviewAnswer, selectInterviewQuestion, we
 import { computeDeliveryMetrics, describeDelivery } from "../src/lib/voiceMetrics.js";
 import { generateCareerPath, placementScenarios } from "../src/lib/careerPath.js";
 import { summariseFairnessSlices, supportNotes, weakestProfileConcepts } from "../src/lib/faculty.js";
+import { SYNTHETIC_JOBS, fitForJob, inferJobSkills, jobDotPosition, regionForLocation } from "../src/lib/jobs.js";
 
 let failures = 0;
 const check = (name, cond) => {
@@ -243,6 +244,13 @@ check("fairness: gender pair labelled + gap ~0 pts", fairness.gender.length === 
 check("fairness: course ranges summarised", fairness.courseCount === 2 && Math.abs(fairness.courseRecall.min - 0.867) < 1e-9 && fairness.courseRecall.max === 1);
 check("weakestProfileConcepts: Priya -> ML, SQL, DSA", weakestProfileConcepts(priya).map((c) => c.conceptId).join(",") === "ml-basics,sql,dsa");
 check("supportNotes: Priya attendance+arrears flagged", supportNotes(priya).length === 2 && supportNotes(arjun).length === 0);
+
+// Jobs explorer logic
+check("regionForLocation: cities map to zones, APAC -> remote", regionForLocation("Gurugram, Haryana") === "north" && regionForLocation("Pune, Maharashtra") === "deccan" && regionForLocation("APAC") === "remote" && regionForLocation("Kolkata, West Bengal") === "east");
+check("inferJobSkills: React role -> web-react", inferJobSkills({ title: "React Developer", tags: [], excerpt: "" }).includes("web-react"));
+check("fitForJob: Priya python-only job fits high (68/70 mastery)", fitForJob(priya, { skills: ["python"] }) === 97 && fitForJob(priya, { skills: ["ml-basics"] }) === 26);
+check("synthetic jobs: 20, all labelled, every region covered", SYNTHETIC_JOBS.length === 20 && SYNTHETIC_JOBS.every((j) => j.synthetic === true && j.source === "Synthetic demo listing") && new Set(SYNTHETIC_JOBS.map((j) => j.regionId)).size === 11);
+check("jobDotPosition: deterministic + inside map bounds", (() => { const a = jobDotPosition(SYNTHETIC_JOBS[0]); const b = jobDotPosition(SYNTHETIC_JOBS[0]); return a.x === b.x && a.y === b.y && a.x >= 150 && a.x <= 900 && a.y >= 80 && a.y <= 940; })());
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
