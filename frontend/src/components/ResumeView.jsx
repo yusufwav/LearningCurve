@@ -1,0 +1,164 @@
+import { useState } from "react";
+import { compareClaims, CLAIM_STATUS_LABELS, extractClaimedSkills } from "../lib/resumeSkills.js";
+import { deriveDocumentsComponent } from "../lib/profile.js";
+
+const API = "http://localhost:8000";
+
+const DOCS = [
+  { id: "transcript", label: "Marks transcript / 12th certificate" },
+  { id: "resume", label: "Updated resume" },
+  { id: "government_id", label: "Government ID" },
+  { id: "category_certificate", label: "Category / EWS certificate (if applicable)" },
+  { id: "passport_photos", label: "Passport photos" },
+];
+const DOC_STATUSES = [
+  ["verified", "Verified"],
+  ["pending", "Pending"],
+  ["missing", "Missing"],
+  ["expired", "Expired"],
+];
+
+export default function ResumeView({ profile, setProfile }) {
+  const [text, setText] = useState("");
+  const [fileName, setFileName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [comparison, setComparison] = useState(null);
+  const [docState, setDocState] = useState(() => ({ ...(profile.documents ?? {}) }));
+
+  const analyze = (rawText) => {
+    const trimmed = String(rawText ?? "").trim();
+    if (!trimmed) {
+      setError("Paste your resume text first, or upload a PDF — then tap Analyze.");
+      return;
+    }
+    setError("");
+    const extracted = extractClaimedSkills(trimmed);
+    const result = compareClaims(profile, extracted);
+    setComparison(result);
+    setProfile((prev) => ({
+      ...prev,
+      components: { ...prev.components, validatedSkills: result.validatedComponent },
+    }));
+  };
+
+  const onFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFileName(file.name);
+    setBusy(true);
+    setError("");
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch(`${API}/extract-resume`, { method: "POST", body: form });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      setText(data.text_preview ?? "");
+    } catch {
+      setError("Couldn't read that PDF just now (is the backend on?). Pasting the text works exactly the same — copy your resume text into the box and tap Analyze.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveDocuments = () => {
+    setProfile((prev) => {
+      const updated = { ...prev, documents: docState };
+      return {
+        ...updated,
+        components: { ...updated.components, documents: deriveDocumentsComponent(updated) },
+      };
+    });
+  };
+
+  const backed = comparison?.rows.filter((r) => r.status === "backed").length ?? 0;
+  const unproven = comparison?.rows.filter((r) => r.status === "unproven").length ?? 0;
+
+  return (
+    <section className="card resume-card">
+      <span className="eyebrow">Resume &amp; paperwork</span>
+      <h2 className="adm-title">Does your resume match your real skills?</h2>
+      <p className="adm-sub">
+        Paste your resume (or upload a PDF). We'll spot the skills you claim and compare them
+        with what you've actually practised on your skill map — so nothing on paper outruns the proof.
+      </p>
+
+      <label className="adm-field resume-label" style={{ marginTop: 22 }}>
+        <span>Your resume text</span>
+        <textarea
+          className="resume-textarea"
+          rows={10}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={"Paste your resume here…\n\ne.g. ‘Built REST APIs with Python and React, used SQL databases and machine learning with scikit-learn…’"}
+        />
+      </label>
+
+      <div className="quiz-nav resume-actions">
+        <label className="btn-ghost file-btn">
+          {busy ? "Reading PDF…" : "Upload PDF"}
+          <input type="file" accept=".pdf,application/pdf" onChange={onFile} disabled={busy} hidden />
+        </label>
+        {fileName && <span className="adm-note">{fileName}</span>}
+        <button type="button" className="btn-primary" onClick={() => analyze(text)} disabled={busy}>
+          Analyze my resume
+        </button>
+      </div>
+      {error && <p className="risk-error">{error}</p>}
+
+      {comparison && (
+        <div className="claim-results" aria-live="polite">
+          <p className="result-line">
+            {backed} skill{backed === 1 ? "" : "s"} backed by practice
+            {unproven > 0 && <> · {unproven} claimed but not proven yet</>}.
+            Your "Skills you've shown you have" score has been updated.
+          </p>
+          <div className="result-list">
+            {comparison.rows.map((r) => (
+              <div className="result-row claim-row" key={r.conceptId}>
+                <span className="claim-main">
+                  {r.label}
+                  {r.matchedTerms.length > 0 && (
+                    <span className="claim-terms">{r.matchedTerms.join(", ")}</span>
+                  )}
+                </span>
+                <span className={`claim-status claim-${r.status}`}>
+                  {CLAIM_STATUS_LABELS[r.status]} · {r.mastery}/100
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="documents-panel">
+        <h3 className="fit-title">Paperwork checklist</h3>
+        <p className="adm-sub">Tick where each document stands. This feeds your "Paperwork sorted" score.</p>
+        <div className="doc-list">
+          {DOCS.map(({ id, label }) => (
+            <div className="doc-row" key={id}>
+              <span>{label}</span>
+              <select
+                className="doc-select"
+                value={docState[id] ?? "pending"}
+                aria-label={label}
+                onChange={(e) => setDocState((d) => ({ ...d, [id]: e.target.value }))}
+              >
+                {DOC_STATUSES.map(([value, textLabel]) => (
+                  <option key={value} value={value}>{textLabel}</option>
+                ))}
+              </select>
+            </div>
+          ))}
+        </div>
+        <div className="quiz-nav">
+          <span className="adm-note">Saved to your profile on this device.</span>
+          <button type="button" className="btn-primary" onClick={saveDocuments}>
+            Save paperwork
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
