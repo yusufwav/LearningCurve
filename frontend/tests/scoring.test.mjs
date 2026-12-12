@@ -4,7 +4,7 @@ import { computeReadiness } from "../src/lib/scoring.js";
 import { applyConceptResult, deriveDocumentsComponent, deriveExperienceComponent, getConcept, sanitizeProfile } from "../src/lib/profile.js";
 import { DIAGNOSTIC_BANK } from "../src/lib/diagnosticBank.js";
 import { INTERVIEW_BANK } from "../src/lib/interviewBank.js";
-import { academicComponentFromRisk, buildModel1Features, buildPlacementFeatures, streamForPlacement } from "../src/lib/features.js";
+import { academicComponentFromRisk, buildModel1Features, buildPlacementFeatures, buildRealModel1Features, streamForPlacement } from "../src/lib/features.js";
 
 let failures = 0;
 const check = (name, cond) => {
@@ -158,6 +158,12 @@ check("academicComponentFromRisk(0.92) -> 8/0.8", (() => { const c = academicCom
 check("academicComponentFromRisk(null) -> no evidence", academicComponentFromRisk(null).score === null);
 check("streamForPlacement mappings", streamForPlacement({ stream: "BTech CSE" }) === "Computer Science" && streamForPlacement({ stream: "Information Technology" }) === "Information Technology" && streamForPlacement({ stream: "Electronics & Communication" }) === "Electronics And Communication" && streamForPlacement({ stream: "garbage" }) === "Computer Science");
 check("placement features: Priya/Arjun", (() => { const a = buildPlacementFeatures(priya); const b = buildPlacementFeatures(arjun); return a.cgpa === 6.4 && a.internships === 0 && a.historyOfBacklogs === true && b.internships === 1 && b.historyOfBacklogs === false; })());
+
+// Real-data mapper (UCI sem-1 schema, /predict-real)
+const realPriya = buildRealModel1Features(priya);
+check("real mapper: Priya payload", realPriya.admission_grade === 142 && realPriya.prev_qual_grade === 142 && realPriya.sem1_approved === 5 && realPriya.sem1_enrolled === 6 && Math.abs(realPriya.sem1_approved_ratio - 5 / 6) < 1e-9 && realPriya.sem1_grade === 12.8 && realPriya.sem1_evaluations === 78 && realPriya.sem1_without_evaluations === 1 && realPriya.age_at_enrollment === 19 && realPriya.tuition_up_to_date === true && realPriya.scholarship_holder === false);
+const realArjun = buildRealModel1Features(arjun);
+check("real mapper: Arjun payload (evaluations clamp 100)", realArjun.admission_grade === 172 && realArjun.sem1_approved_ratio === 1 && realArjun.sem1_grade === 17.2 && realArjun.sem1_evaluations === 100 && realArjun.age_at_enrollment === 20);
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
