@@ -542,6 +542,58 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
   .fair-row { grid-template-columns: 1.2fr 0.6fr 0.8fr 0.7fr 0.7fr; font-size: 13px; }
 }
 
+/* ---------- jobs map ---------- */
+.jobsmap-wrap { position: relative; margin-top: 20px; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: rgba(255, 255, 255, 0.02); }
+.india-map { display: block; width: 100%; height: auto; }
+.india-silhouette { fill: rgba(255, 255, 255, 0.045); stroke: none; }
+.india-outline { fill: none; stroke: rgba(255, 255, 255, 0.38); stroke-width: 2; pointer-events: none; }
+.zone-path { fill: transparent; stroke: none; cursor: pointer; transition: fill 0.2s ease; }
+.zone-path:hover { fill: rgba(255, 255, 255, 0.07); }
+.zone-path.selected { fill: rgba(232, 181, 77, 0.10); }
+.zone-anchor { cursor: pointer; }
+.anchor-dot { fill: rgba(255, 255, 255, 0.45); }
+.anchor-dot.selected { fill: var(--accent); }
+.job-dot { fill: #ffffff; fill-opacity: 0.92; cursor: pointer; stroke: #0a0a0a; stroke-width: 1.2; }
+.job-dot.synthetic { fill-opacity: 0.55; stroke: #ffffff; stroke-dasharray: 3 3; stroke-width: 1.2; }
+.job-dot:hover { fill-opacity: 1; }
+.job-dot.selected { fill: var(--accent); fill-opacity: 1; stroke: #ffffff; stroke-dasharray: none; }
+.job-panel {
+  position: absolute; width: min(270px, 72%); max-height: 100%; overflow-y: auto;
+  background: #141416; border: 1px solid var(--border-strong); border-radius: 14px;
+  padding: 16px 18px 14px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55); z-index: 3;
+}
+.job-panel-close {
+  position: absolute; top: 8px; right: 12px; background: none; border: none;
+  color: var(--text-muted); font-size: 20px; line-height: 1; cursor: pointer; padding: 2px 4px;
+}
+.job-panel-close:hover { color: var(--text); }
+.job-panel-title { margin: 0 22px 0 0; font-size: 16.5px; font-weight: 650; line-height: 1.35; }
+.job-panel-meta { margin: 6px 0 0; font-size: 12.5px; color: var(--text-muted); }
+.job-fit { margin: 10px 0 0; font-size: 14px; }
+.job-fit strong { color: var(--accent); font-size: 17px; }
+.job-panel-entails {
+  margin: 8px 0 0; font-size: 13px; line-height: 1.55; color: var(--text-secondary);
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.job-skills-head {
+  margin: 12px 0 0; font-size: 10.5px; font-weight: 600; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--text-muted);
+}
+.job-skills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.job-skill-chip {
+  font-size: 11.5px; font-weight: 560; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--border-strong); color: var(--text); background: rgba(255, 255, 255, 0.04);
+}
+.job-source {
+  margin: 12px 0 0; font-size: 10px; line-height: 1.5; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--text-muted);
+}
+.job-apply { display: inline-block; margin-top: 10px; padding: 7px 14px; font-size: 12.5px; text-decoration: none; }
+.jobsmap-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+@media (max-width: 720px) {
+  .job-panel { width: min(230px, 76%); }
+}
+
 /* ---------- admission diagnostic ---------- */
 .admission-card { max-width: 860px; }
 .card h2.adm-title { font-size: 26px; margin: 8px 0 0; }
