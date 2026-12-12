@@ -80,7 +80,14 @@ export default function App() {
   const target = TARGETS[targetKey];
   const result = useMemo(() => computeReadiness(profile, targetKey), [profile, targetKey]);
 
-  const loadPersona = (persona) => setProfile(structuredClone(persona));
+  const loadPersona = (persona) => {
+    const totalAttempts = (p) =>
+      Object.values(p?.concepts ?? {}).reduce((s, c) => s + (Number(c?.attempts) || 0), 0);
+    const currentSeed = PERSONAS.find((p) => p.personaId === profile.personaId);
+    const hasProgress = currentSeed && totalAttempts(profile) > totalAttempts(currentSeed);
+    if (hasProgress && !window.confirm("Switching persona will discard progress on the current profile. Continue?")) return;
+    setProfile(structuredClone(persona));
+  };
 
   return (
     <main className="shell">
@@ -118,9 +125,9 @@ export default function App() {
         <span className="muted">{profile.name} · CGPA {profile.cgpa} · {profile.arrears} arrears · attendance {profile.attendance}%</span>
       </div>
 
-      <nav className="tabs">
+      <nav className="tabs" role="tablist" aria-label="SkillSetu views">
         {TABS.map(([key, label]) => (
-          <button key={key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>{label}</button>
+          <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>{label}</button>
         ))}
       </nav>
 
