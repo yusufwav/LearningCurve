@@ -1,7 +1,8 @@
 // Per-user profile store: the single source of truth every feature reads/writes.
 // Persisted to localStorage in the demo; maps 1:1 to a user_concept_metrics table later.
 
-export const PROFILE_STORAGE_KEY = "skillsetu-profile-v1";
+export const PROFILE_STORAGE_KEY = "learningcurve-profile-v1";
+const LEGACY_PROFILE_STORAGE_KEY = "skillsetu-profile-v1"; // pre-rename fallback
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -198,7 +199,7 @@ export function deriveExperienceComponent(profile) {
 
 export function loadProfile() {
   try {
-    const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
+    const raw = localStorage.getItem(PROFILE_STORAGE_KEY) ?? localStorage.getItem(LEGACY_PROFILE_STORAGE_KEY);
     if (!raw) return null;
     return sanitizeProfile(JSON.parse(raw));
   } catch {
