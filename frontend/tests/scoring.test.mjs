@@ -13,8 +13,8 @@ import { applyInterviewAnswer, scoreInterviewAnswer, selectInterviewQuestion, we
 import { computeDeliveryMetrics, describeDelivery } from "../src/lib/voiceMetrics.js";
 import { generateCareerPath, placementScenarios } from "../src/lib/careerPath.js";
 import { summariseFairnessSlices, supportNotes, weakestProfileConcepts } from "../src/lib/faculty.js";
-import { SYNTHETIC_JOBS, fitForJob, inferJobSkills, jobDotPosition, regionForLocation } from "../src/lib/jobs.js";
-import { INDIA_OUTLINE_PATH, INDIA_VIEWBOX, INDIA_ZONE_PATHS } from "../src/lib/indiaZones.js";
+import { REGIONS as JOB_REGIONS, SYNTHETIC_JOBS, fitForJob, inferJobSkills, jobDotPosition, projectGeo, regionForLocation } from "../src/lib/jobs.js";
+import { INDIA_OUTLINE_PATH, INDIA_VIEWBOX, INDIA_ZONE_BBOX, INDIA_ZONE_PATHS } from "../src/lib/indiaZones.js";
 
 let failures = 0;
 const check = (name, cond) => {
@@ -250,10 +250,11 @@ check("supportNotes: Priya attendance+arrears flagged", supportNotes(priya).leng
 check("regionForLocation: cities map to zones, APAC -> remote", regionForLocation("Gurugram, Haryana") === "north" && regionForLocation("Pune, Maharashtra") === "deccan" && regionForLocation("APAC") === "remote" && regionForLocation("Kolkata, West Bengal") === "east");
 check("inferJobSkills: React role -> web-react", inferJobSkills({ title: "React Developer", tags: [], excerpt: "" }).includes("web-react"));
 check("fitForJob: Priya python-only job fits high (68/70 mastery)", fitForJob(priya, { skills: ["python"] }) === 97 && fitForJob(priya, { skills: ["ml-basics"] }) === 26);
-check("synthetic jobs: 20, all labelled, every region covered", SYNTHETIC_JOBS.length === 20 && SYNTHETIC_JOBS.every((j) => j.synthetic === true && j.source === "Synthetic demo listing") && new Set(SYNTHETIC_JOBS.map((j) => j.regionId)).size === 11);
-check("jobDotPosition: deterministic + inside map bounds", (() => { const a = jobDotPosition(SYNTHETIC_JOBS[0]); const b = jobDotPosition(SYNTHETIC_JOBS[0]); return a.x === b.x && a.y === b.y && a.x >= 150 && a.x <= 900 && a.y >= 80 && a.y <= 940; })());
+check("synthetic jobs: 15-30 per province, all labelled with coords", (() => { const counts = {}; for (const j of SYNTHETIC_JOBS) counts[j.regionId] = (counts[j.regionId] ?? 0) + 1; const provinces = JOB_REGIONS.filter((r) => r.id !== "remote").map((r) => r.id); return provinces.every((id) => counts[id] >= 15 && counts[id] <= 30) && SYNTHETIC_JOBS.every((j) => j.synthetic === true && j.source === "Synthetic demo listing" && j.x > 0 && j.x < 1000 && j.y > 0 && j.y < INDIA_VIEWBOX.h); })());
+check("jobDotPosition: deterministic + inside map bounds", (() => { const job = { id: "test-1", regionId: "south" }; const a = jobDotPosition(job); const b = jobDotPosition(job); return a.x === b.x && a.y === b.y && a.x >= 60 && a.x <= 960 && a.y >= 30 && a.y <= 890; })());
+check("projectGeo: Delhi west of Kolkata west of Guwahati; Bengaluru south of Delhi", (() => { const d = projectGeo(77.21, 28.61); const k = projectGeo(88.36, 22.57); const g = projectGeo(91.74, 26.14); const b = projectGeo(77.59, 12.97); return d.x < k.x && k.x < g.x && b.y > d.y; })());
 
-check("indiaZones: outline + 11 zone paths present, sane viewBox", INDIA_OUTLINE_PATH.length > 10000 && INDIA_VIEWBOX.w === 1000 && INDIA_VIEWBOX.h > 900 && INDIA_VIEWBOX.h < 1050 && Object.keys(INDIA_ZONE_PATHS).length === 11 && Object.values(INDIA_ZONE_PATHS).every((p) => p.startsWith("M") && p.endsWith("Z")));
+check("indiaZones: outline + 10 zone paths/bboxes present, sane viewBox", INDIA_OUTLINE_PATH.length > 10000 && INDIA_VIEWBOX.w === 1000 && INDIA_VIEWBOX.h > 850 && INDIA_VIEWBOX.h < 1000 && Object.keys(INDIA_ZONE_PATHS).length === 10 && Object.values(INDIA_ZONE_PATHS).every((p) => p.startsWith("M") && p.endsWith("Z")) && Object.keys(INDIA_ZONE_BBOX).length === 10 && Object.values(INDIA_ZONE_BBOX).every((b) => b.maxX > b.minX && b.maxY > b.minY && b.minX >= 0 && b.maxX <= 1000));
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
