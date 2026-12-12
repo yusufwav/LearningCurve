@@ -10,6 +10,7 @@ import ViewPlaceholder from "./components/ViewPlaceholder.jsx";
 import AdmissionView from "./components/AdmissionView.jsx";
 import AcademicsView from "./components/AcademicsView.jsx";
 import ResumeView from "./components/ResumeView.jsx";
+import InterviewView from "./components/InterviewView.jsx";
 
 const API = "http://localhost:8000";
 
@@ -301,6 +302,8 @@ export default function App() {
             <AcademicsView profile={profile} setProfile={setProfile} target={target} />
           ) : tab === "resume" ? (
             <ResumeView profile={profile} setProfile={setProfile} />
+          ) : tab === "interview" ? (
+            <InterviewView profile={profile} setProfile={setProfile} target={target} />
           ) : (
             <ViewPlaceholder {...PLACEHOLDERS[tab]} />
           )}
