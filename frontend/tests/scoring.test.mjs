@@ -11,6 +11,7 @@ import { TARGETS } from "../src/lib/data.js";
 import { compareClaims, extractClaimedSkills } from "../src/lib/resumeSkills.js";
 import { applyInterviewAnswer, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget as interviewWeakest } from "../src/lib/interview.js";
 import { computeDeliveryMetrics, describeDelivery } from "../src/lib/voiceMetrics.js";
+import { generateCareerPath, placementScenarios } from "../src/lib/careerPath.js";
 
 let failures = 0;
 const check = (name, cond) => {
@@ -220,6 +221,15 @@ const expressive = computeDeliveryMetrics(expressiveFrames);
 check("voice: expressive + natural pauses scores higher than monotone", expressive.silenceRatio === 0.2 && expressive.longestPauseSec === 0.1 && expressive.deliveryScore > steady.deliveryScore);
 check("voice: empty frames -> null delivery", computeDeliveryMetrics([]).deliveryScore === null);
 check("describeDelivery: monotone+long pause named plainly", /monotone/.test(describeDelivery({ deliveryScore: 40, longestPauseSec: 3.5, pitchVariability: 0.03, silenceRatio: 0.1, loudnessCv: 0.5 })?.summary ?? ""));
+
+// Career & Path logic
+const priyaPath = generateCareerPath(priya, TARGETS.sde);
+check("careerPath: Priya/SDE foundations first, DSA heads core layer", priyaPath.steps[0].depth === 0 && priyaPath.steps.findIndex((s) => s.conceptId === "dsa") === 3 && priyaPath.steps[3].gap === 47);
+check("careerPath: ML Basics last (needs Python+SQL), SQL after DBMS", priyaPath.steps.at(-1).conceptId === "ml-basics" && priyaPath.steps.findIndex((s) => s.conceptId === "sql") > priyaPath.steps.findIndex((s) => s.conceptId === "dbms"));
+check("careerPath: steps carry gap/effort/action; ready list separate", priyaPath.steps.every((s) => s.gap > 0 && s.effortWeeks >= 1 && s.action.length > 0) && priyaPath.totalWeeks > 0 && Array.isArray(priyaPath.ready));
+check("careerPath: Arjun/SDE near-ready (DSA/SQL/Backend gaps only)", (() => { const p = generateCareerPath(arjun, TARGETS.sde); return p.steps.map((s) => s.conceptId).join(",") === "dsa,backend-apis,sql" && p.ready.length === 7; })());
+check("placementScenarios: Priya gets internship+arrears+cgpa what-ifs", (() => { const s = placementScenarios(priya); return s.base.internships === 0 && s.scenarios.map((x) => x.id).join(",") === "internship,clear-arrears,cgpa" && s.scenarios[2].changes.cgpa === 6.9; })());
+check("placementScenarios: Arjun skips arrears scenario", placementScenarios(arjun).scenarios.map((x) => x.id).join(",") === "internship,cgpa");
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
