@@ -543,16 +543,26 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 }
 
 /* ---------- jobs map ---------- */
-.jobsmap-wrap { position: relative; margin-top: 20px; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: rgba(255, 255, 255, 0.02); }
+.jobsmap-wrap { position: relative; margin-top: 20px; border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 18px; overflow: hidden; background: #101012; }
 .india-map { display: block; width: 100%; height: auto; }
-.india-silhouette { fill: rgba(255, 255, 255, 0.045); stroke: none; }
-.india-outline { fill: none; stroke: rgba(255, 255, 255, 0.38); stroke-width: 2; pointer-events: none; }
-.zone-path { fill: transparent; stroke: none; cursor: pointer; transition: fill 0.2s ease; }
-.zone-path:hover { fill: rgba(255, 255, 255, 0.07); }
-.zone-path.selected { fill: rgba(232, 181, 77, 0.10); }
+.graticule { stroke: rgba(255, 255, 255, 0.055); stroke-width: 1; stroke-dasharray: 2 7; }
+.india-outline { fill: none; stroke: rgba(255, 255, 255, 0.5); stroke-width: 1.6; pointer-events: none; }
+.zone-path { fill: transparent; stroke: rgba(255, 255, 255, 0.16); stroke-width: 1.2; cursor: pointer; transition: fill 0.2s ease, stroke 0.2s ease; }
+.zone-path:hover { fill: rgba(255, 255, 255, 0.05); }
+.zone-path.selected { fill: rgba(255, 255, 255, 0.045); stroke: #ffffff; stroke-width: 1.9; }
+.halo-ring { fill: none; stroke: rgba(255, 255, 255, 0.22); stroke-width: 1.1; stroke-dasharray: 3 7; }
 .zone-anchor { cursor: pointer; }
-.anchor-dot { fill: rgba(255, 255, 255, 0.45); }
-.anchor-dot.selected { fill: var(--accent); }
+.anchor-dot { fill: rgba(255, 255, 255, 0.32); }
+.anchor-dot.selected { fill: #ffffff; }
+.zone-pill {
+  position: absolute; transform: translate(18px, -50%); pointer-events: none; z-index: 2;
+  background: rgba(18, 18, 20, 0.9); border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px; padding: 7px 14px 8px; display: flex; flex-direction: column; gap: 1px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5); max-width: 250px;
+}
+.zone-pill strong { font-size: 12.5px; font-weight: 620; line-height: 1.35; }
+.zone-pill span { font-size: 10px; color: var(--text-muted); white-space: nowrap; }
+.zone-pill.flip { transform: translate(calc(-100% - 18px), -50%); }
 .job-dot { fill: #ffffff; fill-opacity: 0.92; cursor: pointer; stroke: #0a0a0a; stroke-width: 1.2; }
 .job-dot.synthetic { fill-opacity: 0.55; stroke: #ffffff; stroke-dasharray: 3 3; stroke-width: 1.2; }
 .job-dot:hover { fill-opacity: 1; }
