@@ -18,6 +18,8 @@ METRICS_PATH = ARTIFACTS / "metrics.json"
 COHORT_PATH = ARTIFACTS / "cohort.csv"
 PLACEMENT_MODEL_PATH = ARTIFACTS / "placement_model.joblib"
 PLACEMENT_METRICS_PATH = ARTIFACTS / "placement_metrics.json"
+UCI_MODEL_PATH = ARTIFACTS / "uci_model.joblib"
+UCI_METRICS_PATH = ARTIFACTS / "uci_metrics.json"
 
 app = FastAPI(title="LearningCurve ML API")
 app.add_middleware(
@@ -37,6 +39,9 @@ _placement_metrics = (
 )
 _PLACEMENT_FEATURES = _placement_metrics.get("features", [])
 _PLACEMENT_STREAMS = _placement_metrics.get("stream_categories", [])
+_uci_model = joblib.load(UCI_MODEL_PATH) if UCI_MODEL_PATH.exists() else None
+_uci_metrics = json.loads(UCI_METRICS_PATH.read_text()) if UCI_METRICS_PATH.exists() else {}
+_UCI_FEATURES = list(_uci_metrics.get("primary", {}).get("importances", {}).keys())
 
 # Direction of risk per feature: -1 means lower value = higher risk
 _RISK_DIRECTION = {
@@ -73,6 +78,8 @@ def health():
         "holdout_accuracy": _metrics.get("holdout_accuracy"),
         "placement_model_loaded": _placement_model is not None,
         "placement_holdout_auc": _placement_metrics.get("holdout_auc"),
+        "uci_model_loaded": _uci_model is not None,
+        "uci_holdout_auc": _uci_metrics.get("primary", {}).get("holdout_auc"),
     }
 
 
@@ -200,6 +207,68 @@ def counterfactual(req: CounterfactualRequest):
         "applied_changes": applied,
         "base_band": _placement_band(base_p),
         "counterfactual_band": _placement_band(cf_p),
+    }
+
+
+class RealStudentFeatures(BaseModel):
+    """UCI sem-1 schema for the real-data model (prediction point: end of sem 1)."""
+    admission_grade: float = Field(..., ge=0, le=200)
+    prev_qual_grade: float = Field(..., ge=0, le=200)
+    sem1_approved: int = Field(..., ge=0, le=60)
+    sem1_enrolled: int = Field(..., ge=0, le=60)
+    sem1_approved_ratio: float = Field(..., ge=0, le=1)
+    sem1_grade: float = Field(..., ge=0, le=20)
+    sem1_evaluations: int = Field(..., ge=0, le=100)
+    sem1_without_evaluations: int = Field(..., ge=0, le=60)
+    age_at_enrollment: int = Field(..., ge=16, le=80)
+    tuition_up_to_date: bool
+    scholarship_holder: bool
+
+
+@app.post("/predict-real")
+def predict_real(f: RealStudentFeatures):
+    """Real-data dropout-risk model (UCI, sem-1 features only).
+
+    Trained on 3,630 real higher-ed students (Dropout vs Graduate; Enrolled
+    excluded from primary training). Holdout AUC 0.920 / CV 0.899 — see
+    artifacts/uci_metrics.json. Demographics are NOT inputs.
+    """
+    if _uci_model is None:
+        raise HTTPException(503, "UCI model not trained yet — run experiments/uci_spike.py")
+    row = {
+        "Admission grade": f.admission_grade,
+        "Previous qualification (grade)": f.prev_qual_grade,
+        "Curricular units 1st sem (approved)": float(f.sem1_approved),
+        "Curricular units 1st sem (enrolled)": float(f.sem1_enrolled),
+        "sem1_approved_ratio": f.sem1_approved_ratio,
+        "Curricular units 1st sem (grade)": f.sem1_grade,
+        "Curricular units 1st sem (evaluations)": float(f.sem1_evaluations),
+        "Curricular units 1st sem (without evaluations)": float(f.sem1_without_evaluations),
+        "Age at enrollment": float(f.age_at_enrollment),
+        "Tuition fees up to date": 1.0 if f.tuition_up_to_date else 0.0,
+        "Scholarship holder": 1.0 if f.scholarship_holder else 0.0,
+    }
+    proba = float(_uci_model.predict_proba(pd.DataFrame([row])[_UCI_FEATURES])[0, 1])
+    imp = _uci_metrics.get("primary", {}).get("importances", {})
+    labels = {
+        "sem1_approved_ratio": "sem1 approved ratio",
+        "Curricular units 1st sem (grade)": "sem1 grade",
+        "Admission grade": "admission grade",
+        "Previous qualification (grade)": "previous qualification grade",
+        "Age at enrollment": "age at enrollment",
+    }
+    drivers = [
+        {"factor": labels.get(name, name), "value": round(float(row[name]), 3),
+         "importance": round(float(imp.get(name, 0)), 4)}
+        for name in sorted(imp, key=lambda n: -imp[n])[:3]
+    ]
+    band = "high" if proba >= 0.65 else "medium" if proba >= 0.4 else "low"
+    return {
+        "dropout_probability": round(proba, 4),
+        "risk_band": band,
+        "drivers": drivers,
+        "model_holdout_auc": _uci_metrics.get("primary", {}).get("holdout_auc"),
+        "dataset": "UCI Predict Students Dropout (real, sem1-only)",
     }
 
 
