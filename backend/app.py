@@ -114,17 +114,79 @@ def predict(s: StudentFeatures):
     return {"risk_probability": round(proba, 4), "risk_band": band, "top_drivers": top}
 
 
+# Support-need thresholds for the Faculty view (aggregate shares only).
+_SUPPORT_RULES = [
+    ("attendance", "Attendance below 75%", lambda s: s < 75),
+    ("quiz_avg", "Quiz average below 50", lambda s: s < 50),
+    ("mastery_avg", "Skill mastery below 50", lambda s: s < 50),
+    ("study_hours_week", "Under 3 study hours/week", lambda s: s < 3),
+    ("on_time_ratio", "Assignments on time under 60%", lambda s: s < 0.6),
+    ("backlogs", "Has at least 1 backlog", lambda s: s > 0),
+]
+
+
 @app.get("/cohort-summary")
 def cohort_summary():
     if _cohort.empty:
         raise HTTPException(503, "cohort.csv missing — run train_model.py")
+    n = int(len(_cohort))
+    support = []
+    for col, label, rule in _SUPPORT_RULES:
+        if col not in _cohort.columns:
+            continue
+        count = int(rule(_cohort[col]).sum())
+        support.append({
+            "factor": col,
+            "label": label,
+            "share": round(count / n, 4) if n else 0.0,
+            "count": count,
+        })
+    support.sort(key=lambda r: -r["share"])
     return {
-        "n_students": int(len(_cohort)),
+        "n_students": n,
         "at_risk_rate": round(float(_cohort["at_risk"].mean()), 4),
         "feature_means": {c: round(float(_cohort[c].mean()), 2) for c in FEATURES},
         "feature_importances": _metrics.get("feature_importances", {}),
+        "support_shares": support,
         "holdout_auc": _metrics.get("holdout_auc"),
         "holdout_accuracy": _metrics.get("holdout_accuracy"),
+        "cohort_kind": "synthetic simulator cohort (demo structure, not a real class)",
+    }
+
+
+@app.get("/fairness-summary")
+def fairness_summary():
+    """UCI holdout fairness slices for the Faculty audit panel.
+
+    Demographics (gender, course) were never model inputs — they appear here
+    only to audit whether the model treats groups even-handedly.
+    """
+    if not _uci_metrics:
+        raise HTTPException(503, "UCI metrics missing — run experiments/uci_spike.py")
+    primary = _uci_metrics.get("primary", {})
+    slices = _uci_metrics.get("slices_holdout", {})
+    return {
+        "dataset": "UCI Predict Students' Dropout (real, 4,424 students; Enrolled excluded from primary)",
+        "note": _uci_metrics.get("note", ""),
+        "primary": {
+            "n": primary.get("n"),
+            "holdout_auc": primary.get("holdout_auc"),
+            "accuracy": primary.get("accuracy"),
+            "dropout_recall": primary.get("dropout_recall"),
+            "brier": primary.get("brier"),
+        },
+        "slices": [
+            {
+                "key": key,
+                "kind": "gender" if key.startswith("Gender") else "course",
+                "code": key.split("=", 1)[-1],
+                "n": v.get("n"),
+                "dropout_rate": v.get("dropout_rate"),
+                "auc": v.get("auc"),
+                "recall": v.get("recall"),
+            }
+            for key, v in slices.items()
+        ],
     }
 
 
