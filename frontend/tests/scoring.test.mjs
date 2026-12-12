@@ -2,6 +2,9 @@
 import { PERSONAS } from "../src/lib/data.js";
 import { computeReadiness } from "../src/lib/scoring.js";
 import { applyConceptResult, deriveDocumentsComponent, deriveExperienceComponent, getConcept, sanitizeProfile } from "../src/lib/profile.js";
+import { DIAGNOSTIC_BANK } from "../src/lib/diagnosticBank.js";
+import { INTERVIEW_BANK } from "../src/lib/interviewBank.js";
+import { academicComponentFromRisk, buildModel1Features, buildPlacementFeatures, streamForPlacement } from "../src/lib/features.js";
 
 let failures = 0;
 const check = (name, cond) => {
@@ -136,6 +139,25 @@ check("sanitize: onTimeRatio clamped 1", dirty2.onTimeRatio === 1);
 check("sanitize: context typed (bad -> null, commute -> 0)", dirty2.context.internetAccess === null && dirty2.context.tuition === true && dirty2.context.medium === "hindi" && dirty2.context.commuteMinutes === 0);
 check("sanitize: suggestions filtered/defaulted", dirty2.suggestions.length === 2 && dirty2.suggestions[0].status === "suggested" && dirty2.suggestions[0].confidence === 1 && dirty2.suggestions[1].status === "completed");
 check("sanitize: experienceCounts coerced", dirty2.experienceCounts.internships === 2 && dirty2.experienceCounts.projects === 0);
+
+// Question banks: structure + coverage integrity
+const countBy = (arr) => arr.reduce((m, q) => ((m[q.conceptId] = (m[q.conceptId] ?? 0) + 1), m), {});
+const diagCounts = countBy(DIAGNOSTIC_BANK);
+const intCounts = countBy(INTERVIEW_BANK);
+check("diagnostic bank: 30 Qs, 3 per concept", DIAGNOSTIC_BANK.length === 30 && Object.values(diagCounts).every((n) => n === 3));
+check("interview bank: 20 prompts, 2 per concept", INTERVIEW_BANK.length === 20 && Object.values(intCounts).every((n) => n === 2));
+check("diagnostic: 4 choices + valid answerIndex + explanation", DIAGNOSTIC_BANK.every((q) => q.choices.length === 4 && Number.isInteger(q.answerIndex) && q.answerIndex >= 0 && q.answerIndex < 4 && typeof q.explanation === "string" && q.explanation.length > 0));
+check("banks: unique ids, interview keywords 4-7", (() => { const ids = [...DIAGNOSTIC_BANK, ...INTERVIEW_BANK].map((q) => q.id); return new Set(ids).size === ids.length && INTERVIEW_BANK.every((q) => q.keywords.length >= 4 && q.keywords.length <= 7 && q.keywords.every((k) => typeof k === "string" && k.length > 0)); })());
+
+// Feature mappers (profile -> Model 1 / Model 2 payloads)
+const m1 = buildModel1Features(priya);
+check("Model1 features: Priya map", m1.prev_percent === 64 && m1.attendance === 58 && m1.study_hours_week === 5 && m1.quiz_avg === 51 && m1.on_time_ratio === 0.62 && m1.mastery_avg === 47 && m1.backlogs === 1);
+const m1Defaults = buildModel1Features({ concepts: {} });
+check("Model1 features: missing inputs -> cohort defaults", m1Defaults.prev_percent === 68 && m1Defaults.attendance === 75 && m1Defaults.study_hours_week === 6 && m1Defaults.on_time_ratio === 0.65 && m1Defaults.backlogs === 0);
+check("academicComponentFromRisk(0.92) -> 8/0.8", (() => { const c = academicComponentFromRisk(0.92); return c.score === 8 && c.confidence === 0.8; })());
+check("academicComponentFromRisk(null) -> no evidence", academicComponentFromRisk(null).score === null);
+check("streamForPlacement mappings", streamForPlacement({ stream: "BTech CSE" }) === "Computer Science" && streamForPlacement({ stream: "Information Technology" }) === "Information Technology" && streamForPlacement({ stream: "Electronics & Communication" }) === "Electronics And Communication" && streamForPlacement({ stream: "garbage" }) === "Computer Science");
+check("placement features: Priya/Arjun", (() => { const a = buildPlacementFeatures(priya); const b = buildPlacementFeatures(arjun); return a.cgpa === 6.4 && a.internships === 0 && a.historyOfBacklogs === true && b.internships === 1 && b.historyOfBacklogs === false; })());
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
