@@ -6,7 +6,7 @@ export const PROFILE_STORAGE_KEY = "skillsetu-profile-v1";
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 export function blankConcept(source = "none") {
-  return { mastery: 0, attempts: 0, trend: 0, confidence: 0, source };
+  return { mastery: 0, attempts: 0, trend: 0, confidence: 0, source, lastAttempt: null };
 }
 
 const finite = (v, fallback = 0) => {
@@ -30,6 +30,7 @@ function sanitizeConcept(found) {
     trend: Math.round(finite(found.trend)),
     confidence: round4(clamp(finite(found.confidence), 0, 1)),
     source: typeof found.source === "string" && found.source ? found.source : "none",
+    lastAttempt: (() => { const n = finiteOrNull(found.lastAttempt); return n === null ? null : Math.floor(n); })(),
   };
 }
 
@@ -66,6 +67,7 @@ export function applyConceptResult(profile, conceptId, result = {}) {
       ? round4(clamp(confRaw, 0, 1))
       : round4(clamp(current.confidence + 0.05, 0, 1)),
     source: result.source ?? current.source,
+    lastAttempt: Date.now(),
   };
   return { ...profile, concepts: { ...profile.concepts, [conceptId]: updated } };
 }
@@ -108,6 +110,38 @@ export function sanitizeProfile(raw) {
   }
   const cgpa = finiteOrNull(raw.cgpa);
   const arrears = finiteOrNull(raw.arrears);
+  const countOrNull = (v) => {
+    const n = finiteOrNull(v);
+    return n === null ? null : Math.max(0, Math.floor(n));
+  };
+  const experienceCounts = {
+    internships: countOrNull(raw.experienceCounts?.internships),
+    projects: countOrNull(raw.experienceCounts?.projects),
+  };
+  // Support-only context (internet/tuition/medium/commute): adapts HOW we help
+  // (resources, language, low-data formats). NEVER a scoring input.
+  const ctx = raw.context && typeof raw.context === "object" ? raw.context : {};
+  const context = {
+    internetAccess: typeof ctx.internetAccess === "boolean" ? ctx.internetAccess : null,
+    tuition: typeof ctx.tuition === "boolean" ? ctx.tuition : null,
+    medium: typeof ctx.medium === "string" && ctx.medium.trim() ? ctx.medium : null,
+    commuteMinutes: (() => { const n = finiteOrNull(ctx.commuteMinutes); return n === null ? null : clamp(n, 0, 600); })(),
+  };
+  const suggestions = Array.isArray(raw.suggestions)
+    ? raw.suggestions
+        .filter((s) => s && typeof s === "object")
+        .map((s, i) => ({
+          id: typeof s.id === "string" && s.id ? s.id : `sug-${i}`,
+          type: typeof s.type === "string" && s.type ? s.type : "general",
+          conceptId: typeof s.conceptId === "string" ? s.conceptId : null,
+          predictedImpact: finiteOrNull(s.predictedImpact),
+          effortWeeks: finiteOrNull(s.effortWeeks),
+          confidence: (() => { const n = finiteOrNull(s.confidence); return n === null ? 0 : round4(clamp(n, 0, 1)); })(),
+          status: ["suggested", "completed", "dismissed"].includes(s.status) ? s.status : "suggested",
+          actualGain: finiteOrNull(s.actualGain),
+          createdAt: finiteOrNull(s.createdAt),
+        }))
+    : [];
   return {
     personaId: typeof raw.personaId === "string" && raw.personaId ? raw.personaId : "custom",
     name: typeof raw.name === "string" && raw.name ? raw.name : "Unknown",
@@ -116,9 +150,49 @@ export function sanitizeProfile(raw) {
     cgpa: cgpa === null ? null : clamp(cgpa, 0, 10),
     arrears: arrears === null ? null : Math.max(0, Math.floor(arrears)),
     attendance: clamp(finite(raw.attendance) ?? 0, 0, 100),
+    priorPercent: (() => { const n = finiteOrNull(raw.priorPercent); return n === null ? null : clamp(n, 0, 100); })(),
+    studyHoursWeek: (() => { const n = finiteOrNull(raw.studyHoursWeek); return n === null ? null : clamp(n, 0, 60); })(),
+    onTimeRatio: (() => { const n = finiteOrNull(raw.onTimeRatio); return n === null ? null : clamp(n, 0, 1); })(),
+    experienceCounts,
+    context,
+    suggestions,
     concepts,
     components,
     documents,
+  };
+}
+
+/**
+ * Derive the documents component from the checklist statuses.
+ * verified=100, pending=50, expired=40, missing=0 (equal weights).
+ * No documents recorded -> { score: null } (no evidence, renormalised away).
+ */
+export function deriveDocumentsComponent(profile) {
+  const docs = profile?.documents;
+  if (!docs || typeof docs !== "object") return { score: null, confidence: 0 };
+  const entries = Object.values(docs);
+  if (!entries.length) return { score: null, confidence: 0 };
+  const points = { verified: 100, pending: 50, expired: 40, missing: 0 };
+  const score = Math.round(entries.reduce((s, st) => s + (points[st] ?? 50), 0) / entries.length);
+  const verified = entries.filter((s) => s === "verified").length;
+  const pending = entries.filter((s) => s === "pending").length;
+  return { score, confidence: round4((verified + 0.5 * pending) / entries.length) };
+}
+
+/**
+ * Derive the experience component from validated counts.
+ * score = internships*35 + projects*12 (clamped 0-100); both counts missing
+ * -> { score: null }. Explicit zeros are evidence (score 0, confidence 0.4).
+ */
+export function deriveExperienceComponent(profile) {
+  const ec = profile?.experienceCounts;
+  const internships = finiteOrNull(ec?.internships);
+  const projects = finiteOrNull(ec?.projects);
+  if (internships === null && projects === null) return { score: null, confidence: 0 };
+  const total = (internships ?? 0) + (projects ?? 0);
+  return {
+    score: clamp(Math.round((internships ?? 0) * 35 + (projects ?? 0) * 12), 0, 100),
+    confidence: total > 0 ? round4(Math.min(1, total / 6)) : 0.4,
   };
 }
 

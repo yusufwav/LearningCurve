@@ -55,6 +55,14 @@ export const PERSONAS = [
     cgpa: 6.4,
     arrears: 1,
     attendance: 58,
+    priorPercent: 71,
+    studyHoursWeek: 5,
+    onTimeRatio: 0.62,
+    experienceCounts: { internships: 0, projects: 2 },
+    context: { internetAccess: true, tuition: true, medium: "english", commuteMinutes: 45 },
+    suggestions: [
+      { id: "diag-dsa-1", type: "quiz", conceptId: "dsa", predictedImpact: 12, effortWeeks: 2, confidence: 0.6, status: "completed", actualGain: 8, createdAt: null },
+    ],
     concepts: {
       python: c(68, 14, 4, 0.8, "diagnostic"),
       aptitude: c(55, 9, -2, 0.7, "diagnostic"),
@@ -85,6 +93,12 @@ export const PERSONAS = [
     cgpa: 8.6,
     arrears: 0,
     attendance: 91,
+    priorPercent: 86,
+    studyHoursWeek: 12,
+    onTimeRatio: 0.9,
+    experienceCounts: { internships: 1, projects: 3 },
+    context: { internetAccess: true, tuition: false, medium: "english", commuteMinutes: 30 },
+    suggestions: [],
     concepts: {
       python: c(85, 30, 3, 0.95, "quiz"),
       aptitude: c(80, 22, 2, 0.9, "diagnostic"),
