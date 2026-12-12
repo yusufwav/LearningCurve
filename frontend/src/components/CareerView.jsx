@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { generateCareerPath, placementScenarios } from "../lib/careerPath.js";
+import JobsMap from "./JobsMap.jsx";
 
 const API = "http://localhost:8000";
 
@@ -215,6 +216,10 @@ export default function CareerView({ profile, target, result, onNavigate }) {
             </p>
           </div>
         )}
+      </div>
+
+      <div className="risk-panel">
+        <JobsMap profile={profile} />
       </div>
     </section>
   );
