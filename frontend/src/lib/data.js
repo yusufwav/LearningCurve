@@ -1,0 +1,110 @@
+// Foundation data: concept graph, career targets, and persona seeds.
+// Feature modules (quiz, resume, interview...) will read/write this shape.
+
+export const CONCEPTS = [
+  { id: "python", label: "Python", tier: "foundations", prerequisites: [] },
+  { id: "aptitude", label: "Aptitude & Logic", tier: "foundations", prerequisites: [] },
+  { id: "communication", label: "Communication", tier: "foundations", prerequisites: [] },
+  { id: "dsa", label: "DSA", tier: "core", prerequisites: ["python"] },
+  { id: "dbms", label: "DBMS", tier: "core", prerequisites: ["python"] },
+  { id: "os", label: "Operating Systems", tier: "core", prerequisites: ["python"] },
+  { id: "sql", label: "SQL", tier: "core", prerequisites: ["dbms"] },
+  { id: "web-react", label: "Web (React)", tier: "core", prerequisites: ["python"] },
+  { id: "backend-apis", label: "Backend APIs", tier: "core", prerequisites: ["web-react", "dbms"] },
+  { id: "ml-basics", label: "ML Basics", tier: "career", prerequisites: ["python", "sql"] },
+];
+
+export const CONCEPT_MAP = Object.fromEntries(CONCEPTS.map((c) => [c.id, c]));
+
+export const TARGETS = {
+  sde: {
+    label: "SDE Intern",
+    clientFacing: false,
+    weights: { admissionPrior: 0.1, academic: 0.25, validatedSkills: 0.25, documents: 0.05, interview: 0.2, experience: 0.15 },
+    conceptTargets: { python: 85, dsa: 85, dbms: 80, os: 75, sql: 75, "web-react": 75, "backend-apis": 80, "ml-basics": 60, aptitude: 80, communication: 70 },
+  },
+  "data-analyst": {
+    label: "Data Analyst",
+    clientFacing: true,
+    weights: { admissionPrior: 0.1, academic: 0.25, validatedSkills: 0.2, documents: 0.05, interview: 0.18, experience: 0.22 },
+    conceptTargets: { python: 80, sql: 85, "ml-basics": 70, aptitude: 80, dbms: 75, communication: 75, dsa: 60 },
+  },
+  "it-services": {
+    label: "IT Services (TCS/Wipro-grade)",
+    clientFacing: true,
+    weights: { admissionPrior: 0.1, academic: 0.3, validatedSkills: 0.2, documents: 0.05, interview: 0.2, experience: 0.15 },
+    conceptTargets: { python: 70, aptitude: 85, communication: 75, sql: 65, "web-react": 60, dbms: 65 },
+  },
+  govt: {
+    label: "Govt Exams (SSC/Banking)",
+    clientFacing: false,
+    weights: { admissionPrior: 0.15, academic: 0.35, validatedSkills: 0.2, documents: 0.05, interview: 0.1, experience: 0.15 },
+    conceptTargets: { aptitude: 90, python: 50, communication: 65, sql: 40 },
+  },
+};
+
+const c = (mastery, attempts, trend, confidence, source) => ({ mastery, attempts, trend, confidence, source });
+const comp = (score, confidence) => ({ score, confidence });
+
+export const PERSONAS = [
+  {
+    personaId: "priya",
+    name: "Priya Sharma",
+    stream: "BTech CSE",
+    year: 2,
+    cgpa: 6.4,
+    arrears: 1,
+    attendance: 58,
+    concepts: {
+      python: c(68, 14, 4, 0.8, "diagnostic"),
+      aptitude: c(55, 9, -2, 0.7, "diagnostic"),
+      communication: c(52, 5, 0, 0.5, "self"),
+      dsa: c(38, 11, -3, 0.8, "quiz"),
+      dbms: c(41, 10, -1, 0.8, "quiz"),
+      os: c(45, 6, 2, 0.6, "quiz"),
+      sql: c(35, 4, -4, 0.5, "self"),
+      "web-react": c(66, 12, 6, 0.7, "project"),
+      "backend-apis": c(48, 5, 1, 0.5, "project"),
+      "ml-basics": c(18, 2, 0, 0.3, "self"),
+    },
+    components: {
+      admissionPrior: comp(62, 0.7),
+      academic: comp(54, 0.9),
+      validatedSkills: comp(48, 0.6),
+      documents: comp(70, 0.8),
+      interview: comp(null, 0),
+      experience: comp(25, 0.5),
+    },
+    documents: { transcript: "verified", resume: "pending", government_id: "verified", category_certificate: "missing", passport_photos: "verified" },
+  },
+  {
+    personaId: "arjun",
+    name: "Arjun Mehta",
+    stream: "BTech CSE",
+    year: 3,
+    cgpa: 8.6,
+    arrears: 0,
+    attendance: 91,
+    concepts: {
+      python: c(85, 30, 3, 0.95, "quiz"),
+      aptitude: c(80, 22, 2, 0.9, "diagnostic"),
+      communication: c(74, 10, 5, 0.7, "interview"),
+      dsa: c(78, 28, 4, 0.9, "quiz"),
+      dbms: c(82, 18, 2, 0.9, "quiz"),
+      os: c(76, 12, 1, 0.8, "quiz"),
+      sql: c(70, 14, 6, 0.8, "project"),
+      "web-react": c(82, 20, 3, 0.9, "project"),
+      "backend-apis": c(75, 11, 4, 0.8, "project"),
+      "ml-basics": c(62, 9, 8, 0.7, "project"),
+    },
+    components: {
+      admissionPrior: comp(78, 0.7),
+      academic: comp(86, 0.95),
+      validatedSkills: comp(82, 0.9),
+      documents: comp(95, 0.9),
+      interview: comp(74, 0.7),
+      experience: comp(68, 0.8),
+    },
+    documents: { transcript: "verified", resume: "verified", government_id: "verified", category_certificate: "verified", passport_photos: "verified" },
+  },
+];
