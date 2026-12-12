@@ -438,6 +438,32 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
   color: var(--text); border-radius: 999px; padding: 7px 12px; font-size: 13px; flex-shrink: 0;
 }
 
+/* ---------- interview practice ---------- */
+.interview-card { max-width: 860px; }
+.interview-topic { max-width: 340px; margin-top: 22px; }
+.interview-box { margin-top: 26px; border-top: 1px solid var(--border); padding-top: 22px; }
+.interview-q { font-size: 22px; line-height: 1.4; font-weight: 620; letter-spacing: -0.01em; margin: 8px 0 8px; max-width: 640px; }
+.source-line { margin: 0; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.interview-mode-row { justify-content: space-between; margin-top: 18px; }
+.rec-dot {
+  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  background: #e57373; margin-right: 8px; vertical-align: 1px;
+  animation: rec-pulse 1.1s ease-in-out infinite;
+}
+@keyframes rec-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+.interview-answer { min-height: 120px; }
+.interview-feedback { margin-top: 26px; border-top: 1px solid var(--border); padding-top: 4px; }
+.interview-feedback .impression-box { border-top: none; padding-top: 18px; margin-top: 0; }
+.feedback-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 24px; }
+.feedback-block h4 {
+  margin: 0 0 8px; font-size: 11.5px; font-weight: 600;
+  letter-spacing: 0.24em; text-transform: uppercase; color: var(--text-muted);
+}
+.feedback-covered { margin: 0 0 6px; font-size: 14px; line-height: 1.55; color: var(--text); }
+.feedback-missing { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--gap); }
+@media (max-width: 720px) { .feedback-grid { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
+
 /* ---------- admission diagnostic ---------- */
 .admission-card { max-width: 860px; }
 .card h2.adm-title { font-size: 26px; margin: 8px 0 0; }
