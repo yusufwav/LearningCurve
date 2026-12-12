@@ -4,17 +4,17 @@ import { CONCEPT_MAP } from "./data.js";
 import { getConcept } from "./profile.js";
 
 export const REGIONS = [
-  { id: "kashmir", label: "J&K · Himachal", anchor: { x: 362, y: 112 } },
-  { id: "north", label: "Delhi NCR · Haryana · Punjab", anchor: { x: 418, y: 232 } },
-  { id: "gangetic", label: "Uttar Pradesh · Bihar", anchor: { x: 558, y: 282 } },
-  { id: "ne", label: "North-East", anchor: { x: 798, y: 302 } },
-  { id: "west", label: "Rajasthan · Gujarat", anchor: { x: 278, y: 422 } },
-  { id: "central", label: "Madhya Pradesh · Chhattisgarh", anchor: { x: 462, y: 432 } },
-  { id: "east", label: "West Bengal · Odisha · Jharkhand", anchor: { x: 682, y: 422 } },
-  { id: "deccan", label: "Maharashtra · Goa", anchor: { x: 382, y: 562 } },
-  { id: "south-central", label: "Telangana · Andhra Pradesh", anchor: { x: 522, y: 602 } },
-  { id: "south", label: "Karnataka · Tamil Nadu · Kerala", anchor: { x: 472, y: 742 } },
-  { id: "remote", label: "Remote · India-wide", anchor: { x: 500, y: 380 } },
+  { id: "kashmir", label: "J&K · Himachal", anchor: { x: 300, y: 115 } },
+  { id: "north", label: "Delhi NCR · Haryana · Punjab", anchor: { x: 352, y: 282 } },
+  { id: "gangetic", label: "Uttar Pradesh · Bihar", anchor: { x: 522, y: 322 } },
+  { id: "ne", label: "North-East", anchor: { x: 808, y: 352 } },
+  { id: "west", label: "Rajasthan · Gujarat", anchor: { x: 242, y: 472 } },
+  { id: "central", label: "Madhya Pradesh · Chhattisgarh", anchor: { x: 412, y: 502 } },
+  { id: "east", label: "West Bengal · Odisha · Jharkhand", anchor: { x: 662, y: 502 } },
+  { id: "deccan", label: "Maharashtra · Goa", anchor: { x: 342, y: 612 } },
+  { id: "south-central", label: "Telangana · Andhra Pradesh", anchor: { x: 482, y: 682 } },
+  { id: "south", label: "Karnataka · Tamil Nadu · Kerala", anchor: { x: 432, y: 832 } },
+  { id: "remote", label: "Remote · India-wide", anchor: { x: 500, y: 430 } },
 ];
 
 const REGION_OF = new Map();
@@ -88,8 +88,8 @@ export function jobDotPosition(job) {
   }
   const spread = job.regionId === "remote" ? 2.2 : 1;
   return {
-    x: Math.min(900, Math.max(150, region.anchor.x + ((h1 % 200) - 100) * 0.7 * spread)),
-    y: Math.min(940, Math.max(80, region.anchor.y + ((h2 % 160) - 80) * 0.55 * spread)),
+    x: Math.min(920, Math.max(170, region.anchor.x + ((h1 % 200) - 100) * 0.7 * spread)),
+    y: Math.min(990, Math.max(90, region.anchor.y + ((h2 % 160) - 80) * 0.55 * spread)),
   };
 }
 
