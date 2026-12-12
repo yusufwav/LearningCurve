@@ -14,6 +14,11 @@ export default function ComponentScorecard({ result }) {
       {result.gatesApplied.map((g) => (
         <p className="gate" key={g.id}>⛔ {g.message} (cap {g.cap})</p>
       ))}
+      {result.gatesConsidered
+        ?.filter((g) => !g.binding)
+        .map((g) => (
+          <p className="hint" key={g.id}>✓ Gate checked — {g.id} (cap {g.cap}): passed</p>
+        ))}
 
       {Object.entries(COMPONENT_LABELS).map(([key, label]) => {
         const c = byKey[key];
