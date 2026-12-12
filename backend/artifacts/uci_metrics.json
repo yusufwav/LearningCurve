@@ -1,0 +1,250 @@
+{
+  "primary": {
+    "label": "PRIMARY sem1-only Dropout vs Graduate",
+    "n": 3630,
+    "dropout_rate": 0.39146005509641874,
+    "cv_auc_mean": 0.8991359567604865,
+    "cv_auc_std": 0.01192620925705186,
+    "holdout_auc": 0.9202050538525269,
+    "accuracy": 0.8581267217630854,
+    "dropout_recall": 0.7922535211267606,
+    "brier": 0.10151884704828262,
+    "importances": {
+      "Admission grade": 0.029583385214209557,
+      "Previous qualification (grade)": 0.03172288089990616,
+      "Curricular units 1st sem (approved)": 0.03645186871290207,
+      "Curricular units 1st sem (enrolled)": 0.02525523491203785,
+      "sem1_approved_ratio": 0.7601513266563416,
+      "Curricular units 1st sem (grade)": 0.03501910716295242,
+      "Curricular units 1st sem (evaluations)": 0.029563384130597115,
+      "Curricular units 1st sem (without evaluations)": 0.016416462138295174,
+      "Age at enrollment": 0.035836268216371536,
+      "Tuition fees up to date": 0.0,
+      "Scholarship holder": 0.0
+    },
+    "calibration_quintiles": [
+      {
+        "n": 146,
+        "mean_pred": 0.039,
+        "observed": 0.048
+      },
+      {
+        "n": 145,
+        "mean_pred": 0.092,
+        "observed": 0.076
+      },
+      {
+        "n": 145,
+        "mean_pred": 0.229,
+        "observed": 0.228
+      },
+      {
+        "n": 145,
+        "mean_pred": 0.726,
+        "observed": 0.621
+      },
+      {
+        "n": 145,
+        "mean_pred": 0.997,
+        "observed": 0.986
+      }
+    ]
+  },
+  "sensitivity_enrolled_nondropout": {
+    "label": "SENSITIVITY Enrolled as non-dropout",
+    "n": 4424,
+    "dropout_rate": 0.3212025316455696,
+    "cv_auc_mean": 0.8575878345255447,
+    "cv_auc_std": 0.020719179753971848,
+    "holdout_auc": 0.8771296665182443,
+    "accuracy": 0.823728813559322,
+    "dropout_recall": 0.647887323943662,
+    "brier": 0.12150420248508453,
+    "importances": {
+      "Admission grade": 0.03648258000612259,
+      "Previous qualification (grade)": 0.03648609295487404,
+      "Curricular units 1st sem (approved)": 0.02934340387582779,
+      "Curricular units 1st sem (enrolled)": 0.025853939354419708,
+      "sem1_approved_ratio": 0.7014256119728088,
+      "Curricular units 1st sem (grade)": 0.04145779833197594,
+      "Curricular units 1st sem (evaluations)": 0.04327701777219772,
+      "Curricular units 1st sem (without evaluations)": 0.03173840790987015,
+      "Age at enrollment": 0.053935155272483826,
+      "Tuition fees up to date": 0.0,
+      "Scholarship holder": 0.0
+    },
+    "calibration_quintiles": [
+      {
+        "n": 177,
+        "mean_pred": 0.04,
+        "observed": 0.051
+      },
+      {
+        "n": 177,
+        "mean_pred": 0.087,
+        "observed": 0.073
+      },
+      {
+        "n": 177,
+        "mean_pred": 0.182,
+        "observed": 0.203
+      },
+      {
+        "n": 177,
+        "mean_pred": 0.451,
+        "observed": 0.407
+      },
+      {
+        "n": 177,
+        "mean_pred": 0.874,
+        "observed": 0.87
+      }
+    ]
+  },
+  "sem2_leakage_check": {
+    "label": "LEAKAGE-CHECK sem1+sem2 features",
+    "n": 3630,
+    "dropout_rate": 0.39146005509641874,
+    "cv_auc_mean": 0.9276220133220521,
+    "cv_auc_std": 0.013262035288404148,
+    "holdout_auc": 0.9496367344337519,
+    "accuracy": 0.9008264462809917,
+    "dropout_recall": 0.8626760563380281,
+    "brier": 0.07185838371515274,
+    "importances": {
+      "Admission grade": 0.027151096612215042,
+      "Previous qualification (grade)": 0.025329263880848885,
+      "Curricular units 1st sem (approved)": 0.01987437717616558,
+      "Curricular units 1st sem (enrolled)": 0.027494356036186218,
+      "sem1_approved_ratio": 0.14726807177066803,
+      "Curricular units 1st sem (grade)": 0.02565026469528675,
+      "Curricular units 1st sem (evaluations)": 0.02215508371591568,
+      "Curricular units 1st sem (without evaluations)": 0.023706180974841118,
+      "Age at enrollment": 0.026523536071181297,
+      "Tuition fees up to date": 0.0,
+      "Scholarship holder": 0.0,
+      "sem2_approved_ratio": 0.6200904846191406,
+      "Curricular units 2nd sem (grade)": 0.03475723788142204
+    },
+    "calibration_quintiles": [
+      {
+        "n": 146,
+        "mean_pred": 0.023,
+        "observed": 0.048
+      },
+      {
+        "n": 145,
+        "mean_pred": 0.062,
+        "observed": 0.041
+      },
+      {
+        "n": 145,
+        "mean_pred": 0.201,
+        "observed": 0.138
+      },
+      {
+        "n": 145,
+        "mean_pred": 0.808,
+        "observed": 0.731
+      },
+      {
+        "n": 145,
+        "mean_pred": 0.999,
+        "observed": 1.0
+      }
+    ]
+  },
+  "slices_holdout": {
+    "Gender=0": {
+      "n": 438,
+      "dropout_rate": 0.2968036529680365,
+      "auc": 0.9193306693306693,
+      "recall": 0.7923076923076923
+    },
+    "Gender=1": {
+      "n": 288,
+      "dropout_rate": 0.5347222222222222,
+      "auc": 0.9123861213413452,
+      "recall": 0.7922077922077922
+    },
+    "Course=171": {
+      "n": 42,
+      "dropout_rate": 0.35714285714285715,
+      "auc": 0.7555555555555555,
+      "recall": 0.8666666666666667
+    },
+    "Course=8014": {
+      "n": 33,
+      "dropout_rate": 0.3333333333333333,
+      "auc": 0.9545454545454546,
+      "recall": 1.0
+    },
+    "Course=9003": {
+      "n": 38,
+      "dropout_rate": 0.5263157894736842,
+      "auc": 0.9861111111111112,
+      "recall": 0.95
+    },
+    "Course=9070": {
+      "n": 45,
+      "dropout_rate": 0.37777777777777777,
+      "auc": 0.8382352941176471,
+      "recall": 0.7058823529411765
+    },
+    "Course=9085": {
+      "n": 51,
+      "dropout_rate": 0.37254901960784315,
+      "auc": 0.9424342105263157,
+      "recall": 0.8947368421052632
+    },
+    "Course=9147": {
+      "n": 55,
+      "dropout_rate": 0.509090909090909,
+      "auc": 0.9484126984126984,
+      "recall": 0.8571428571428571
+    },
+    "Course=9238": {
+      "n": 59,
+      "dropout_rate": 0.15254237288135594,
+      "auc": 0.9355555555555555,
+      "recall": 0.7777777777777778
+    },
+    "Course=9254": {
+      "n": 43,
+      "dropout_rate": 0.3953488372093023,
+      "auc": 0.9660633484162897,
+      "recall": 0.7647058823529411
+    },
+    "Course=9500": {
+      "n": 131,
+      "dropout_rate": 0.16793893129770993,
+      "auc": 0.9107589658048374,
+      "recall": 0.7272727272727273
+    },
+    "Course=9670": {
+      "n": 42,
+      "dropout_rate": 0.40476190476190477,
+      "auc": 0.8988235294117647,
+      "recall": 0.8235294117647058
+    },
+    "Course=9773": {
+      "n": 53,
+      "dropout_rate": 0.32075471698113206,
+      "auc": 0.9656862745098039,
+      "recall": 0.7647058823529411
+    },
+    "Course=9853": {
+      "n": 30,
+      "dropout_rate": 0.5666666666666667,
+      "auc": 0.8371040723981901,
+      "recall": 0.5294117647058824
+    },
+    "Course=9991": {
+      "n": 43,
+      "dropout_rate": 0.6511627906976745,
+      "auc": 0.9285714285714286,
+      "recall": 0.8571428571428571
+    }
+  },
+  "note": "UCI 697, sem1-only features, demographics excluded (audit-only). Enrolled excluded from primary."
+}
