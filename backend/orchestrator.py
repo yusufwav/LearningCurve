@@ -16,6 +16,7 @@ Design rules:
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
 import re
 import time
@@ -31,12 +32,32 @@ ALLOWED_TOOLS = [
     "generate_learning_plan",
     "create_practice_activity",
     "propose_resume_evidence",
-    "recalculate_career_match",
 ]
 MAX_TOOL_CALLS = 8
 CONCEPT_IDS = set(job_intel.LEXICON)
 EVIDENCE_TYPES = {"self_reported", "resume_claim", "platform_assessed", "project_evidence",
                   "credential_verified", "employer_requirement", "mentor_verified"}
+# Tools that must succeed for a complete, trustworthy career-readiness answer.
+WORKFLOWS = {
+    "career_readiness": {
+        "mandatory": [
+            "get_student_snapshot",
+            "search_career_requirements",
+            "calculate_skill_gaps",
+            "generate_learning_plan",
+        ],
+        "optional": [
+            "analyse_resume_claims",
+            "create_practice_activity",
+            "propose_resume_evidence",
+        ],
+    },
+}
+GAP_STATES = {"strong", "partial", "gap", "unknown"}
+CLAIM_STATES = {"assessment_supported", "partially_supported", "self_reported"}
+PRACTICE_TABS = {"academics", "interview"}
+# employer_requirement is a market fact, never a student's own evidence.
+STUDENT_EVIDENCE_TYPES = EVIDENCE_TYPES - {"employer_requirement"}
 
 
 def _num(value: Any, default: float = 0.0) -> float:
@@ -155,6 +176,111 @@ def _numbers_in(text: str) -> set:
     return set(re.findall(r"\d+(?:\.\d+)?", text or ""))
 
 
+# ---------------------------------------------------------------- output schemas
+def _is_num(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value == value
+
+
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _in_range(value: Any, lo: float = 0, hi: float = 100) -> bool:
+    return _is_num(value) and lo <= value <= hi
+
+
+def _valid_url(url: Any) -> bool:
+    return isinstance(url, str) and re.match(r"^https?://[^\s]+$", url.strip()) is not None
+
+
+def _valid_source(src: Any) -> bool:
+    return (
+        isinstance(src, dict)
+        and _valid_url(src.get("url"))
+        and isinstance(src.get("title"), str)
+        and bool(src["title"].strip())
+    )
+
+
+def _valid_retrieved_at(value: Any) -> bool:
+    if not isinstance(value, str) or not value:
+        return False
+    try:
+        dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return True
+    except Exception:
+        return False
+
+
+def validate_output(name: str, out: Any) -> tuple[bool, str]:
+    """Typed shape check before any downstream tool consumes a result.
+
+    Shape checks only. Relationship and completeness checks live in the
+    verifier, which sees the assembled response.
+    """
+    if not isinstance(out, dict) and name != "propose_resume_evidence":
+        return False, "output is not an object"
+    if name == "get_student_snapshot":
+        concepts = out.get("concepts")
+        if not isinstance(concepts, dict) or set(concepts) != CONCEPT_IDS:
+            return False, "snapshot must contain every known concept"
+        for concept_id, c in concepts.items():
+            if not isinstance(c, dict):
+                return False, f"{concept_id} state is not an object"
+            if not _in_range(c.get("mastery")) or not _is_int(c.get("attempts")) or c["attempts"] < 0:
+                return False, f"{concept_id} has invalid mastery/attempts"
+            if not _in_range(c.get("confidence"), 0, 1):
+                return False, f"{concept_id} has invalid confidence"
+        return True, ""
+    if name == "analyse_resume_claims":
+        claims = out.get("claims")
+        if not isinstance(claims, list):
+            return False, "claims must be a list"
+        for claim in claims:
+            if not isinstance(claim, dict) or claim.get("conceptId") not in CONCEPT_IDS:
+                return False, "claim has an unknown concept"
+            if not isinstance(claim.get("excerpt"), str) or not claim["excerpt"].strip():
+                return False, "claim has no quoted excerpt"
+            if claim.get("evidenceStatus") not in CLAIM_STATES:
+                return False, "claim has an unknown evidence status"
+        return True, ""
+    if name == "search_career_requirements":
+        for group in ("essential", "preferred", "baseline"):
+            if not isinstance(out.get(group), list):
+                return False, f"{group} must be a list"
+        if not _is_int(out.get("listings_considered")) or out["listings_considered"] < 0:
+            return False, "listings_considered must be a non-negative integer"
+        if not _valid_retrieved_at(out.get("retrieved_at")):
+            return False, "retrieved_at must be an ISO timestamp"
+        return True, ""
+    if name == "calculate_skill_gaps":
+        if not _is_num(out.get("score")) or not 0 <= out["score"] <= 100:
+            return False, "match score must be an explicit 0-100 number"
+        if not isinstance(out.get("rows"), list) or not isinstance(out.get("counts"), dict):
+            return False, "gaps must include rows and counts"
+        return True, ""
+    if name == "generate_learning_plan":
+        if not isinstance(out.get("steps"), list):
+            return False, "plan steps must be a list"
+        if not _is_num(out.get("total_weeks")) or not _is_num(out.get("hours_per_week")):
+            return False, "plan must include numeric totals"
+        return True, ""
+    if name == "create_practice_activity":
+        if out.get("conceptId") not in CONCEPT_IDS or out.get("tab") not in PRACTICE_TABS:
+            return False, "practice activity has an unknown concept or tab"
+        if not isinstance(out.get("label"), str) or not out["label"].strip():
+            return False, "practice activity has no label"
+        return True, ""
+    if name == "propose_resume_evidence":
+        if not isinstance(out, list):
+            return False, "updates must be a list"
+        for update in out:
+            if not isinstance(update, dict) or update.get("conceptId") not in CONCEPT_IDS:
+                return False, "update has an unknown concept"
+        return True, ""
+    return False, f"no schema registered for {name}"
+
+
 # ---------------------------------------------------------------- tools
 def tool_snapshot(profile: dict) -> dict:
     concepts = normalise_concepts(profile)
@@ -181,7 +307,8 @@ def tool_resume_claims(snapshot: dict, resume_text: str, api_key: str = "", mode
     text = re.sub(r"\s+", " ", resume_text or "").strip()
     claims = []
     if not text:
-        return {"claims": [], "note": "No resume text supplied; skipped.", "llm_used": False}
+        return {"claims": [], "note": "No resume text supplied; skipped.", "llm_used": False,
+                "result_status": "skipped"}
 
     def status_for(concept_id: str) -> str:
         c = snapshot["concepts"].get(concept_id, {})
@@ -244,24 +371,41 @@ def tool_resume_claims(snapshot: dict, resume_text: str, api_key: str = "", mode
         "claims": claims,
         "note": "A resume claim is self-reported until an assessment or independent evidence backs it.",
         "llm_used": llm_used,
+        "result_status": "claims_found" if claims else "no_claims",
     }
 
 
 def tool_requirements(target: str) -> dict:
     reqs = job_intel.requirements_for(target)
-    return {**reqs, "freshness": job_intel.freshness_note(reqs)}
+    reqs["freshness"] = job_intel.freshness_note(reqs)
+    reqs["result_status"] = "requirements_found" if (reqs["essential"] or reqs["preferred"]) else "no_results"
+    if reqs["result_status"] == "no_results":
+        reqs["note"] = ("No listing-derived requirements matched this target in the dated sample. "
+                        "Only labelled platform baselines remain; do not read this as market demand.")
+    return reqs
 
 
 def tool_gaps(snapshot: dict, target: str) -> dict:
-    return job_intel.match_profile(target, snapshot["concepts"])
+    match = job_intel.match_profile(target, snapshot["concepts"])
+    match["result_status"] = "gaps_found" if match["rows"] else "no_gaps"
+    if match["result_status"] == "no_gaps":
+        match["note"] = ("No requirements were available to compare, or every requirement is already met. "
+                         "This is a valid empty result, not a failed check.")
+    return match
 
 
 def tool_plan(snapshot: dict, target: str, hours: float) -> dict:
-    return job_intel.build_plan(target, snapshot["concepts"], hours)
+    plan = job_intel.build_plan(target, snapshot["concepts"], hours)
+    plan["result_status"] = "steps_ready" if plan["steps"] else "nothing_to_plan"
+    if plan["result_status"] == "nothing_to_plan":
+        plan["note"] = "No unmet requirement survived matching, so there is no step to plan yet."
+    return plan
 
 
 def tool_practice(snapshot: dict, target: str, concept_id: str = "") -> dict:
-    return job_intel.practice_activity(target, concept_id or None, snapshot["concepts"])
+    activity = job_intel.practice_activity(target, concept_id or None, snapshot["concepts"])
+    activity["result_status"] = "activity_ready"
+    return activity
 
 
 def tool_propose_evidence(snapshot: dict, claims: list) -> list:
@@ -281,33 +425,196 @@ def tool_propose_evidence(snapshot: dict, claims: list) -> list:
 
 
 # ---------------------------------------------------------------- orchestration
-def _verifier(payload: dict) -> dict:
-    checks = []
-    trace = payload.get("tool_trace", [])
-    ok = True
+def _verifier(payload: dict, workflow: str = "career_readiness") -> dict:
+    """Trust gate over the assembled response.
 
-    def check(name: str, condition: bool) -> None:
-        nonlocal ok
-        checks.append({"check": name, "passed": bool(condition)})
-        ok = ok and bool(condition)
+    A check is either an error (the answer is not trustworthy) or a warning
+    (the answer is partial but usable). Missing values never pass by default,
+    and a legitimate empty result must say so explicitly.
+    """
+    checks: list[dict] = []
+    spec = WORKFLOWS.get(workflow, WORKFLOWS["career_readiness"])
 
-    check("trace starts with student snapshot", bool(trace and trace[0]["tool"] == "get_student_snapshot"))
-    check("fixed tool allowlist only", all(t["tool"] in ALLOWED_TOOLS for t in trace))
-    check("tool call budget respected", len(trace) <= MAX_TOOL_CALLS)
-    units = [t["tool"] for t in trace]
-    check("no duplicate tool calls", len(units) == len(set(units)))
-    reqs = payload.get("requirements") or {}
-    listing_sources = [s for group in ("essential", "preferred") for r in reqs.get(group, []) for s in r.get("sources", [])]
-    check("listing requirements link to a source URL", all(s.get("url") for s in listing_sources))
-    concepts = set((payload.get("snapshot") or {}).get("concepts", {}).keys())
-    gap_ids = {g["conceptId"] for g in payload.get("gaps", [])}
-    check("gap concept IDs are known", gap_ids <= concepts)
-    check("match score in range", 0 <= int((payload.get("match") or {}).get("score", 0)) <= 100)
-    updates = payload.get("proposed_profile_updates", [])
-    check("proposed updates use known concept IDs", all(u["conceptId"] in concepts for u in updates))
-    check("proposed updates use allowed evidence types", all(u["type"] in EVIDENCE_TYPES for u in updates))
-    check("resume claim never becomes mastery", all(u["type"] != "resume_claim" or u.get("score") is None for u in updates))
-    return {"ok": ok, "checks": checks, "tool_calls": len(trace)}
+    def add(name: str, passed: bool, severity: str = "error", detail: str = "") -> None:
+        checks.append({"check": name, "passed": bool(passed), "severity": severity, "detail": detail})
+
+    trace = [t for t in (payload.get("tool_trace") or []) if isinstance(t, dict)]
+    tools = [t.get("tool") for t in trace]
+    status_by_tool = {t.get("tool"): t.get("status") for t in trace}
+
+    add("trace present", bool(trace))
+    add("trace starts with student snapshot", bool(tools and tools[0] == "get_student_snapshot"))
+    add("fixed tool allowlist only", all(t in ALLOWED_TOOLS for t in tools))
+    add("tool call budget respected", len(trace) <= MAX_TOOL_CALLS)
+    add("no duplicate tool calls", len(tools) == len(set(tools)))
+
+    for tool in spec["mandatory"]:
+        state = status_by_tool.get(tool)
+        add(f"mandatory tool succeeded: {tool}", state == "success", "error",
+            "" if state == "success" else f"status={state or 'not_run'}")
+    for tool in spec["optional"]:
+        state = status_by_tool.get(tool)
+        if state is not None and state != "success":
+            add(f"optional tool failed: {tool}", False, "warning", f"status={state}")
+
+    # Snapshot schema (if present).
+    snapshot = payload.get("snapshot")
+    if isinstance(snapshot, dict):
+        concepts = snapshot.get("concepts")
+        add("snapshot contains every known concept", isinstance(concepts, dict) and set(concepts) == CONCEPT_IDS)
+        if isinstance(concepts, dict):
+            bad = [k for k, c in concepts.items() if not (isinstance(c, dict) and _in_range(c.get("mastery")))]
+            add("snapshot mastery values are explicit 0-100 numbers", not bad, "error", ",".join(bad[:3]))
+    else:
+        add("snapshot object present", False)
+
+    # Requirements: sources are checked individually, empty sets must be explicit.
+    reqs = payload.get("requirements")
+    listing_reqs: list[dict] = []
+    if not isinstance(reqs, dict):
+        add("requirements object present", False)
+    else:
+        for group in ("essential", "preferred", "baseline"):
+            add(f"requirements.{group} is a list", isinstance(reqs.get(group), list))
+        add("requirements carry a retrieval timestamp", _valid_retrieved_at(reqs.get("retrieved_at")))
+        scope_note = reqs.get("scope_note")
+        add("requirements state their market scope", isinstance(scope_note, str) and len(scope_note) >= 20)
+        listing_reqs = [r for g in ("essential", "preferred") for r in (reqs.get(g) or []) if isinstance(r, dict)]
+        if not listing_reqs:
+            add("empty requirement set is explicit", reqs.get("result_status") == "no_results", "error",
+                f"result_status={reqs.get('result_status')}")
+        for row in listing_reqs:
+            label = row.get("conceptId")
+            add(f"requirement concept known: {label}", label in CONCEPT_IDS)
+            if row.get("sourceType") == "listing":
+                sources = row.get("sources")
+                add(f"requirement {label} has source listings", isinstance(sources, list) and len(sources) > 0)
+                if isinstance(sources, list):
+                    for i, src in enumerate(sources):
+                        add(f"requirement {label} source {i + 1} is valid", _valid_source(src))
+        for row in (reqs.get("baseline") or []):
+            if isinstance(row, dict):
+                add(f"baseline {row.get('conceptId')} is labelled an assumption",
+                    row.get("sourceType") == "platform assumption")
+
+    # Gaps and match: explicit score, counts consistent, sources tied to concepts.
+    gaps = payload.get("gaps")
+    match = payload.get("match")
+    gap_ids = {g.get("conceptId") for g in gaps or [] if isinstance(g, dict)}
+    if not isinstance(gaps, list):
+        add("gap rows present", False)
+    elif not gaps:
+        add("empty gap set is explicit", payload.get("gap_status") in ("no_gaps",), "error",
+            f"gap_status={payload.get('gap_status')}")
+    else:
+        for row in gaps:
+            if not isinstance(row, dict):
+                add("gap row is an object", False)
+                continue
+            label = row.get("conceptId")
+            add(f"gap concept known: {label}", label in CONCEPT_IDS)
+            add(f"gap {label} has a known state", row.get("status") in GAP_STATES)
+            add(f"gap {label} has explicit mastery/goal",
+                _in_range(row.get("mastery")) and _in_range(row.get("goal")))
+            req_group = row.get("requirement")
+            add(f"gap {label} names its requirement group", req_group in {"essential", "preferred", "baseline"})
+            if row.get("sourceType") == "listing" and req_group in {"essential", "preferred"}:
+                sources = row.get("sources")
+                add(f"gap {label} keeps its source listings", isinstance(sources, list) and len(sources) > 0)
+                if isinstance(sources, list):
+                    for src in sources:
+                        add(f"gap {label} source URL is valid", _valid_source(src))
+
+    if not isinstance(match, dict) or not _is_num(match.get("score")):
+        add("match score is present (never defaulted)", False)
+    else:
+        add("match score in range", 0 <= match["score"] <= 100)
+        counts = match.get("counts") or {}
+        add("match counts are integers", isinstance(counts, dict) and all(_is_int(v) for v in counts.values()))
+        if isinstance(gaps, list) and isinstance(counts, dict):
+            add("match counts cover every gap row", sum(counts.values()) == len(gaps))
+
+    # Plan: ordered, known concepts, links back to a gap or an explicit prerequisite.
+    plan = payload.get("plan")
+    if isinstance(plan, dict):
+        steps = plan.get("steps")
+        if not isinstance(steps, list):
+            add("plan steps present", False)
+        elif not steps:
+            add("empty plan is explicit", payload.get("plan_status") == "nothing_to_plan", "error",
+                f"plan_status={payload.get('plan_status')}")
+        else:
+            orders = []
+            for step in steps:
+                if not isinstance(step, dict):
+                    add("plan step is an object", False)
+                    continue
+                label = step.get("conceptId")
+                add(f"plan step concept known: {label}", label in CONCEPT_IDS)
+                add(f"plan step {label} has a positive order/weeks",
+                    _is_int(step.get("order")) and step["order"] >= 1
+                    and _is_int(step.get("weeks")) and step["weeks"] >= 1)
+                add(f"plan step {label} links to a real activity", step.get("tab") in PRACTICE_TABS)
+                requirement = step.get("requirement")
+                add(f"plan step {label} states why it is included",
+                    requirement in {"essential", "preferred", "baseline", "prerequisite"})
+                if requirement != "prerequisite" and label not in gap_ids:
+                    add(f"plan step {label} maps to a reported gap", False)
+                orders.append(step.get("order"))
+            add("plan orders are unique", len(orders) == len(set(orders)))
+    else:
+        add("plan object present", False)
+
+    # Resume claims: quoted, known, never proof.
+    resume = payload.get("resume")
+    if isinstance(resume, dict):
+        for claim in resume.get("claims") or []:
+            if not isinstance(claim, dict):
+                add("resume claim is an object", False)
+                continue
+            label = claim.get("conceptId")
+            add(f"resume claim concept known: {label}", label in CONCEPT_IDS)
+            excerpt = claim.get("excerpt")
+            add(f"resume claim {label} quotes the document",
+                isinstance(excerpt, str) and len(excerpt.strip()) >= 8)
+            add(f"resume claim {label} has a known evidence state", claim.get("evidenceStatus") in CLAIM_STATES)
+
+    # Proposed writes: evidence only, student evidence only, claims never scored.
+    updates = payload.get("proposed_profile_updates") or []
+    for update in updates:
+        if not isinstance(update, dict):
+            add("proposed update is an object", False)
+            continue
+        label = update.get("conceptId")
+        add(f"proposed update concept known: {label}", label in CONCEPT_IDS)
+        add(f"proposed update {label} writes evidence only", update.get("kind") == "evidence")
+        add(f"proposed update {label} uses a student evidence type", update.get("type") in STUDENT_EVIDENCE_TYPES)
+        if update.get("type") == "resume_claim":
+            add(f"proposed claim {label} carries no mastery score", update.get("score") is None)
+        add(f"proposed update {label} has valid confidence", _in_range(update.get("confidence"), 0, 1))
+    if updates:
+        add("profile writes require student confirmation", payload.get("requires_confirmation") is True)
+
+    # Source references are validated one by one, including the label.
+    for ref in payload.get("evidence_references") or []:
+        add("evidence reference has a valid URL", isinstance(ref, dict) and _valid_url(ref.get("url")))
+        add("evidence reference has a label",
+            isinstance(ref, dict) and isinstance(ref.get("label"), str) and bool(ref["label"].strip()))
+
+    failed = [c for c in checks if not c["passed"] and c["severity"] == "error"]
+    warned = [c for c in checks if not c["passed"] and c["severity"] == "warning"]
+    status = "failed" if failed else ("passed_with_warnings" if warned else "passed")
+    return {
+        "status": status,
+        "ok": status != "failed",
+        "checks": checks,
+        "errors": failed,
+        "warnings": warned,
+        "tool_calls": len(trace),
+        "mandatory": spec["mandatory"],
+        "optional": spec["optional"],
+        "missing_tools": [t for t in spec["mandatory"] if t not in status_by_tool],
+    }
 
 
 def run_orchestration(profile: dict, goal: str, target: str, hours: float,
@@ -324,10 +631,14 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
         "mode": "deterministic",
         "tool_trace": trace,
         "requirements": None,
+        "requirements_status": None,
         "gaps": [],
+        "gap_status": None,
         "plan": None,
+        "plan_status": None,
         "practice": None,
         "resume": None,
+        "resume_status": None,
         "match": None,
         "snapshot": None,
         "proposed_profile_updates": [],
@@ -339,6 +650,15 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
         t0 = time.perf_counter()
         try:
             out = fn()
+            ok, reason = validate_output(name, out)
+            if not ok:
+                trace.append({
+                    "tool": name,
+                    "status": "invalid_output",
+                    "ms": int((time.perf_counter() - t0) * 1000),
+                    "summary": f"Output failed its schema: {reason}"[:160],
+                })
+                return None
             trace.append({
                 "tool": name,
                 "status": "success",
@@ -361,7 +681,19 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
         lambda out: f"Loaded {out['name']}: {out['attempts']} practice checks, {out['evidence_count']} evidence records.",
     )
     if snapshot is None:
-        return {**result, "status": "failed", "summary": "Could not read the student profile snapshot."}
+        result["verification"] = {
+            "status": "failed",
+            "ok": False,
+            "checks": [{"check": "snapshot loaded", "passed": False, "severity": "error",
+                        "detail": "the mandatory snapshot tool did not return a valid result"}],
+            "errors": [{"check": "snapshot loaded", "passed": False, "severity": "error"}],
+            "warnings": [],
+            "tool_calls": len(trace),
+            "mandatory": WORKFLOWS["career_readiness"]["mandatory"],
+            "optional": WORKFLOWS["career_readiness"]["optional"],
+            "missing_tools": ["get_student_snapshot"],
+        }
+        return {**result, "status": "failed", "summary": "Could not read the student profile snapshot. No analysis was produced."}
 
     result["snapshot"] = snapshot
     resume = None
@@ -372,6 +704,7 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
             lambda out: f"Extracted {len(out['claims'])} claims ({out['method'] if 'method' in out else 'lexicon'}); none treated as proof.",
         )
         result["resume"] = resume
+        result["resume_status"] = (resume or {}).get("result_status")
         if resume and resume.get("llm_used"):
             result["mode"] = "ai-assisted"
 
@@ -381,6 +714,7 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
         lambda out: f"{out['listings_considered']} listings, {len(out['essential'])} essential and {len(out['preferred'])} preferred requirements.",
     )
     result["requirements"] = requirements
+    result["requirements_status"] = (requirements or {}).get("result_status")
 
     gaps = call(
         "calculate_skill_gaps",
@@ -389,6 +723,7 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
     )
     if gaps:
         result["gaps"] = gaps["rows"]
+        result["gap_status"] = gaps.get("result_status")
         result["match"] = {"score": gaps["score"], "counts": gaps["counts"], "note": gaps["note"]}
 
     plan = call(
@@ -397,6 +732,7 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
         lambda out: f"{len(out['steps'])} ordered steps, about {out['total_weeks']} weeks at {out['hours_per_week']} h/week.",
     )
     result["plan"] = plan
+    result["plan_status"] = (plan or {}).get("result_status")
 
     practice = call(
         "create_practice_activity",
@@ -414,14 +750,6 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
         result["proposed_profile_updates"] = updates or []
         result["requires_confirmation"] = bool(updates)
 
-    recalc = call(
-        "recalculate_career_match",
-        lambda: tool_gaps(snapshot, target),
-        lambda out: f"Re-checked match: {out['score']}/100 evidence coverage (no state changed without consent).",
-    )
-    if recalc:
-        result["match"] = {"score": recalc["score"], "counts": recalc["counts"], "note": recalc["note"]}
-
     # Source references, deduped.
     seen = set()
     refs = []
@@ -437,11 +765,24 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
     first_step = (plan or {}).get("steps", [None])[0] if plan else None
     counts = (result.get("match") or {}).get("counts", {})
     reqs = requirements or {}
+    score = (result.get("match") or {}).get("score")
+    coverage = (f"your evidence covers {score}/100 of the stated requirements"
+                if _is_num(score) else "evidence coverage could not be computed this run")
+    if gaps is None:
+        gap_sentence = "Gap analysis did not complete, so no gap or plan claim is made. "
+    elif top_gap:
+        gap_sentence = f"The first essential gap is {top_gap['label']}. "
+    else:
+        gap_sentence = "No essential gaps were detected in this evidence. "
+    step_sentence = (
+        f"Start with {first_step['label']} (about {first_step['weeks']} week(s)); "
+        "it sits on the prerequisite chain for the essential gaps. "
+        if first_step else ""
+    )
     summary = (
-        f"{snapshot['name']}, your evidence covers {result['match']['score'] if result.get('match') else 0}/100 of the "
-        f"stated requirements for {result['targetLabel']}. "
-        + (f"The first essential gap is {top_gap['label']}. " if top_gap else "No essential gaps detected in this evidence. ")
-        + (f"Start with {first_step['label']} (about {first_step['weeks']} week(s)); it sits on the prerequisite chain for the essential gaps. " if first_step else "")
+        f"{snapshot['name']}, {coverage} for {result['targetLabel']}. "
+        + gap_sentence
+        + step_sentence
         + f"{len(reqs.get('essential', []))} essential requirements came from {reqs.get('listings_considered', 0)} "
           f"dated listings; {len(reqs.get('baseline', []))} are labelled platform baselines. "
         + f"Unknown evidence: {counts.get('unknown', 0)}."
@@ -479,6 +820,11 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
                 result["coach_note"] = cleaned
                 result["mode"] = "ai-assisted"
 
-    result["verification"] = _verifier(result)
+    result["verification"] = _verifier(result, "career_readiness")
+    result["status"] = (
+        "failed" if result["verification"]["status"] == "failed"
+        else "completed_with_warnings" if result["verification"]["status"] == "passed_with_warnings"
+        else "completed"
+    )
     result["elapsed_ms"] = int((time.perf_counter() - started) * 1000)
     return result

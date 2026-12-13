@@ -93,6 +93,7 @@ class TestOrchestrator(unittest.TestCase):
     def test_end_to_end_loop_is_complete_and_verified(self):
         result = self.run_goal()
         self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["verification"]["status"], "passed", json.dumps(result["verification"]["errors"], indent=1))
         self.assertEqual(result["target"], "ml-engineer")
         self.assertEqual(result["tool_trace"][0]["tool"], "get_student_snapshot")
         self.assertLessEqual(len(result["tool_trace"]), orchestrator.MAX_TOOL_CALLS)
@@ -125,20 +126,132 @@ class TestOrchestrator(unittest.TestCase):
         self.assertEqual(orchestrator.detect_target("Prepare for SSC CGL", "sde"), "govt")
         self.assertEqual(orchestrator.detect_target("become an SDE intern", "sde"), "sde")
 
-    def test_verifier_rejects_bad_updates(self):
+    def base_payload(self):
+        return json.loads(json.dumps(self.run_goal()))
+
+    def test_verifier_rejects_missing_required_score(self):
+        payload = self.base_payload()
+        payload["match"].pop("score")
+        verification = orchestrator._verifier(payload)
+        self.assertEqual(verification["status"], "failed")
+        self.assertTrue(any("score is present" in c["check"] for c in verification["errors"]))
+
+    def test_verifier_rejects_failed_mandatory_tool(self):
+        payload = self.base_payload()
+        for step in payload["tool_trace"]:
+            if step["tool"] == "search_career_requirements":
+                step["status"] = "error"
+        verification = orchestrator._verifier(payload)
+        self.assertEqual(verification["status"], "failed")
+        self.assertTrue(any("mandatory tool succeeded: search_career_requirements" in c["check"]
+                            for c in verification["errors"]))
+
+    def test_verifier_rejects_unknown_gap_concept(self):
+        payload = self.base_payload()
+        payload["gaps"][0]["conceptId"] = "made-up-skill"
+        verification = orchestrator._verifier(payload)
+        self.assertEqual(verification["status"], "failed")
+        self.assertTrue(any("gap concept known" in c["check"] for c in verification["errors"]))
+
+    def test_verifier_rejects_empty_sources(self):
+        payload = self.base_payload()
+        listing = payload["requirements"]["essential"][0]
+        listing["sources"] = []
+        verification = orchestrator._verifier(payload)
+        self.assertEqual(verification["status"], "failed")
+        self.assertTrue(any("has source listings" in c["check"] and not c["passed"]
+                            for c in verification["checks"]))
+
+    def test_verifier_rejects_invalid_source_url(self):
+        payload = self.base_payload()
+        payload["requirements"]["essential"][0]["sources"][0]["url"] = "javascript:alert(1)"
+        verification = orchestrator._verifier(payload)
+        self.assertEqual(verification["status"], "failed")
+        self.assertTrue(any("source 1 is valid" in c["check"] and not c["passed"]
+                            for c in verification["checks"]))
+
+    def test_verifier_rejects_unlabelled_plan_step(self):
+        payload = self.base_payload()
+        payload["plan"]["steps"][0]["conceptId"] = "made-up-skill"
+        verification = orchestrator._verifier(payload)
+        self.assertEqual(verification["status"], "failed")
+        self.assertTrue(any("plan step concept known" in c["check"] for c in verification["errors"]))
+
+    def test_verifier_rejects_scored_resume_claim(self):
+        payload = self.base_payload()
+        payload["proposed_profile_updates"] = [{
+            "kind": "evidence", "conceptId": "python", "type": "resume_claim",
+            "source": "Resume", "excerpt": "Python", "score": 90, "confidence": 0.25,
+        }]
+        payload["requires_confirmation"] = True
+        verification = orchestrator._verifier(payload)
+        self.assertEqual(verification["status"], "failed")
+        self.assertTrue(any("carries no mastery score" in c["check"] for c in verification["errors"]))
+
+    def test_verifier_rejects_employer_requirement_as_student_evidence(self):
+        payload = self.base_payload()
+        payload["proposed_profile_updates"] = [{
+            "kind": "evidence", "conceptId": "python", "type": "employer_requirement",
+            "source": "Listing", "excerpt": "Python required", "score": None, "confidence": 0.5,
+        }]
+        payload["requires_confirmation"] = True
+        verification = orchestrator._verifier(payload)
+        self.assertEqual(verification["status"], "failed")
+        self.assertTrue(any("uses a student evidence type" in c["check"] for c in verification["errors"]))
+
+    def test_verifier_warns_when_optional_tool_fails(self):
+        payload = self.base_payload()
+        for step in payload["tool_trace"]:
+            if step["tool"] == "create_practice_activity":
+                step["status"] = "error"
+        payload["practice"] = None
+        verification = orchestrator._verifier(payload)
+        self.assertEqual(verification["status"], "passed_with_warnings")
+        self.assertTrue(verification["ok"])
+        self.assertTrue(any("optional tool failed" in c["check"] for c in verification["warnings"]))
+
+    def test_verifier_accepts_legitimate_empty_result(self):
         payload = {
-            "tool_trace": [{"tool": "get_student_snapshot"}],
-            "requirements": {"essential": [], "preferred": []},
-            "snapshot": {"concepts": {"python": {}}},
-            "gaps": [{"conceptId": "python"}],
-            "match": {"score": 100},
-            "proposed_profile_updates": [
-                {"conceptId": "python", "type": "resume_claim", "score": 90}
+            "tool_trace": [
+                {"tool": "get_student_snapshot", "status": "success"},
+                {"tool": "search_career_requirements", "status": "success"},
+                {"tool": "calculate_skill_gaps", "status": "success"},
+                {"tool": "generate_learning_plan", "status": "success"},
             ],
+            "snapshot": {"concepts": {cid: {"mastery": 50, "attempts": 0, "confidence": 0.5}
+                                       for cid in orchestrator.CONCEPT_IDS}},
+            "requirements": {
+                "essential": [], "preferred": [], "baseline": [],
+                "retrieved_at": "2026-12-13T10:00:00+00:00",
+                "scope_note": "India-based entry-level sample; no matching listings in this dated snapshot.",
+                "result_status": "no_results",
+            },
+            "gaps": [],
+            "gap_status": "no_gaps",
+            "match": {"score": 0, "counts": {"strong": 0, "partial": 0, "gap": 0, "unknown": 0}},
+            "plan": {"steps": [], "total_weeks": 0, "hours_per_week": 6},
+            "plan_status": "nothing_to_plan",
+            "proposed_profile_updates": [],
+            "evidence_references": [],
         }
         verification = orchestrator._verifier(payload)
-        self.assertFalse(verification["ok"])
-        self.assertTrue(any("never becomes mastery" in c["check"] for c in verification["checks"] if not c["passed"]))
+        self.assertEqual(verification["status"], "passed", json.dumps(verification["errors"], indent=1))
+
+    def test_verifier_rejects_empty_gap_set_without_explanation(self):
+        payload = self.base_payload()
+        payload["gaps"] = []
+        payload["gap_status"] = None
+        payload["match"]["counts"] = {"strong": 0, "partial": 0, "gap": 0, "unknown": 0}
+        verification = orchestrator._verifier(payload)
+        self.assertEqual(verification["status"], "failed")
+        self.assertTrue(any("empty gap set is explicit" in c["check"] for c in verification["errors"]))
+
+    def test_verifier_rejects_unknown_tool(self):
+        payload = self.base_payload()
+        payload["tool_trace"].append({"tool": "run_arbitrary_code", "status": "success"})
+        verification = orchestrator._verifier(payload)
+        self.assertEqual(verification["status"], "failed")
+        self.assertTrue(any("allowlist" in c["check"] for c in verification["errors"]))
 
 
 if __name__ == "__main__":

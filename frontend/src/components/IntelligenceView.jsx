@@ -79,6 +79,7 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
   };
 
   const result = run.result;
+  const verification = result?.verification ?? {};
   const match = result?.match;
   const requirements = result?.requirements;
   const plan = result?.plan;
@@ -160,28 +161,44 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
 
       {run.state === "done" && result && (
         <div className="intel-results">
-          <div className="match-head">
-            <div>
-              <span className="control-label">Evidence coverage</span>
-              <p className="match-score">
-                {match?.score ?? 0}<span>/100</span>
-              </p>
-              <p className="adm-note">
-                {match?.counts?.strong ?? 0} strong · {match?.counts?.partial ?? 0} partial ·{" "}
-                {match?.counts?.gap ?? 0} gaps · {match?.counts?.unknown ?? 0} unknown
+          {verification.status === "failed" && (
+            <div className="intel-failed" role="alert">
+              <strong>This run did not pass verification.</strong>
+              <p>
+                {verification.errors?.length ?? 0} trust check(s) failed, so the numbers below are incomplete.
+                Do not treat this as a result; open the checks to see what went wrong.
               </p>
             </div>
-            <div className="match-meta">
-              <span className={`intel-badge ${result.mode === "ai-assisted" ? "ai" : ""}`}>
-                {result.mode === "ai-assisted" ? "AI-assisted trace" : "Deterministic trace"}
-              </span>
-              <span className="intel-badge">{result.targetLabel}</span>
-              <span className="intel-badge">
-                {result.verification?.tool_calls ?? 0} tool calls ·{" "}
-                {result.verification?.ok ? "checks passed" : "checks need attention"}
-              </span>
+          )}
+
+          {match && (
+            <div className="match-head">
+              <div>
+                <span className="control-label">Evidence coverage</span>
+                <p className="match-score">
+                  {match.score}<span>/100</span>
+                </p>
+                <p className="adm-note">
+                  {match.counts?.strong ?? 0} strong · {match.counts?.partial ?? 0} partial ·{" "}
+                  {match.counts?.gap ?? 0} gaps · {match.counts?.unknown ?? 0} unknown
+                </p>
+              </div>
+              <div className="match-meta">
+                <span className={`intel-badge ${result.mode === "ai-assisted" ? "ai" : ""}`}>
+                  {result.mode === "ai-assisted" ? "Rule-based plan + AI note" : "Rule-based plan"}
+                </span>
+                <span className="intel-badge">{result.targetLabel}</span>
+                <span className={`intel-badge ${verification.status === "failed" ? "failed" : ""}`}>
+                  {verification.tool_calls ?? 0} tool calls ·{" "}
+                  {verification.status === "passed"
+                    ? "checks passed"
+                    : verification.status === "passed_with_warnings"
+                      ? `${verification.warnings?.length ?? 0} warning(s)`
+                      : "checks failed"}
+                </span>
+              </div>
             </div>
-          </div>
+          )}
 
           <p className="intel-summary">{result.summary}</p>
           {result.coach_note && <p className="intel-coach">{result.coach_note}</p>}
@@ -214,11 +231,15 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
               ))}
             </ol>
             <details className="intel-verify">
-              <summary>Verification checks</summary>
+              <summary>
+                Verification checks
+                {verification.status === "passed_with_warnings" ? ` (${verification.warnings?.length ?? 0} warning(s))` : ""}
+              </summary>
               <ul>
-                {(result.verification?.checks ?? []).map((check) => (
-                  <li key={check.check}>
-                    {check.passed ? "✓" : "✗"} {check.check}
+                {(verification.checks ?? []).map((check, i) => (
+                  <li key={`${check.check}-${i}`} className={check.passed ? "" : `check-${check.severity}`}>
+                    {check.passed ? "✓" : check.severity === "warning" ? "!" : "✗"} {check.check}
+                    {!check.passed && check.detail ? ` (${check.detail})` : ""}
                   </li>
                 ))}
               </ul>

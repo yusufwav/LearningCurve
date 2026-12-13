@@ -568,3 +568,11 @@ html { scrollbar-color: #3d3d46 #000000; scrollbar-width: thin; }::-webkit-scrol
 .prov-value { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .prov-kind { font-size: 10pt; border-radius: 999px; padding: 1px 8px; border: 1px solid var(--border-strong); color: var(--text-muted); }
 .prov-kind.derived { color: var(--accent); border-color: var(--accent-border); background: var(--accent-soft); }
+
+/* ---------- verifier trust states ---------- */
+.intel-failed { border: 1px solid var(--gap-border); background: var(--gap-soft); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; }
+.intel-failed strong { display: block; font-size: 10pt; font-weight: 600; color: var(--text); }
+.intel-failed p { margin: 6px 0 0; font-size: 10pt; line-height: 1.5; color: var(--text-secondary); }
+.intel-badge.failed { border-color: var(--gap-border); color: var(--gap); background: var(--gap-soft); }
+.intel-verify li.check-warning { color: var(--accent); }
+.intel-verify li.check-error { color: var(--gap); }
