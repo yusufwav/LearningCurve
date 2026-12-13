@@ -54,7 +54,7 @@ export function ReminderToast({ profile, target }) {
 
 /** Today's suggestion + 30-day activity graph (Overview card). */
 export default function DailyLearning({ profile, target, onPractice }) {
-  const days = useMemo(() => lastNDaysActivity(profile, 35), [profile]);
+  const days = useMemo(() => lastNDaysActivity(profile, 364), [profile]);
   const suggestion = useMemo(() => todaysSuggestion(profile, target), [profile, target]);
   const concept = CONCEPT_MAP[suggestion.conceptId];
   const total = days.reduce((s, d) => s + d.count, 0);
@@ -83,13 +83,13 @@ export default function DailyLearning({ profile, target, onPractice }) {
       )}
       <div className="quiz-nav" style={{ marginTop: 14 }}>
         <span className="adm-note">
-          {total} practice sessions in the last 5 weeks · {todayCount} today
+          {total} practice sessions in the last 12 months · {todayCount} today
         </span>
         <button type="button" className="btn-primary" onClick={() => onPractice?.()}>
           Practise {concept?.label ?? ""}
         </button>
       </div>
-      <div className="commit-graph" role="img" aria-label={`Practice sessions per day for the last 5 weeks. Total ${total}.`}>
+      <div className="commit-graph" role="img" aria-label={`Practice sessions per day for the last 12 months. Total ${total}.`}>
         {weeks.map((week, wi) => (
           <div className="commit-week" key={wi}>
             {week.map((d, di) =>
@@ -107,13 +107,13 @@ export default function DailyLearning({ profile, target, onPractice }) {
         ))}
       </div>
       <div className="activity-scale">
-        <span>5 weeks ago</span>
+        <span>12 months ago</span>
         <span className="commit-legend">
           Less {[0, 1, 2, 3, 4].map((l) => (
             <i key={l} className={`commit-dot lvl${l}`} />
           ))} More
         </span>
-        <span>Today ringed</span>
+        <span>Today in yellow</span>
       </div>
     </section>
   );
