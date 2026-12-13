@@ -754,7 +754,9 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .kg-detail { margin-top: 8px; }
 
 .page-section { margin-top: 36px; }
-.resources-card { max-width: 980px; }
+.resources-card { max-width: none; }
+.resource-groups { display: grid; grid-template-columns: 1fr 1fr; column-gap: 44px; }
+@media (max-width: 860px) { .resource-groups { grid-template-columns: 1fr; } }
 .resource-group { margin-top: 22px; }
 .resource-group-title {
   margin: 0 0 4px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.24em;

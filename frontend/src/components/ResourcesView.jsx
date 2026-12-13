@@ -13,6 +13,7 @@ export default function ResourcesView() {
         Mix them with your practice here: LearningCurve tracks the skills, these sites provide
         the reps.
       </p>
+      <div className="resource-groups">
       {CONCEPTS.map((c) => (
         <div key={c.id} className="resource-group">
           <h4 className="resource-group-title">{c.label}</h4>
@@ -32,6 +33,7 @@ export default function ResourcesView() {
           </div>
         </div>
       ))}
+      </div>
     </section>
   );
 }
