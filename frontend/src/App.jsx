@@ -334,7 +334,7 @@ export default function App() {
           )}
 
           <footer className="site-footer">
-            <span>LearningCurve · Saved on this device · Take it one step at a time.</span>
+            <span>LearningCurve 2026 · Yusuf Mohammed Seedat · Taking it one step at a time.</span>
           </footer>
         </main>
       </div>

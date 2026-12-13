@@ -786,7 +786,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .shell:has(.admission-card) > .hero { display: none; }
 .admission-card {
   padding: 22px 26px;
-  max-height: calc(100vh - 190px);
+  max-height: calc(100vh - 215px);
   overflow-y: auto;
 }
 .admission-card .card h2.adm-title, .admission-card h2.adm-title { font-size: 23px; }
