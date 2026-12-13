@@ -284,8 +284,7 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
       </p>
 
       <label className="adm-field interview-topic">
-        <span>Topic</span>
-        <select value={conceptId} onChange={(e) => pickConcept(e.target.value)}>
+        <select aria-label="Practice topic" value={conceptId} onChange={(e) => pickConcept(e.target.value)}>
           {CONCEPTS.map(({ id, label }) => (
             <option key={id} value={id}>{label} · {getConcept(profile, id).mastery}/100 now</option>
           ))}

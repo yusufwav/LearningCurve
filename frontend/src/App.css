@@ -440,7 +440,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 
 /* ---------- interview practice ---------- */
 .interview-card { max-width: 860px; }
-.interview-topic { max-width: 340px; margin-top: 22px; }
+.interview-topic { max-width: 340px; margin: 18px 0 2px auto; }
 .interview-card .interview-topic select {
   background: #0a0a0a; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 999px; padding: 10px 18px; font-weight: 560;
@@ -469,7 +469,26 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .speech-error { margin-top: 14px; }
 .byok-panel { margin-top: 22px; border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px 4px; }
 .byok-panel .intake-grid { margin-top: 14px; }
-.byok-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.byok-presets { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; }
+.byok-panel .adm-field input:not([type="checkbox"]) {
+  border-radius: 999px; padding-left: 18px; padding-right: 18px;
+}
+.admission-card .adm-field input:not([type="checkbox"]),
+.admission-card .adm-field select {
+  border-radius: 999px; padding-left: 18px; padding-right: 18px;
+}
+.byok-panel .adm-field input[type="checkbox"],
+.admission-card .adm-field input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none;
+  width: 20px; height: 20px; min-width: 20px; border-radius: 50%;
+  background: #000000; border: 1.5px solid rgba(255, 255, 255, 0.55);
+  cursor: pointer; vertical-align: -4px; margin-right: 8px; padding: 0;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+.byok-panel input[type="checkbox"]:checked,
+.admission-card input[type="checkbox"]:checked {
+  background: #ffffff; border-color: #ffffff;
+}
 .byok-presets .btn-ghost { font-size: 12px; padding: 7px 12px; }
 .interview-feedback { margin-top: 26px; border-top: 1px solid var(--border); padding-top: 4px; }
 .interview-feedback .impression-box { border-top: none; padding-top: 18px; margin-top: 0; }
