@@ -63,6 +63,30 @@ export function buildYearGrid(profile, today = new Date()) {
   return { weeks, total, todayCount: counts.get(isoDay(today)) ?? 0 };
 }
 
+/**
+ * Merge a persona's seeded year with real stored sessions: per
+ * (date|concept|source) key, keep the larger count — new seeded patterns
+ * replace old ones while genuine user sessions are preserved.
+ */
+export function mergeSeededHistory(profile, seedLog) {
+  const keyOf = (e) => `${e.date}|${e.conceptId}|${e.source}`;
+  const counts = new Map();
+  for (const e of seedLog ?? []) counts.set(keyOf(e), (counts.get(keyOf(e)) ?? 0) + 1);
+  const storedCounts = new Map();
+  for (const e of profile?.activityLog ?? []) {
+    storedCounts.set(keyOf(e), (storedCounts.get(keyOf(e)) ?? 0) + 1);
+  }
+  for (const [k, c] of storedCounts) {
+    if (c > (counts.get(k) ?? 0)) counts.set(k, c);
+  }
+  const merged = [];
+  for (const [k, c] of counts) {
+    const [date, conceptId, source] = k.split("|");
+    for (let i = 0; i < c; i++) merged.push({ date, conceptId, source });
+  }
+  return merged.sort((x, y) => x.date.localeCompare(y.date));
+}
+
 /** Second-weakest goal-topic — used by the reminder so it doesn't duplicate the card. */
 export function reminderSuggestion(profile, target) {
   const first = todaysSuggestion(profile, target).conceptId;

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { CONCEPT_MAP, PERSONAS } from "../lib/data.js";
 import { getConcept } from "../lib/profile.js";
-import { buildYearGrid, isoDay, nextHourLabel, reminderSuggestion, todaysSuggestion } from "../lib/daily.js";
+import { buildYearGrid, isoDay, mergeSeededHistory, nextHourLabel, reminderSuggestion, todaysSuggestion } from "../lib/daily.js";
 
 const DISMISS_KEY = "learningcurve-reminder-dismissed";
 const SHORT_LABELS = {
@@ -56,12 +56,13 @@ export function ReminderToast({ profile, target }) {
 export default function DailyLearning({ profile, target, onPractice }) {
   const suggestion = useMemo(() => todaysSuggestion(profile, target), [profile, target]);
   const concept = CONCEPT_MAP[suggestion.conceptId];
-  // Exact-rectangle year grid. Sparse stored logs (pre-year seed) fall back
-  // to the persona's seeded year so the graph is always a full year.
+  // Exact-rectangle year grid. Persona profiles merge in the current
+  // seeded year (per-key max with real sessions) so the pattern stays fresh.
   const { weeks, total, todayCount } = useMemo(() => {
     const seed = PERSONAS.find((p) => p.personaId === profile.personaId);
-    const sparse = (profile.activityLog ?? []).length < 300;
-    const source = sparse && seed ? { ...profile, activityLog: seed.activityLog } : profile;
+    const source = seed
+      ? { ...profile, activityLog: mergeSeededHistory(profile, seed.activityLog) }
+      : profile;
     return buildYearGrid(source);
   }, [profile]);
   const levelOf = (count) => (count >= 4 ? 4 : count);

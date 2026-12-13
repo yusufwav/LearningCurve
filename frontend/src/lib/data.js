@@ -46,19 +46,33 @@ export const TARGETS = {
 const c = (mastery, attempts, trend, confidence, source) => ({ mastery, attempts, trend, confidence, source });
 const comp = (score, confidence) => ({ score, confidence });
 
-// Demo activity history for the year graph (deterministic per seed:
-// quiet stretches, busier runs — like a real study year).
+// Demo activity history for the year graph: a seeded random walk —
+// "energy" drifts day to day with occasional regime shifts (exam weeks,
+// holidays), producing natural bursts and quiet stretches, not a tiling.
 function seededActivity(seed) {
   const out = [];
   const ids = CONCEPTS.map((x) => x.id);
+  let a = (seed * 2654435761) >>> 0;
+  const rng = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  let energy = 0.3 + rng() * 0.3;
   for (let offset = 370; offset >= 0; offset--) {
     const d = new Date();
     d.setDate(d.getDate() - offset);
     const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const quiet = (offset * 37 + seed * 13) % 9 < 3;
-    const count = quiet ? 0 : 1 + ((offset * 11 + seed) % 4);
+    energy = Math.min(0.95, Math.max(0.05, energy + (rng() - 0.5) * 0.22));
+    if (rng() < 0.03) energy = 0.1 + rng() * 0.8; // regime shift
+    let count = 0;
+    if (rng() < energy * 0.82) {
+      count = 1 + Math.floor(rng() * 3) + (rng() < 0.12 ? 2 : 0);
+    }
     for (let i = 0; i < count; i++) {
-      out.push({ date: iso, conceptId: ids[(offset + i * 3) % ids.length], source: "practice" });
+      out.push({ date: iso, conceptId: ids[Math.floor(rng() * ids.length)], source: "practice" });
     }
   }
   return out;
