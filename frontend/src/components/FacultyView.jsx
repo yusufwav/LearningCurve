@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { summariseFairnessSlices, supportNotes, weakestProfileConcepts } from "../lib/faculty.js";
+import { loadByokConfig, summariseCohortWithAi } from "../lib/aiJudge.js";
 
 const API = "http://localhost:8000";
 
@@ -19,6 +20,28 @@ const pct = (v, digits = 0) =>
 export default function FacultyView({ profile, result }) {
   const [cohort, setCohort] = useState({ state: "loading", data: null });
   const [fairness, setFairness] = useState({ state: "loading", data: null });
+  const [aiSummary, setAiSummary] = useState(null); // { text } | { error }
+  const [aiBusy, setAiBusy] = useState(false);
+
+  const summariseWithAi = async () => {
+    const cfg = loadByokConfig();
+    if (!cfg?.apiKey) {
+      setAiSummary({
+        error:
+          "No AI key saved yet. Add one in the Interview tab's BYOK gear menu; the same key works here.",
+      });
+      return;
+    }
+    setAiBusy(true);
+    try {
+      const text = await summariseCohortWithAi(cfg, cohort.data, fairness.data);
+      setAiSummary({ text });
+    } catch (err) {
+      setAiSummary({ error: `AI summary failed (${err?.message ?? "unknown error"}). The aggregates above are unaffected.` });
+    } finally {
+      setAiBusy(false);
+    }
+  };
 
   const fetchPanels = () => {
     fetch(`${API}/cohort-summary`)
@@ -210,6 +233,20 @@ export default function FacultyView({ profile, result }) {
             </p>
           </div>
         )}
+
+        <div className="quiz-nav" style={{ marginTop: 20 }}>
+          <span className="adm-note">Turns the aggregates above into one mentor paragraph (your BYOK key).</span>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={summariseWithAi}
+            disabled={aiBusy || cohort.state !== "done"}
+          >
+            {aiBusy ? "Summarising…" : "Summarise with my AI"}
+          </button>
+        </div>
+        {aiSummary?.text && <p className="result-line" aria-live="polite">{aiSummary.text}</p>}
+        {aiSummary?.error && <p className="risk-error">{aiSummary.error}</p>}
       </div>
     </section>
   );

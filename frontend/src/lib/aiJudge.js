@@ -368,6 +368,28 @@ export function parseDecisionResume(answers) {
   return { claims, evidence, summary: "" };
 }
 
+/** One-paragraph mentor summary of cohort aggregates (chat path; BYOK). */
+export async function summariseCohortWithAi(cfg, cohort, fairness) {
+  const gender = (fairness?.slices ?? []).filter((s) => s.kind === "gender");
+  const payload = {
+    students: cohort?.n_students,
+    atRiskRate: cohort?.at_risk_rate,
+    supportShares: (cohort?.support_shares ?? []).map((s) => ({ need: s.label, share: s.share })),
+    genderAudit: gender.map((g) => ({ group: g.key, n: g.n, recall: g.recall, auc: g.auc })),
+  };
+  const content = await chatJson(cfg, [
+    {
+      role: "system",
+      content:
+        "You write a brief, calm summary for a college mentor from aggregate cohort statistics. 3 sentences maximum. Plain English, no student names (there are none), focus on where support is needed and reassure about fairness if the audit supports it. Never claim these aggregates identify individuals.",
+    },
+    { role: "user", content: `Cohort statistics (JSON): ${JSON.stringify(payload).slice(0, 3000)}` },
+  ]);
+  const text = String(content ?? "").trim();
+  if (!text) throw new Error("provider reply couldn't be understood");
+  return text.slice(0, 600);
+}
+
 /** Semantically extract claimed skills from resume text via the user's provider. */
 export async function extractResumeWithAi(cfg, resumeText) {
   if (isDeciderModel(cfg?.model)) {
