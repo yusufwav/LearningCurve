@@ -650,11 +650,19 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 
 /* ---------- daily learning + reminder ---------- */
 .daily-card { max-width: 900px; }
-.activity-bars { display: flex; align-items: flex-end; gap: 3px; height: 92px; margin-top: 18px; }
-.activity-bar { flex: 1; background: rgba(255, 255, 255, 0.72); border-radius: 3px 3px 0 0; min-height: 3px; transition: height 0.4s ease; }
-.activity-bar.today { background: var(--accent); }
-.activity-bar.zero { background: rgba(255, 255, 255, 0.16); }
-.activity-scale { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: var(--text-muted); }
+.commit-graph { display: flex; gap: 4px; margin-top: 18px; overflow-x: auto; padding-bottom: 2px; }
+.commit-week { display: flex; flex-direction: column; gap: 4px; }
+.commit-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+.commit-dot.blank { background: transparent; }
+.commit-dot.lvl0 { background: rgba(255, 255, 255, 0.13); }
+.commit-dot.lvl1 { background: rgba(255, 255, 255, 0.38); }
+.commit-dot.lvl2 { background: rgba(255, 255, 255, 0.65); }
+.commit-dot.lvl3 { background: #ffffff; }
+.commit-dot.lvl4 { background: var(--accent); }
+.commit-dot.today { box-shadow: 0 0 0 2px #0a0a0a, 0 0 0 3.5px var(--accent); }
+.commit-legend { display: inline-flex; align-items: center; gap: 4px; }
+.commit-legend .commit-dot { width: 9px; height: 9px; }
+.activity-scale { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 11px; color: var(--text-muted); }
 .phone-notif {
   position: fixed; top: 74px; right: 18px; z-index: 80;
   display: flex; align-items: center; gap: 10px;

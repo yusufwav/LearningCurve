@@ -54,12 +54,21 @@ export function ReminderToast({ profile, target }) {
 
 /** Today's suggestion + 30-day activity graph (Overview card). */
 export default function DailyLearning({ profile, target, onPractice }) {
-  const days = useMemo(() => lastNDaysActivity(profile, 30), [profile]);
+  const days = useMemo(() => lastNDaysActivity(profile, 35), [profile]);
   const suggestion = useMemo(() => todaysSuggestion(profile, target), [profile, target]);
   const concept = CONCEPT_MAP[suggestion.conceptId];
-  const max = Math.max(1, ...days.map((d) => d.count));
   const total = days.reduce((s, d) => s + d.count, 0);
   const todayCount = days[days.length - 1]?.count ?? 0;
+  // GitHub-style grid: weeks as columns (Sun..Sat rows), padded to full weeks.
+  const weeks = useMemo(() => {
+    const firstDow = days.length ? new Date(`${days[0].date}T12:00:00`).getDay() : 0;
+    const padded = [...Array(firstDow).fill(null), ...days];
+    while (padded.length % 7 !== 0) padded.push(null);
+    const out = [];
+    for (let i = 0; i < padded.length; i += 7) out.push(padded.slice(i, i + 7));
+    return out;
+  }, [days]);
+  const levelOf = (count) => (count >= 4 ? 4 : count);
 
   return (
     <section className="card daily-card">
@@ -74,25 +83,37 @@ export default function DailyLearning({ profile, target, onPractice }) {
       )}
       <div className="quiz-nav" style={{ marginTop: 14 }}>
         <span className="adm-note">
-          {total} practice sessions in the last 30 days · {todayCount} today
+          {total} practice sessions in the last 5 weeks · {todayCount} today
         </span>
         <button type="button" className="btn-primary" onClick={() => onPractice?.()}>
           Practise {concept?.label ?? ""}
         </button>
       </div>
-      <div className="activity-bars" role="img" aria-label={`Practice sessions per day for the last 30 days. Total ${total}.`}>
-        {days.map((d) => (
-          <i
-            key={d.date}
-            className={`activity-bar${d.isToday ? " today" : ""}${d.count === 0 ? " zero" : ""}`}
-            style={{ height: `${Math.max(4, Math.round((d.count / max) * 100))}%` }}
-            title={`${d.date}: ${d.count} session${d.count === 1 ? "" : "s"}`}
-          />
+      <div className="commit-graph" role="img" aria-label={`Practice sessions per day for the last 5 weeks. Total ${total}.`}>
+        {weeks.map((week, wi) => (
+          <div className="commit-week" key={wi}>
+            {week.map((d, di) =>
+              d ? (
+                <i
+                  key={d.date}
+                  className={`commit-dot lvl${levelOf(d.count)}${d.isToday ? " today" : ""}`}
+                  title={`${d.date}: ${d.count} session${d.count === 1 ? "" : "s"}`}
+                />
+              ) : (
+                <i key={`blank-${wi}-${di}`} className="commit-dot blank" />
+              )
+            )}
+          </div>
         ))}
       </div>
       <div className="activity-scale">
-        <span>30 days ago</span>
-        <span>Today highlighted</span>
+        <span>5 weeks ago</span>
+        <span className="commit-legend">
+          Less {[0, 1, 2, 3, 4].map((l) => (
+            <i key={l} className={`commit-dot lvl${l}`} />
+          ))} More
+        </span>
+        <span>Today ringed</span>
       </div>
     </section>
   );
