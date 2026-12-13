@@ -336,8 +336,8 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .academics-card { max-width: 860px; }
 .concept-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 20px; }
 .concept-chip {
-  text-align: left; background: var(--surface-solid); color: var(--text);
-  border: 1px solid var(--border-strong); border-radius: 14px; padding: 12px 14px;
+  text-align: left; background: #0a0a0a; color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 14px; padding: 12px 14px;
   font-size: 14px; font-weight: 560;
 }
 .concept-chip small { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--text-muted); }
@@ -400,7 +400,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
   margin: 16px 0 0; padding: 12px 14px; font-size: 13.5px; line-height: 1.5;
   border: 1px solid var(--border-strong); border-radius: 12px; color: var(--text-secondary);
 }
-.risk-result { margin-top: 20px; border: 1px solid var(--border); border-radius: 16px; padding: 20px; background: rgba(255, 255, 255, 0.03); }
+.risk-result { margin-top: 20px; border: 1px solid var(--border); border-radius: 16px; padding: 20px; background: #0a0a0a; }
 .risk-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
 .risk-big { margin: 0; font-family: var(--font-display); font-size: 52px; line-height: 0.95; letter-spacing: 0.02em; }
 .risk-words { margin: 8px 0 0; font-size: 16px; font-weight: 620; }
@@ -412,8 +412,8 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .resume-label { margin-top: 22px; }
 .resume-textarea {
   width: 100%; min-height: 180px; resize: vertical;
-  background: var(--surface-solid); border: 1px solid var(--border-strong);
-  border-radius: 12px; color: var(--text); padding: 13px 15px;
+  background: #0a0a0a; border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px; color: #ffffff; padding: 13px 15px;
   font-size: 14px; line-height: 1.55; font-family: var(--font-mono);
 }
 .resume-actions { align-items: center; }
@@ -434,8 +434,8 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
   padding: 12px 2px; border-bottom: 1px solid var(--border); font-size: 14px; min-width: 0;
 }
 .doc-select {
-  background: var(--surface-solid); border: 1px solid var(--border-strong);
-  color: var(--text); border-radius: 999px; padding: 7px 12px; font-size: 13px; flex-shrink: 0;
+  background: #0a0a0a; border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff; border-radius: 999px; padding: 7px 12px; font-size: 13px; flex-shrink: 0;
 }
 
 /* ---------- interview practice ---------- */
@@ -521,7 +521,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .scenario-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; }
 .scenario-card {
   border: 1px solid var(--border); border-radius: 16px; padding: 18px;
-  background: rgba(255, 255, 255, 0.03);
+  background: #0a0a0a;
 }
 .scenario-card h5 { margin: 0; font-size: 16px; font-weight: 620; }
 .scenario-detail { margin: 7px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
@@ -538,7 +538,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .faculty-card { max-width: 900px; }
 .faculty-student {
   margin-top: 24px; border: 1px solid var(--border); border-radius: 16px;
-  padding: 20px; background: rgba(255, 255, 255, 0.03);
+  padding: 20px; background: #0a0a0a;
 }
 .support-notes { margin: 12px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.6; color: var(--text-secondary); }
 .support-notes li { margin: 4px 0; }
@@ -635,8 +635,9 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 /* ---------- day in the life ---------- */
 .daylife-section { margin-top: 36px; }
 .daylife-card { max-width: 900px; }
-.day-pick { text-align: left; cursor: pointer; font-family: inherit; color: var(--text); }
-.day-pick.selected { border-color: var(--accent); }
+.day-pick { text-align: left; cursor: pointer; font-family: inherit; color: var(--text); background: #0a0a0a; border: 1px solid rgba(255, 255, 255, 0.28); }
+.day-pick.selected { background: #ffffff; color: #0a0a0a; border-color: #ffffff; }
+.day-pick.selected .scenario-detail { color: #3f3f46; }
 .day-task { margin-top: 26px; border-top: 1px solid var(--border); padding-top: 22px; }
 .day-kind-row { margin-top: 12px; }
 .day-kind-badge {
@@ -700,7 +701,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .certs-list { display: flex; flex-direction: column; gap: 10px; }
 .cert-row {
   display: flex; justify-content: space-between; align-items: center; gap: 14px; text-align: left;
-  background: var(--surface-solid); border: 1px solid var(--border-strong); border-radius: 14px;
+  background: #0a0a0a; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 14px;
   padding: 13px 16px; color: var(--text); cursor: pointer; font-family: inherit;
 }
 .cert-row:hover { border-color: var(--text-muted); }
@@ -711,7 +712,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .cert-price { font-size: 12.5px; font-weight: 620; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cert-price.free { color: var(--ok); }
 .cert-row.selected .cert-price.free { color: #14532d; }
-.cert-detail { border: 1px solid var(--border); border-radius: 16px; padding: 20px; background: rgba(255, 255, 255, 0.03); }
+.cert-detail { border: 1px solid var(--border); border-radius: 16px; padding: 20px; background: #0a0a0a; }
 .cert-detail-title { margin: 0; font-size: 19px; font-weight: 640; line-height: 1.35; }
 .cert-section-head {
   margin: 18px 0 0; font-size: 11px; font-weight: 600; letter-spacing: 0.2em;
@@ -788,8 +789,8 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .intake-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; margin-top: 24px; }
 .adm-field { display: flex; flex-direction: column; gap: 7px; font-size: 13px; font-weight: 560; color: var(--text-secondary); min-width: 0; }
 .adm-field input, .adm-field select {
-  background: var(--surface-solid); border: 1px solid var(--border-strong);
-  border-radius: 10px; color: var(--text); padding: 11px 13px; font-size: 14.5px; width: 100%;
+  background: #0a0a0a; border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 10px; color: #ffffff; padding: 11px 13px; font-size: 14.5px; width: 100%;
 }
 .btn-primary {
   background: var(--text); color: #0a0a0a; border: 1px solid var(--text);
