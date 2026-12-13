@@ -441,13 +441,16 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
 
           <label className="adm-field resume-label">
             <span>{mode === "speech" ? "What you said (you can also type or edit)" : "Your answer"}</span>
-            <textarea
-              className="resume-textarea interview-answer"
-              rows={5}
-              value={answerText}
-              onChange={(e) => setAnswerText(e.target.value)}
-              placeholder={mode === "speech" ? "Tap “Start speaking” and talk through your answer…" : "Type your answer in your own words…"}
-            />
+            <div className="textarea-anchor">
+              <textarea
+                className="resume-textarea interview-answer"
+                rows={5}
+                value={answerText}
+                onChange={(e) => setAnswerText(e.target.value)}
+                aria-label="Your answer"
+              />
+              {!answerText.trim() && <span className="textarea-placeholder">Go ahead…</span>}
+            </div>
           </label>
 
           <div className="quiz-nav">

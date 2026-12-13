@@ -418,6 +418,13 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
   font-size: 14px; line-height: 1.55; font-family: var(--font-mono);
 }
 .resume-actions { align-items: center; }
+.textarea-anchor { position: relative; }
+.textarea-placeholder {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  text-align: center; pointer-events: none; padding: 0 24px;
+  font-size: 11.5px; font-weight: 600; letter-spacing: 0.34em;
+  text-transform: uppercase; color: var(--text-muted);
+}
 .file-btn { cursor: pointer; display: inline-flex; align-items: center; }
 .claim-results { margin-top: 26px; border-top: 1px solid var(--border); padding-top: 20px; }
 .claim-row { align-items: baseline; }
