@@ -46,7 +46,7 @@ export const TARGETS = {
 const c = (mastery, attempts, trend, confidence, source) => ({ mastery, attempts, trend, confidence, source });
 const comp = (score, confidence) => ({ score, confidence });
 
-// Demo activity history for the year graph: a seeded random walk —
+// Demo activity history for the year graph: a seeded random walk ,
 // "energy" drifts day to day with occasional regime shifts (exam weeks,
 // holidays), producing natural bursts and quiet stretches, not a tiling.
 function seededActivity(seed) {

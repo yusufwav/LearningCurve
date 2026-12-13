@@ -46,7 +46,7 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
   const voiceFramesRef = useRef([]);
   const deliveryRef = useRef(null);
   const wantsRecRef = useRef(false); // user intent: keep listening until they tap stop
-  const fatalRecRef = useRef(false); // a fatal SR error happened — don't auto-restart
+  const fatalRecRef = useRef(false); // a fatal SR error happened, don't auto-restart
   const restartTimerRef = useRef(null);
   const restartCountRef = useRef(0);
   const [speechError, setSpeechError] = useState(null);
@@ -147,11 +147,11 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
     rec.interimResults = false;
     rec.lang = "en-IN";
     const FATAL = {
-      "not-allowed": "Microphone access was blocked for speech recognition. Allow the mic in your browser's site settings, then try again — or just type your answer.",
+      "not-allowed": "Microphone access was blocked for speech recognition. Allow the mic in your browser's site settings, then try again, or just type your answer.",
       "service-not-allowed": "Speech recognition isn't allowed here. Typing works exactly the same for scoring.",
       "audio-capture": "No working microphone was found. Plug one in, allow mic access, or type your answer.",
       network: "The browser's speech service couldn't be reached (it needs internet). Typing works offline.",
-      "service-not-available": "Speech recognition isn't available in this browser right now (Edge/Firefox often can't). Chrome handles it best — or type your answer.",
+      "service-not-available": "Speech recognition isn't available in this browser right now (Edge/Firefox often can't). Chrome handles it best, or type your answer.",
     };
     rec.onresult = (event) => {
       restartCountRef.current = 0;
@@ -179,7 +179,7 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
         if (restartCountRef.current > 40) {
           wantsRecRef.current = false;
           setRecording(false);
-          setSpeechError("Speech recognition kept stopping on its own. Typing your answer works exactly the same — or try Chrome.");
+          setSpeechError("Speech recognition kept stopping on its own. Typing your answer works exactly the same, or try Chrome.");
           return;
         }
         restartTimerRef.current = window.setTimeout(() => {
@@ -280,7 +280,7 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
       <h2 className="adm-title">Calm interview practice</h2>
       <p className="adm-sub">
         One question at a time, focused on what's weakest for your goal. Answer out loud
-        if you can — interviews judge what comes out of your mouth, not what's in your head.
+        if you can, interviews judge what comes out of your mouth, not what's in your head.
       </p>
 
       <label className="adm-field interview-topic">
@@ -296,7 +296,7 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
             <div>
               <p className="adm-note" style={{ marginTop: 10, lineHeight: 1.55 }}>
                 Bring your own API key (BYOK): answers are marked by the provider you choose,
-                called directly from this browser. Your key is stored only in this browser —
+                called directly from this browser. Your key is stored only in this browser ,
                 never sent to LearningCurve&apos;s server. Any OpenAI-compatible endpoint works,
                 e.g. OpenRouter. Without a key, the built-in checklist marker is used.
               </p>
@@ -362,7 +362,7 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
               </div>
               <div className="quiz-nav" style={{ marginTop: 14 }}>
                 <span className="adm-note">
-                  {hasKey ? "Key saved in this browser." : "No key saved yet — checklist marking only."}
+                  {hasKey ? "Key saved in this browser." : "No key saved yet, checklist marking only."}
                 </span>
                 <span style={{ display: "flex", gap: 10 }}>
                   {hasKey && (
@@ -416,7 +416,7 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
                 type="button"
                 className={mode === "speech" ? "pill-btn active" : "pill-btn"}
                 disabled={!speechSupported}
-                title={speechSupported ? "Use your microphone" : "Speech recognition isn't available in this browser — typing works the same"}
+                title={speechSupported ? "Use your microphone" : "Speech recognition isn't available in this browser, typing works the same"}
                 onClick={() => setMode("speech")}
               >
                 Speak it
@@ -451,7 +451,7 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
           </label>
 
           <div className="quiz-nav">
-            <span className="adm-note">Take your time — aiming for roughly a minute of talking.</span>
+            <span className="adm-note">Take your time, aiming for roughly a minute of talking.</span>
             <button type="button" className="btn-primary" disabled={!answerText.trim() || judging} onClick={submit}>
               {judging ? "Asking AI judge…" : "See how I did"}
             </button>
@@ -462,7 +462,7 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
           <div className="impression-box">
             <h3 className="imp-title">How you came across</h3>
             <p className="imp-sub">
-              White is your level before this answer. Yellow is the impression from this answer — roughly.
+              White is your level before this answer. Yellow is the impression from this answer, roughly.
               Interviews mostly see the yellow.
             </p>
             <div className="imp-row">
@@ -481,11 +481,11 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
               {lastResult.scored.offTopic &&
                 "This answer drifted off-topic, so it scored low no matter how it was delivered. Re-try the same question and aim your words at what was actually asked."}
               {!lastResult.scored.offTopic && diff >= 20 &&
-                "You came across stronger than your proven level — interviewers will like that. Keep practising so the white bar catches up."}
+                "You came across stronger than your proven level, interviewers will like that. Keep practising so the white bar catches up."}
               {!lastResult.scored.offTopic && diff <= -20 &&
                 "You know more than this answer showed. Practising out loud will help it come out under pressure."}
               {!lastResult.scored.offTopic && Math.abs(diff) < 20 &&
-                "What you showed and what you've built are close — a solid, honest answer."}
+                "What you showed and what you've built are close, a solid, honest answer."}
             </p>
           </div>
 
@@ -513,12 +513,12 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
               )}
               {lastResult.judgeError && (
                 <p className="feedback-missing">
-                  AI judge unavailable ({lastResult.judgeError}) — checklist score shown instead.
+                  AI judge unavailable ({lastResult.judgeError}), checklist score shown instead.
                 </p>
               )}
               {lastResult.scored.offTopic && (
                 <p className="feedback-missing">
-                  Topic check: this sounded like a different topic — only {lastResult.scored.topicHits}{" "}
+                  Topic check: this sounded like a different topic, only {lastResult.scored.topicHits}{" "}
                   {conceptLabel} idea{lastResult.scored.topicHits === 1 ? "" : "s"} spotted. Try answering
                   the actual question head-on.
                 </p>
@@ -528,12 +528,12 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
               <h4>How it sounded</h4>
               <p className="feedback-covered">
                 {lastResult.scored.wpm != null
-                  ? `${lastResult.scored.wpm} words a minute — ${lastResult.scored.wpm < 80 ? "a bit slow, add a little energy" : lastResult.scored.wpm > 170 ? "a bit rushed, slow down" : "a comfortable pace"}.`
-                  : "Typed answer — pace isn't scored here. Try “Speak it” to practise delivery."}
+                  ? `${lastResult.scored.wpm} words a minute, ${lastResult.scored.wpm < 80 ? "a bit slow, add a little energy" : lastResult.scored.wpm > 170 ? "a bit rushed, slow down" : "a comfortable pace"}.`
+                  : "Typed answer, pace isn't scored here. Try “Speak it” to practise delivery."}
               </p>
               <p className="feedback-covered">
                 Filler words (um, like…): {lastResult.scored.fillerCount}
-                {lastResult.scored.fillerCount > 3 ? " — pauses are fine; try replacing fillers with a short pause." : "."}
+                {lastResult.scored.fillerCount > 3 ? ", pauses are fine; try replacing fillers with a short pause." : "."}
               </p>
               {lastResult.delivery?.deliveryScore != null && (
                 <>

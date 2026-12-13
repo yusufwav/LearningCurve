@@ -14,10 +14,10 @@ export default function CertsView({ profile, target, targetKey }) {
   return (
     <section className="card certs-card">
       <span className="eyebrow">Certifications</span>
-      <h2 className="adm-title">Certificates that actually help — cheapest first</h2>
+      <h2 className="adm-title">Certificates that actually help, cheapest first</h2>
       <p className="adm-sub">
         For <strong>{target.label}</strong>, sorted by cost. Prices are indicative USD list
-        prices (Dec 2026) — providers change fees and regional pricing, so confirm on the
+        prices (Dec 2026), providers change fees and regional pricing, so confirm on the
         official page before paying anyone. Click a certificate for the honest caveats and
         listing options.
       </p>
@@ -99,7 +99,7 @@ export default function CertsView({ profile, target, targetKey }) {
               ))}
             </div>
             <p className="job-source">
-              Prices checked against provider list prices — confirm before paying. LearningCurve
+              Prices checked against provider list prices, confirm before paying. LearningCurve
               earns nothing from these links.
             </p>
           </aside>

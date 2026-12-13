@@ -12,7 +12,7 @@ const SHORT_LABELS = {
   "ML Basics": "ML",
 };
 
-/** Phone-style reminder pill (Overview only) — second-weakest topic, so it
+/** Phone-style reminder pill (Overview only), second-weakest topic, so it
  *  doesn't duplicate the daily suggestion card. Dismissal animates out. */
 export function ReminderToast({ profile, target }) {
   const [dismissed, setDismissed] = useState(() => {
@@ -32,7 +32,7 @@ export function ReminderToast({ profile, target }) {
     try {
       localStorage.setItem(DISMISS_KEY, isoDay(new Date()));
     } catch {
-      /* private mode — dismissal lasts this visit */
+      /* private mode, dismissal lasts this visit */
     }
     window.setTimeout(() => setDismissed(true), 380);
   };
@@ -75,7 +75,7 @@ export default function DailyLearning({ profile, target, onPractice }) {
         <p className="adm-sub">
           <strong>{concept.label}</strong> is your biggest gap for {target.label} right now (
           {getConcept(profile, suggestion.conceptId).mastery}/100). Fifteen focused minutes beats
-          an occasional marathon — small daily reps are what the graph below is made of.
+          an occasional marathon, small daily reps are what the graph below is made of.
         </p>
       )}
       <div className="quiz-nav" style={{ marginTop: 14 }}>

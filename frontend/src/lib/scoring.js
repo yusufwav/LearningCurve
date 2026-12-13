@@ -1,5 +1,5 @@
 // Pure scoring engine: gated weighted-geometric readiness index.
-// No fetch, no ML — Models 1/2 will feed components in from outside later.
+// No fetch, no ML, Models 1/2 will feed components in from outside later.
 
 import { TARGETS } from "./data.js";
 import { getConcept } from "./profile.js";

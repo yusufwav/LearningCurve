@@ -1,5 +1,5 @@
 // Career milestone TREE ("CS bingo as a graph"): single-parent branches
-// from a central start node — no loops, no crossings. Auto nodes read live
+// from a central start node, no loops, no crossings. Auto nodes read live
 // profile evidence; manual nodes (certs earned, hackathon, selling) are
 // self-marked and persisted by the UI.
 import { getConcept } from "./profile.js";
@@ -10,7 +10,7 @@ const M = (id, label, kind, parent, check, manual = false) => ({
 
 export const MILESTONES = [
   M("root", "You today", "career", null,
-    () => ({ done: true, evidence: "Your starting point — every branch grows from here." })),
+    () => ({ done: true, evidence: "Your starting point, every branch grows from here." })),
   // Programming branch (head: Python)
   M("python-basics", "Python basics", "skill", "root",
     (p) => ({ done: getConcept(p, "python").mastery >= 70, evidence: `Python mastery ${getConcept(p, "python").mastery}/100 (goal 70)` })),
@@ -27,7 +27,7 @@ export const MILESTONES = [
   M("opensource", "Open-source PR merged", "build", "backend-api",
     (p) => ({ done: (p?.experienceCounts?.projects ?? 0) >= 3, evidence: `${p?.experienceCounts?.projects ?? 0} project(s) logged (goal: 3+ incl. contributions)` })),
   M("write-public", "Write in public", "career", "backend-api",
-    (p) => ({ done: getConcept(p, "communication").mastery >= 65, evidence: `Communication mastery ${getConcept(p, "communication").mastery}/100 (goal 65) — evidence of explaining in public` })),
+    (p) => ({ done: getConcept(p, "communication").mastery >= 65, evidence: `Communication mastery ${getConcept(p, "communication").mastery}/100 (goal 65), evidence of explaining in public` })),
   M("ml-first", "First ML model", "skill", "sql-fluent",
     (p) => ({ done: getConcept(p, "ml-basics").mastery >= 60, evidence: `ML Basics mastery ${getConcept(p, "ml-basics").mastery}/100 (goal 60)` })),
   M("data-cert", "Data certificate", "cert", "ml-first",
@@ -80,7 +80,7 @@ export function evaluateMilestones(profile, manualDone = new Set()) {
 /**
  * Tidy-tree layout (static, computed once per render from the fixed tree):
  * leaves take sequential x slots in DFS order, each parent centres over its
- * children, depth becomes the row. Planar by construction — subtrees never
+ * children, depth becomes the row. Planar by construction, subtrees never
  * interleave, so edges cannot cross.
  */
 export function layoutMilestones() {
@@ -137,6 +137,6 @@ export function saveManualMilestones(set) {
   try {
     localStorage.setItem(MILESTONE_STORAGE_KEY, JSON.stringify([...set]));
   } catch {
-    /* private mode — marks last this visit only */
+    /* private mode, marks last this visit only */
   }
 }

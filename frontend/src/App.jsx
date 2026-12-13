@@ -35,7 +35,7 @@ const PLACEHOLDERS = {
   admission: {
     title: "Where you're starting from",
     purpose:
-      "Takes your past marks and a short starter quiz (logic, coding basics, and communication) to sketch out what you already know. It only helps plan your path — never a pass or fail.",
+      "Takes your past marks and a short starter quiz (logic, coding basics, and communication) to sketch out what you already know. It only helps plan your path, never a pass or fail.",
     inputs: [
       "School / 12th marks",
       "Short starter quiz answers",
@@ -152,13 +152,13 @@ function getTimeGreeting() {
 
 function getHeroSummary(index, targetLabel) {
   if (index >= 75) {
-    return `You're in a strong spot for ${targetLabel} — keep your steady rhythm going.`;
+    return `You're in a strong spot for ${targetLabel}, keep your steady rhythm going.`;
   }
   if (index >= 45) {
-    return `You're building real momentum toward ${targetLabel} — one small step tonight helps.`;
+    return `You're building real momentum toward ${targetLabel}, one small step tonight helps.`;
   }
   if (index > 0) {
-    return `Every starting point counts — pick one topic for ${targetLabel} and take it slow.`;
+    return `Every starting point counts, pick one topic for ${targetLabel} and take it slow.`;
   }
   return `Whenever you're ready, we'll map out your path toward ${targetLabel}.`;
 }
@@ -260,7 +260,7 @@ export default function App() {
             <p className="hero-summary">{getHeroSummary(result.index, target.label)}</p>
             <p className="hero-meta">
               {profile.name} · Year {profile.year || 1} {profile.stream} · CGPA{" "}
-              {profile.cgpa ?? "—"} · {formatArrears(profile.arrears)} · {profile.attendance}% attendance
+              {profile.cgpa ?? "-"} · {formatArrears(profile.arrears)} · {profile.attendance}% attendance
             </p>
 
             <div className="hero-controls">

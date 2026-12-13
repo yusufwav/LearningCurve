@@ -69,7 +69,7 @@ export function normalizeNumberWords(text) {
       else if (w === "million") { total += (current || 1) * 1000000; current = 0; sawAny = true; }
       else if (w === "point") { decimal = ""; }
       else if (w === "and" && sawAny && decimal === null) {
-        // connector inside a number ("eight hundred and eighty") — peek ahead
+        // connector inside a number ("eight hundred and eighty"), peek ahead
         const next = tokens[i + 1];
         if (next && isNumberWord(next)) { i++; continue; }
         break;
@@ -112,7 +112,7 @@ function termMatches(normalizedText, rawTerm) {
 // Core vocabulary a genuine answer on each topic naturally uses. Combined
 // with the question's rubric keywords, this is the topic-relevance test:
 // an answer can hit generic rubric words ("data", "model") while actually
-// talking about something else — fewer than 4 distinct topic ideas spotted
+// talking about something else, fewer than 4 distinct topic ideas spotted
 // means the answer is treated as off-topic and capped.
 const TOPIC_TERMS = {
   python: ["variable", "function", "list", "dictionary", "loop", "string", "integer", "class", "object", "module", "exception", "tuple"],

@@ -35,7 +35,7 @@ export function todaysSuggestion(profile, target) {
 /**
  * Exact-rectangle year grid: 53 week-columns (Sun..Sat rows) ending with the
  * week containing `today`. Cells after today exist (count 0) so the grid is
- * a perfect rectangle — no missing top-left or overhanging top-right.
+ * a perfect rectangle, no missing top-left or overhanging top-right.
  */
 export function buildYearGrid(profile, today = new Date()) {
   const counts = new Map();
@@ -65,7 +65,7 @@ export function buildYearGrid(profile, today = new Date()) {
 
 /**
  * Merge a persona's seeded year with real stored sessions: per
- * (date|concept|source) key, keep the larger count — new seeded patterns
+ * (date|concept|source) key, keep the larger count, new seeded patterns
  * replace old ones while genuine user sessions are preserved.
  */
 export function mergeSeededHistory(profile, seedLog) {
@@ -87,7 +87,7 @@ export function mergeSeededHistory(profile, seedLog) {
   return merged.sort((x, y) => x.date.localeCompare(y.date));
 }
 
-/** Second-weakest goal-topic — used by the reminder so it doesn't duplicate the card. */
+/** Second-weakest goal-topic, used by the reminder so it doesn't duplicate the card. */
 export function reminderSuggestion(profile, target) {
   const first = todaysSuggestion(profile, target).conceptId;
   const sorted = Object.entries(target?.conceptTargets ?? {})
