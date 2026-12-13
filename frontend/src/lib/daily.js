@@ -1,6 +1,7 @@
 // Daily learning loop (pure): 30-day activity series, today's suggested
 // topic, reminder timing, and curated external practice resources.
 import { weakestConceptForTarget } from "./practice.js";
+import { getConcept } from "./profile.js";
 
 export const isoDay = (d) => {
   const date = d instanceof Date ? d : new Date(d);
@@ -29,6 +30,16 @@ export function lastNDaysActivity(profile, days = 30, today = new Date()) {
 export function todaysSuggestion(profile, target) {
   const conceptId = weakestConceptForTarget(profile, target);
   return { conceptId };
+}
+
+/** Second-weakest goal-topic — used by the reminder so it doesn't duplicate the card. */
+export function reminderSuggestion(profile, target) {
+  const first = todaysSuggestion(profile, target).conceptId;
+  const sorted = Object.entries(target?.conceptTargets ?? {})
+    .map(([conceptId, goal]) => ({ conceptId, gap: goal - getConcept(profile, conceptId).mastery }))
+    .sort((a, b) => b.gap - a.gap);
+  const second = sorted.find((s) => s.conceptId !== first);
+  return { conceptId: second?.conceptId ?? first };
 }
 
 /** Next full hour from now, "14:00" style (for the reminder notification). */

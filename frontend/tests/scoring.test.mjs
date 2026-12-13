@@ -12,7 +12,7 @@ import { compareClaims, extractClaimedSkills } from "../src/lib/resumeSkills.js"
 import { applyInterviewAnswer, normalizeNumberWords, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget as interviewWeakest } from "../src/lib/interview.js";
 import { DECISION_PRESETS, decisionsUrl, isDeciderModel, isReasoningModel, parseInterviewDecision, parseDecisionResume, parseJudgeJson, parseResumeJson } from "../src/lib/aiJudge.js";
 import { DAY_SCENARIOS, ROLE_BLURBS, scoreDayTask } from "../src/lib/dayInLife.js";
-import { CONCEPT_RESOURCES, isoDay, lastNDaysActivity, nextHourLabel, todaysSuggestion } from "../src/lib/daily.js";
+import { CONCEPT_RESOURCES, isoDay, lastNDaysActivity, nextHourLabel, reminderSuggestion, todaysSuggestion } from "../src/lib/daily.js";
 import { CERTS_BY_TARGET, certsForTarget, readinessForCert } from "../src/lib/certifications.js";
 import { MILESTONES, evaluateMilestones, layoutMilestones } from "../src/lib/knowledgeGraph.js";
 import { computeDeliveryMetrics, describeDelivery } from "../src/lib/voiceMetrics.js";
@@ -316,6 +316,8 @@ check("evaluateMilestones: Arjun python+dsa done, Priya python not done (68<70)"
 check("evaluateMilestones: manual mark completes a cert node and unlocks dependents", (() => { const before = evaluateMilestones(arjun).find((m) => m.id === "cloud-cert"); const after = evaluateMilestones(arjun, new Set(["cloud-cert"])).find((m) => m.id === "cloud-cert"); return before.status !== "done" && after.status === "done"; })());
 
 check("layoutMilestones: layered (foundations below goals), in-bounds, unique spots", (() => { const l = layoutMilestones(); const ids = Object.keys(l); return ids.length === MILESTONES.length && l["python-basics"].level === 0 && l["python-basics"].y > l["dsa-core"].y && l["dsa-core"].y > l["first-offer"].y && ids.every((id) => l[id].x >= 60 && l[id].x <= 940 && l[id].y >= 60 && l[id].y <= 700) && new Set(ids.map((id) => `${l[id].x},${l[id].y}`)).size === ids.length; })());
+
+check("reminderSuggestion: second-weakest differs from today's suggestion (Priya/SDE ml)", reminderSuggestion(priya, TARGETS.sde).conceptId === "ml-basics" && reminderSuggestion(priya, TARGETS.sde).conceptId !== todaysSuggestion(priya, TARGETS.sde).conceptId);
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
