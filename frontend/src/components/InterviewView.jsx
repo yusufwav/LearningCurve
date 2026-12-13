@@ -446,7 +446,7 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
               rows={5}
               value={answerText}
               onChange={(e) => setAnswerText(e.target.value)}
-              placeholder={mode === "speech" ? "Tap “Start speaking” and talk through your answer…" : "Type your answer in your own words…"}
+              placeholder="Go ahead…"
             />
           </label>
 
