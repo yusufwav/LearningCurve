@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   evaluateMilestones,
+  layoutMilestones,
   loadManualMilestones,
   saveManualMilestones,
 } from "../lib/knowledgeGraph.js";
@@ -25,6 +26,8 @@ export default function MilestoneGraph({ profile }) {
   const [selectedId, setSelectedId] = useState(firstReady?.id ?? milestones[0].id);
   const selected = milestones.find((m) => m.id === selectedId) ?? milestones[0];
   const byId = Object.fromEntries(milestones.map((m) => [m.id, m]));
+  const layout = useMemo(() => layoutMilestones(), []);
+  const posOf = (m) => layout[m.id] ?? { x: m.x, y: m.y };
 
   const toggleManual = (id) => {
     setManualDone((prev) => {
@@ -53,7 +56,7 @@ export default function MilestoneGraph({ profile }) {
 
       <svg
         className="kg-svg"
-        viewBox="0 0 860 720"
+        viewBox="0 0 1000 740"
         role="img"
         aria-label={`Career milestone graph. ${doneCount} of ${milestones.length} milestones completed.`}
       >
@@ -61,33 +64,41 @@ export default function MilestoneGraph({ profile }) {
           m.requires.map((reqId) => {
             const from = byId[reqId];
             if (!from) return null;
+            const a = posOf(from);
+            const b = posOf(m);
             const lit = m.status !== "locked" && from.status === "done";
             return (
               <line
                 key={`${reqId}-${m.id}`}
-                x1={from.x}
-                y1={from.y}
-                x2={m.x}
-                y2={m.y}
+                x1={a.x}
+                y1={a.y}
+                x2={b.x}
+                y2={b.y}
                 className={lit ? "kg-edge lit" : "kg-edge"}
               />
             );
           })
         )}
-        {milestones.map((m) => (
-          <g
-            key={m.id}
-            className={`kg-node ${m.status}${m.id === selectedId ? " selected" : ""}`}
-            onClick={() => setSelectedId(m.id)}
-            role="button"
-            aria-label={`${m.label}: ${m.status}`}
-          >
-            <circle cx={m.x} cy={m.y} r="30" />
-            <text x={m.x} y={m.y + 52} textAnchor="middle" className="kg-label">
-              {m.label}
-            </text>
-          </g>
-        ))}
+        {milestones.map((m) => {
+          const p = posOf(m);
+          const isSel = m.id === selectedId;
+          return (
+            <g
+              key={m.id}
+              className={`kg-node ${m.status}${isSel ? " selected" : ""}`}
+              onClick={() => setSelectedId(m.id)}
+              role="button"
+              aria-label={`${m.label}: ${m.status}`}
+            >
+              {isSel && <circle cx={p.x} cy={p.y} r="34" className="kg-ring" />}
+              <circle cx={p.x} cy={p.y} r="24" className="kg-main" />
+              {m.status !== "locked" && <circle cx={p.x} cy={p.y} r="6" className="kg-center" />}
+              <text x={p.x} y={p.y + 44} textAnchor="middle" className="kg-label">
+                {m.label}
+              </text>
+            </g>
+          );
+        })}
       </svg>
 
       {selected && (
