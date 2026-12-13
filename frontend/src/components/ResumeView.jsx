@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { compareClaims, CLAIM_STATUS_LABELS, extractClaimedSkills } from "../lib/resumeSkills.js";
-import { deriveDocumentsComponent } from "../lib/profile.js";
+import { deriveDocumentsComponent, recordTestWin } from "../lib/profile.js";
 import { extractResumeWithAi, loadByokConfig } from "../lib/aiJudge.js";
 
 const API = "http://localhost:8000";
@@ -39,10 +39,13 @@ export default function ResumeView({ profile, setProfile }) {
     const extracted = extractClaimedSkills(trimmed);
     const result = compareClaims(profile, extracted);
     setComparison(result);
-    setProfile((prev) => ({
-      ...prev,
-      components: { ...prev.components, validatedSkills: result.validatedComponent },
-    }));
+    setProfile((prev) => {
+      const next = {
+        ...prev,
+        components: { ...prev.components, validatedSkills: result.validatedComponent },
+      };
+      return (result.validatedComponent?.score ?? 0) >= 80 ? recordTestWin(next, "resume") : next;
+    });
   };
 
   const onFile = async (e) => {
@@ -95,10 +98,13 @@ export default function ResumeView({ profile, setProfile }) {
       }
       const result = compareClaims(profile, merged);
       setComparison(result);
-      setProfile((prev) => ({
-        ...prev,
-        components: { ...prev.components, validatedSkills: result.validatedComponent },
-      }));
+      setProfile((prev) => {
+        const next = {
+          ...prev,
+          components: { ...prev.components, validatedSkills: result.validatedComponent },
+        };
+        return (result.validatedComponent?.score ?? 0) >= 80 ? recordTestWin(next, "resume") : next;
+      });
       setAiNote({
         kind: "ok",
         text: `AI re-check done (${cfg.model}): ${extra} extra claim${extra === 1 ? "" : "s"} found beyond the checklist. ${parsed.summary}`.trim(),

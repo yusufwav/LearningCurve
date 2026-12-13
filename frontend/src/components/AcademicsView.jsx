@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { CONCEPTS } from "../lib/data.js";
-import { getConcept } from "../lib/profile.js";
+import { getConcept, recordTestWin } from "../lib/profile.js";
 import { applyPractice, practiceQuestionsFor, weakestConceptForTarget } from "../lib/practice.js";
 import { scoreDiagnostic } from "../lib/diagnostic.js";
 import { academicComponentFromRisk, buildRealModel1Features } from "../lib/features.js";
@@ -53,7 +53,10 @@ export default function AcademicsView({ profile, setProfile, target }) {
     const estimate = scoreDiagnostic(questions, answers).percent;
     setImpression({ pre, estimate, conceptId });
     setGrown(Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches));
-    setProfile((prev) => applyPractice(prev, questions, answers));
+    setProfile((prev) => {
+      const next = applyPractice(prev, questions, answers);
+      return estimate >= 80 ? recordTestWin(next, "practice") : next;
+    });
     setSubmitted(true);
   };
 

@@ -167,8 +167,23 @@ export function sanitizeProfile(raw) {
         }))
         .slice(-1200)
     : [];
+  const testWins = Array.isArray(raw.testWins)
+    ? raw.testWins
+        .filter(
+          (e) =>
+            e &&
+            typeof e === "object" &&
+            typeof e.date === "string" &&
+            /^\d{4}-\d{2}-\d{2}$/.test(e.date) &&
+            typeof e.source === "string" &&
+            e.source
+        )
+        .map((e) => ({ date: e.date, source: e.source.slice(0, 24) }))
+        .slice(-200)
+    : [];
   return {
     activityLog,
+    testWins,
     personaId: typeof raw.personaId === "string" && raw.personaId ? raw.personaId : "custom",
     name: typeof raw.name === "string" && raw.name ? raw.name : "Unknown",
     stream: typeof raw.stream === "string" && raw.stream ? raw.stream : "Unknown",
@@ -220,6 +235,21 @@ export function deriveExperienceComponent(profile) {
     score: clamp(Math.round((internships ?? 0) * 35 + (projects ?? 0) * 12), 0, 100),
     confidence: total > 0 ? round4(Math.min(1, total / 6)) : 0.4,
   };
+}
+
+/**
+ * Record a scored-80+ test result (practice / interview / resume) for the
+ * knowledge-graph Test Scoring branch. Returns a NEW profile.
+ */
+export function recordTestWin(profile, source) {
+  if (!profile || typeof profile !== "object") return profile;
+  const now = new Date();
+  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const testWins = [
+    ...(Array.isArray(profile.testWins) ? profile.testWins : []),
+    { date: day, source: String(source ?? "practice").slice(0, 24) },
+  ].slice(-200);
+  return { ...profile, testWins };
 }
 
 export function loadProfile() {

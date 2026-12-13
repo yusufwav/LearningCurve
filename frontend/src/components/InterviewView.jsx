@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CONCEPTS } from "../lib/data.js";
-import { getConcept } from "../lib/profile.js";
+import { getConcept, recordTestWin } from "../lib/profile.js";
 import { applyInterviewAnswer, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget } from "../lib/interview.js";
 import { computeDeliveryMetrics, describeDelivery } from "../lib/voiceMetrics.js";
 import { clearByokConfig, DECISION_PRESETS, judgeAnswer, loadByokConfig, saveByokConfig } from "../lib/aiJudge.js";
@@ -256,7 +256,10 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
     const pre = getConcept(profile, question.conceptId).mastery;
     setLastResult({ scored, pre, question, delivery: deliveryNow, judge, judgeError });
     setGrown(Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches));
-    setProfile((prev) => applyInterviewAnswer(prev, question, scored));
+    setProfile((prev) => {
+      const next = applyInterviewAnswer(prev, question, scored);
+      return scored.score >= 80 ? recordTestWin(next, "interview") : next;
+    });
   };
 
   if (!question) return null;
