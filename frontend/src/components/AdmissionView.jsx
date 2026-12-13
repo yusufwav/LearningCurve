@@ -101,7 +101,7 @@ export default function AdmissionView({ profile, setProfile, onTargetChange, onS
         <span className="eyebrow">Starter check</span>
         <h2 className="adm-title">A few quick questions</h2>
         <p className="adm-sub">
-          Question {index + 1} of {questions.length}, no marks, this just sketches your starting point.
+          Question {index + 1} of {questions.length}. No marks.
         </p>
         <div className="quiz-progress" aria-hidden="true">
           <i style={{ width: `${progress}%` }} />
@@ -165,7 +165,7 @@ export default function AdmissionView({ profile, setProfile, onTargetChange, onS
         <div className="result-head">
           <div>
             <h2 className="adm-title">Here's your first snapshot</h2>
-            <p className="adm-sub">Your skill map has been updated, have a look at Overview any time.</p>
+            <p className="adm-sub">Your skill map has been updated.</p>
           </div>
           <div className="result-score" aria-label={`Diagnostic score ${results.percent} out of 100`}>
             <strong>{results.percent}</strong>
@@ -194,8 +194,7 @@ export default function AdmissionView({ profile, setProfile, onTargetChange, onS
           <div className="compare-box">
             <h3 className="fit-title">How you came across</h3>
             <p className="adm-sub">
-              White is your level before the quiz. Yellow is the impression from these questions ,
-              roughly, only 2 per topic.
+              White is your level before the quiz. Yellow is this quiz's impression.
             </p>
             <div className="compare-list">
               {CONCEPTS.map(({ id, label }) => {
@@ -237,7 +236,7 @@ export default function AdmissionView({ profile, setProfile, onTargetChange, onS
         )}
 
         <h3 className="fit-title">Which direction fits you best right now?</h3>
-        <p className="adm-sub">Based on how far each goal is from where you stand today (smaller gap = closer fit).</p>
+        <p className="adm-sub">Smaller gap means closer fit.</p>
         <div className="fit-list">
           {fitRows.map((row, i) => (
             <div className="fit-row" key={row.key}>
@@ -276,10 +275,7 @@ export default function AdmissionView({ profile, setProfile, onTargetChange, onS
     <section className="card admission-card">
       <span className="eyebrow">Admission check-in</span>
       <h2 className="adm-title">Where you're starting from</h2>
-      <p className="adm-sub">
-        A few quick details and a short starter quiz. This only sketches your starting point ,
-        it never decides anything for you.
-      </p>
+      <p className="adm-sub">A few quick details and a short starter quiz.</p>
 
       <div className="intake-grid">
         {field("Your name", <input value={form.name} onChange={setField("name")} placeholder="e.g. Priya Sharma" />)}

@@ -282,8 +282,7 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
       <span className="eyebrow">Interview practice</span>
       <h2 className="adm-title">Calm interview practice</h2>
       <p className="adm-sub">
-        One question at a time, focused on what's weakest for your goal. Answer out loud
-        if you can, interviews judge what comes out of your mouth, not what's in your head.
+        One question at a time, on your weakest goal topic. Answer out loud if you can.
       </p>
 
       <label className="adm-field interview-topic">

@@ -157,9 +157,7 @@ export default function SkillGraph({ profile, target }) {
             {selected.gap > 0 && selected.gap <= 25 && (
               <p className="detail-close">Close to the goal, a little practice should get you there.</p>
             )}
-            {selected.gap <= 0 && selected.targetVal !== undefined && (
-              <p className="detail-close">At or past the goal for this role. Nice.</p>
-            )}
+
           </div>
 
           {biggestGaps.length > 0 && (

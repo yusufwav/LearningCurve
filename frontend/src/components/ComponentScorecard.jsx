@@ -16,13 +16,6 @@ function getJourneyBandCopy(index) {
   return "Every starting point counts, one small step tonight helps.";
 }
 
-function getKnowledgeCopy(confidence) {
-  if (confidence >= 0.75) return "based on lots of practice";
-  if (confidence >= 0.45) return "based on a fair mix of checks";
-  if (confidence > 0) return "based on a few checks";
-  return "waiting on your first check";
-}
-
 function getComponentKnowledge(confidence) {
   if (confidence >= 0.75) return "well checked";
   if (confidence >= 0.45) return "some checks";
@@ -43,7 +36,6 @@ function getFriendlyGateCopy(gate) {
 export default function ComponentScorecard({ result }) {
   if (!result) return null;
   const byKey = Object.fromEntries(result.components.map((c) => [c.key, c]));
-  const knowledgePct = Math.round(result.confidence * 100);
 
   return (
     <section className="card scorecard-card">
@@ -59,10 +51,6 @@ export default function ComponentScorecard({ result }) {
       </div>
 
       <p className="journey-band">{getJourneyBandCopy(result.index)}</p>
-      <p className="knowledge-note" title={`How much we know overall: ${knowledgePct}%`}>
-        What this reflects: {getKnowledgeCopy(result.confidence)}
-      </p>
-
       {result.gatesApplied.length > 0 && (
         <div className="gates-stack">
           {result.gatesApplied.map((g) => (

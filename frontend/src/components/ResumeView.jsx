@@ -138,8 +138,7 @@ export default function ResumeView({ profile, setProfile }) {
       <span className="eyebrow">Resume &amp; paperwork</span>
       <h2 className="adm-title">Does your resume match your real skills?</h2>
       <p className="adm-sub">
-        Paste your resume (or upload a PDF). We'll spot the skills you claim and compare them
-        with what you've actually practised on your skill map, so nothing on paper outruns the proof.
+        Paste your resume or upload a PDF. We compare claimed skills with your practised ones.
       </p>
 
       <label className="adm-field resume-label" style={{ marginTop: 22 }}>

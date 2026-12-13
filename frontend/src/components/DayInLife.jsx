@@ -116,9 +116,7 @@ export default function DayInLife({ setProfile, targetKey }) {
       <span className="eyebrow">Career intelligence · Day in the life</span>
       <h3 className="fit-title" style={{ marginTop: 8 }}>Feel a real day in this job</h3>
       <p className="adm-sub">
-        {ROLE_BLURBS[targetKey] ?? ROLE_BLURBS.sde} Pick a first day below, work its three
-        moments, the routine bit, the tough bit, and the one nobody warns you about, then
-        answer honestly: could you see yourself doing this for the foreseeable future?
+        {ROLE_BLURBS[targetKey] ?? ROLE_BLURBS.sde} Pick a day and work its three tasks.
       </p>
 
       {phase === "intro" && (

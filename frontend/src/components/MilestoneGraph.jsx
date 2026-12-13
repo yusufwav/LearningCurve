@@ -52,9 +52,7 @@ export default function MilestoneGraph({ profile }) {
       <span className="eyebrow">Career map · the long game</span>
       <h3 className="fit-title" style={{ marginTop: 8 }}>Your career bingo card, as a graph</h3>
       <p className="adm-sub">
-        Not a checklist: a tree of directions growing out of where you are today. White nodes are
-        already earned from your profile evidence; black nodes are still ahead of you. Tap any
-        node to see what it is, what it needs, and what it unlocks.
+        White is earned. Black is still ahead. Tap a node for details.
       </p>
       <p className="adm-note" style={{ marginTop: 10 }}>
         {doneCount} of {milestones.length - 1} milestones lit (white)

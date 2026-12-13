@@ -92,9 +92,8 @@ export default function JobsMap({ profile, onPracticeConcept }) {
         <span className="eyebrow">Job explorer</span>
         <h3 className="fit-title" style={{ marginTop: 8 }}>Jobs near you, on the map</h3>
         <p className="adm-sub">
-          Hover a province to see its name; click to zoom in and see its openings. <strong>Bigger dot = stronger fit</strong>{" "}
-          with your current skill map. Some dots are synthetic demo listings, always
-          labelled in the fine print next to the source.
+          Click a province to zoom in. <strong>Bigger dot = stronger fit</strong> with your skill
+          map. Some dots are synthetic, labelled in each panel.
           {loadState === "loading" && " Loading live listings…"}
           {loadState === "error" && " Live listings are unreachable right now, so only labelled demo listings are shown."}
           {loadState === "done" && realJobs.length > 0 && ` Live listings loaded from ${[...new Set(realJobs.map((j) => j.source))].join(" + ")}.`}

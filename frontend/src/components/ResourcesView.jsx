@@ -9,9 +9,7 @@ export default function ResourcesView() {
       <span className="eyebrow">Learn interactively elsewhere</span>
       <h3 className="fit-title" style={{ marginTop: 8 }}>Practice sites worth your time</h3>
       <p className="adm-sub">
-        Hand-picked interactive courses and problem sets per topic, they open in a new tab.
-        Mix them with your practice here: LearningCurve tracks the skills, these sites provide
-        the reps.
+        Interactive courses and problem sets per topic. They open in a new tab.
       </p>
       <div className="resource-groups">
       {CONCEPTS.map((c) => (

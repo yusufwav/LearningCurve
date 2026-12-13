@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { CONCEPT_MAP, PERSONAS } from "../lib/data.js";
-import { getConcept } from "../lib/profile.js";
 import { buildYearGrid, isoDay, mergeSeededHistory, nextHourLabel, reminderSuggestion, todaysSuggestion } from "../lib/daily.js";
 
 const DISMISS_KEY = "learningcurve-reminder-dismissed";
@@ -73,9 +72,8 @@ export default function DailyLearning({ profile, target, onPractice }) {
       <h3 className="fit-title" style={{ marginTop: 8 }}>Today&apos;s suggestion</h3>
       {concept && (
         <p className="adm-sub">
-          <strong>{concept.label}</strong> is your biggest gap for {target.label} right now (
-          {getConcept(profile, suggestion.conceptId).mastery}/100). Fifteen focused minutes beats
-          an occasional marathon, small daily reps are what the graph below is made of.
+          Fifteen focused minutes beats an occasional marathon. Small daily reps are what the
+          graph below is made of.
         </p>
       )}
       <div className="quiz-nav" style={{ marginTop: 14 }}>

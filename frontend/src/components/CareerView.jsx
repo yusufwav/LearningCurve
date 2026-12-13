@@ -52,10 +52,8 @@ export default function CareerView({ profile, target, result, onNavigate, onPrac
       <span className="eyebrow">Career &amp; path</span>
       <h2 className="adm-title">Raising your odds, step by step</h2>
       <p className="adm-sub">
-        Two different numbers live here. Your <strong>readiness</strong> ({result.index}/100 for{" "}
-        {target.label}) is this app&apos;s own gated score. Your{" "}
-        <strong>placement chance</strong> below comes from a separate model trained on real
-        placement records, useful as a compass, never a verdict.
+        <strong>Readiness</strong> is this app&apos;s gated score. <strong>Placement chance</strong> below
+        comes from a separate model on real records.
       </p>
 
       {(() => {
@@ -67,11 +65,11 @@ export default function CareerView({ profile, target, result, onNavigate, onPrac
         return (
           <p className="adm-note" style={{ marginTop: 14, lineHeight: 1.6 }}>
             {rating <= 2 &&
-              `Your last day-in-the-life rating was ${rating}/5 — worth sampling another target's day (in the Interview tab) before committing to this path.`}
+              `Your last day-in-the-life rating was ${rating}/5: worth sampling another target's day (in the Interview tab) before committing to this path.`}
             {rating === 3 &&
               "Your last day-in-the-life rating was 3/5: a maybe. One more sample day on a different target will clarify more than guessing."}
             {rating >= 4 &&
-              `Your last day-in-the-life rating was ${rating}/5 — strong signal for this direction. Let it steer your practice priorities below.`}
+              `Your last day-in-the-life rating was ${rating}/5: strong signal for this direction. Let it steer your practice priorities below.`}
           </p>
         );
       })()}
@@ -95,11 +93,6 @@ export default function CareerView({ profile, target, result, onNavigate, onPrac
           </span>
         )}
       </h3>
-      <p className="adm-sub">
-        Foundations come before the topics that depend on them. Inside each layer, the biggest
-        gap goes first, that&apos;s the fastest honest progress.
-      </p>
-
       {path.steps.length === 0 ? (
         <p className="result-line">
           Every {target.label} topic is already at its goal. Keep things warm with light practice
@@ -157,9 +150,8 @@ export default function CareerView({ profile, target, result, onNavigate, onPrac
       <div className="risk-panel">
         <h3 className="fit-title" style={{ marginTop: 0 }}>Placement chance &amp; what-if steps</h3>
         <p className="adm-sub">
-          A model trained on 1,137 real Indian engineering placement records (after removing
-          duplicates). It only looks at CGPA, internships, backlog history and stream, never
-          gender, caste or income. Tap once and we also ask it what one change at a time would do.
+          Trained on 1,137 real placement records. Uses CGPA, internships, backlog history and
+          stream. Never gender, caste or income.
         </p>
         <div className="quiz-nav" style={{ marginTop: 16 }}>
           <span className="adm-note">Needs the backend on, the study path above works either way.</span>

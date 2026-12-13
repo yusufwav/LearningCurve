@@ -101,10 +101,7 @@ export default function AcademicsView({ profile, setProfile, target, initialConc
     <section className="card academics-card">
       <span className="eyebrow">Academics</span>
       <h2 className="adm-title">Practise a topic, gently</h2>
-      <p className="adm-sub">
-        Pick a topic, answer its questions, and your skill map updates straight away.
-        No marks, no pressure, just your next step.
-      </p>
+      <p className="adm-sub">Pick a topic and answer its questions. Your skill map updates as you go.</p>
 
       <div className="concept-grid" role="group" aria-label="Choose a topic to practise">
         {CONCEPTS.map(({ id, label }) => (
@@ -241,9 +238,7 @@ export default function AcademicsView({ profile, setProfile, target, initialConc
       <div className="risk-panel">
         <h3 className="fit-title">Study habits &amp; risk check</h3>
         <p className="adm-sub">
-          Tell us how you're studying, then check how your first-semester patterns compare
-          with 4,424 real university students. This never decides anything for you ,
-          it's an early heads-up so you can adjust while there's still time.
+          How your study patterns compare with 4,424 real students. An early heads-up only.
         </p>
         <div className="intake-grid habits-grid">
           <label className="adm-field">

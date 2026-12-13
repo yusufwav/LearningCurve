@@ -90,10 +90,7 @@ export default function FacultyView({ profile, result }) {
     <section className="card faculty-card">
       <span className="eyebrow">Faculty · mentors</span>
       <h2 className="adm-title">The class picture, without naming anyone</h2>
-      <p className="adm-sub">
-        Aggregate patterns only, where support is needed most, and proof that the risk model
-        treats different groups even-handedly. No student is ever ranked or labelled here.
-      </p>
+      <p className="adm-sub">Aggregate patterns only. No student is ranked or labelled here.</p>
 
       <div className="faculty-student">
         <h3 className="fit-title" style={{ marginTop: 0 }}>
@@ -117,9 +114,7 @@ export default function FacultyView({ profile, result }) {
       <div className="risk-panel">
         <h3 className="fit-title" style={{ marginTop: 0 }}>Where the class needs support</h3>
         <p className="adm-sub">
-          Demo cohort notice: these bars come from the app&apos;s synthetic simulator class
-          (3,000 generated students), they show the shape of the mentor view. A real deployment
-          would swap in anonymised college aggregates.
+          Demo cohort: 3,000 synthetic students. This shows the shape of the mentor view.
         </p>
 
         {cohort.state === "loading" && <p className="result-line">Loading class summary…</p>}
@@ -183,10 +178,8 @@ export default function FacultyView({ profile, result }) {
       <div className="risk-panel">
         <h3 className="fit-title" style={{ marginTop: 0 }}>Fairness audit, real data</h3>
         <p className="adm-sub">
-          The dropout model never sees gender or programme. This panel checks, on 726 held-out
-          real UCI students it never trained on, whether it catches at-risk students equally well
-          in each group. (“Recall” = of the students who truly dropped out, the share the model
-          successfully flagged.)
+          On 726 held-out real students, does the model flag struggling students equally in each
+          group? Recall = share of true dropouts flagged.
         </p>
 
         {fairness.state === "loading" && <p className="result-line">Loading fairness audit…</p>}

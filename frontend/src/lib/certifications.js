@@ -104,7 +104,7 @@ export function saveEarnedCerts(set) {
   try {
     localStorage.setItem(CERTS_EARNED_KEY, JSON.stringify([...set]));
   } catch {
-    /* private mode — marks last this visit only */
+    /* private mode, marks last this visit only */
   }
 }
 

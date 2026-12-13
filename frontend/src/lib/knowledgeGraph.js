@@ -1,5 +1,5 @@
 // Career milestone TREE ("CS bingo as a graph"): single-parent branches
-// from a central start node — no loops, no crossings. Branches: Programming,
+// from a central start node, no loops, no crossings. Branches: Programming,
 // Building, Academics, Certifications, Test Scoring. Auto nodes read live
 // profile evidence (mastery, counts, testWins); cert nodes light up from
 // certifications marked earned on the Certifications card; a few nodes
@@ -21,7 +21,7 @@ const hasWin = (p, source) => (p?.testWins ?? []).some((w) => w.source === sourc
 
 export const MILESTONES = [
   M("root", "You today", "career", null,
-    () => ({ done: true, evidence: "Your starting point — every branch grows from here." })),
+    () => ({ done: true, evidence: "Your starting point, every branch grows from here." })),
   // Programming branch (head: Python)
   M("python-basics", "Python basics", "skill", "root",
     (p) => ({ done: getConcept(p, "python").mastery >= 70, evidence: `Python mastery ${getConcept(p, "python").mastery}/100 (goal 70)` })),
@@ -36,7 +36,7 @@ export const MILESTONES = [
   M("opensource", "Open-source PR merged", "build", "backend-api",
     (p) => ({ done: (p?.experienceCounts?.projects ?? 0) >= 3, evidence: `${p?.experienceCounts?.projects ?? 0} project(s) logged (goal: 3+ incl. contributions)` })),
   M("write-public", "Write in public", "career", "backend-api",
-    (p) => ({ done: getConcept(p, "communication").mastery >= 65, evidence: `Communication mastery ${getConcept(p, "communication").mastery}/100 (goal 65) — evidence of explaining in public` })),
+    (p) => ({ done: getConcept(p, "communication").mastery >= 65, evidence: `Communication mastery ${getConcept(p, "communication").mastery}/100 (goal 65), evidence of explaining in public` })),
   M("ml-first", "First ML model", "skill", "sql-fluent",
     (p) => ({ done: getConcept(p, "ml-basics").mastery >= 60, evidence: `ML Basics mastery ${getConcept(p, "ml-basics").mastery}/100 (goal 60)` })),
   // Building branch (head: ship a web app)
@@ -96,7 +96,7 @@ export function evaluateMilestones(profile, manualDone = new Set(), earnedCerts 
       status,
       evidence:
         certDone || headDone
-          ? "Earned — marked on the Certifications card"
+          ? "Earned, marked on the Certifications card"
           : manualDone.has(node.id)
             ? "Marked earned by you"
             : evidence,
@@ -112,7 +112,7 @@ export function evaluateMilestones(profile, manualDone = new Set(), earnedCerts 
 /**
  * Tidy-tree layout (static, computed from the fixed tree): leaves take
  * sequential x slots in DFS order, each parent centres over its leaf range,
- * depth becomes the row. Planar by construction — edges cannot cross.
+ * depth becomes the row. Planar by construction, edges cannot cross.
  */
 export function layoutMilestones() {
   const children = new Map(MILESTONES.map((m) => [m.id, []]));
@@ -167,6 +167,6 @@ export function saveManualMilestones(set) {
   try {
     localStorage.setItem(MILESTONE_STORAGE_KEY, JSON.stringify([...set]));
   } catch {
-    /* private mode — marks last this visit only */
+    /* private mode, marks last this visit only */
   }
 }
