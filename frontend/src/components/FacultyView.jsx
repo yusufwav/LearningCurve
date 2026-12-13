@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { summariseFairnessSlices, supportNotes, weakestProfileConcepts } from "../lib/faculty.js";
 import { loadByokConfig, summariseCohortWithAi } from "../lib/aiJudge.js";
+import { API_BASE } from "../lib/apiBase.js";
 
-const API = "http://localhost:8000";
+const API = API_BASE;
 
 const FACTOR_LABELS = {
   prev_percent: "Previous semester %",

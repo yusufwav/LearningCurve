@@ -72,30 +72,52 @@ export function buildPlacementFeatures(profile) {
 
 /**
  * Build the real-data Model 1 (/predict-real, UCI sem-1 schema) payload.
- * Where the profile lacks a UCI-native field, documented demo approximations
- * are used (assumed 6-unit semester load; evaluations proxied by total
- * concept attempts; age from year of study). Academics intake will replace
- * these with collected values, approximations are for the demo personas.
+ * Inputs are collected explicitly in the Academics intake (and seeded for the
+ * demo personas). Missing values return null: no silent defaults are inserted.
+ * The only derived field is sem1_grade (CGPA mapped to the UCI 0-20 scale),
+ * surfaced in the provenance panel.
  */
 export function buildRealModel1Features(profile) {
-  const prior = profile?.priorPercent != null ? finiteOr(profile.priorPercent, 68) : 68;
-  const cgpa = Math.min(10, Math.max(0, finiteOr(profile?.cgpa, 7)));
-  const arrears = Math.max(0, Math.floor(finiteOr(profile?.arrears, 0)));
-  const enrolled = 6;
-  const approved = Math.max(0, enrolled - arrears);
-  const totalAttempts = CONCEPTS.reduce((s, { id }) => s + getConcept(profile, id).attempts, 0);
-  const year = Math.max(1, Math.floor(finiteOr(profile?.year, 2)));
+  const u = profile?.uciInputs;
+  if (!u) return null;
+  const required = [
+    u.ageAtEnrollment, u.sem1Enrolled, u.sem1Approved, u.sem1Evaluations,
+    u.admissionGrade, u.prevQualGrade,
+  ];
+  if (required.some((v) => v === null || v === undefined)) return null;
+  if (typeof u.tuitionUpToDate !== "boolean" || typeof u.scholarshipHolder !== "boolean") return null;
+  const enrolled = Math.max(0, Math.floor(finiteOr(u.sem1Enrolled, 0)));
+  const approved = Math.min(enrolled, Math.max(0, Math.floor(finiteOr(u.sem1Approved, 0))));
   return {
-    admission_grade: Math.min(200, Math.max(0, prior * 2)),
-    prev_qual_grade: Math.min(200, Math.max(0, prior * 2)),
+    admission_grade: Math.min(200, Math.max(0, finiteOr(u.admissionGrade, 0))),
+    prev_qual_grade: Math.min(200, Math.max(0, finiteOr(u.prevQualGrade, 0))),
     sem1_approved: approved,
     sem1_enrolled: enrolled,
-    sem1_approved_ratio: approved / enrolled,
-    sem1_grade: Math.min(20, Math.max(0, cgpa * 2)),
-    sem1_evaluations: Math.min(100, totalAttempts > 0 ? totalAttempts : 12),
+    sem1_approved_ratio: enrolled ? approved / enrolled : 0,
+    sem1_grade: Math.min(20, Math.max(0, finiteOr(profile?.cgpa, 0) * 2)),
+    sem1_evaluations: Math.min(100, Math.max(0, Math.floor(finiteOr(u.sem1Evaluations, 0)))),
     sem1_without_evaluations: Math.max(0, enrolled - approved),
-    age_at_enrollment: Math.min(80, Math.max(16, 17 + year)),
-    tuition_up_to_date: true,
-    scholarship_holder: false,
+    age_at_enrollment: Math.min(80, Math.max(16, Math.floor(finiteOr(u.ageAtEnrollment, 18)))),
+    tuition_up_to_date: u.tuitionUpToDate,
+    scholarship_holder: u.scholarshipHolder,
   };
+}
+
+/** Field-level provenance for the UCI research check. */
+export function buildRealModel1Provenance(profile) {
+  const payload = buildRealModel1Features(profile);
+  if (!payload) return [];
+  return [
+    { field: "admission_grade", label: "Admission grade", value: payload.admission_grade, kind: "collected" },
+    { field: "prev_qual_grade", label: "Previous qualification grade", value: payload.prev_qual_grade, kind: "collected" },
+    { field: "age_at_enrollment", label: "Age at enrolment", value: payload.age_at_enrollment, kind: "collected" },
+    { field: "sem1_enrolled", label: "Semester units enrolled", value: payload.sem1_enrolled, kind: "collected" },
+    { field: "sem1_approved", label: "Semester units approved", value: payload.sem1_approved, kind: "collected" },
+    { field: "sem1_evaluations", label: "Semester evaluations", value: payload.sem1_evaluations, kind: "collected" },
+    { field: "tuition_up_to_date", label: "Tuition up to date", value: payload.tuition_up_to_date, kind: "collected" },
+    { field: "scholarship_holder", label: "Scholarship holder", value: payload.scholarship_holder, kind: "collected" },
+    { field: "sem1_grade", label: "Semester grade", value: payload.sem1_grade, kind: "derived", note: "CGPA × 2, mapped to the UCI 0-20 scale" },
+    { field: "sem1_approved_ratio", label: "Approved ratio", value: Math.round(payload.sem1_approved_ratio * 100) / 100, kind: "derived", note: "approved ÷ enrolled" },
+    { field: "sem1_without_evaluations", label: "Units without evaluations", value: payload.sem1_without_evaluations, kind: "derived", note: "enrolled − approved" },
+  ];
 }

@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { getConcept } from "../lib/profile.js";
 import { REGIONS, SYNTHETIC_JOBS, fitForJob, inferJobSkills, jobDotPosition, projectGeo, regionForLocation, skillLabel } from "../lib/jobs.js";
 import { INDIA_OUTLINE_PATH, INDIA_VIEWBOX, INDIA_ZONE_BBOX, INDIA_ZONE_PATHS } from "../lib/indiaZones.js";
+import { API_BASE } from "../lib/apiBase.js";
 
-const API = "http://localhost:8000";
+const API = API_BASE;
 
 export default function JobsMap({ profile, onPracticeConcept }) {
   const [realJobs, setRealJobs] = useState([]);

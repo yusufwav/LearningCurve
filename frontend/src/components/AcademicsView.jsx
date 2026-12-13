@@ -3,9 +3,10 @@ import { CONCEPTS } from "../lib/data.js";
 import { getConcept, recordTestWin } from "../lib/profile.js";
 import { applyPractice, practiceQuestionsFor, weakestConceptForTarget } from "../lib/practice.js";
 import { scoreDiagnostic } from "../lib/diagnostic.js";
-import { academicComponentFromRisk, buildRealModel1Features } from "../lib/features.js";
+import { academicComponentFromRisk, buildRealModel1Features, buildRealModel1Provenance } from "../lib/features.js";
+import { API_BASE } from "../lib/apiBase.js";
 
-const API = "http://localhost:8000";
+const API = API_BASE;
 
 export default function AcademicsView({ profile, setProfile, target, initialConcept = null }) {
   const [conceptId, setConceptId] = useState(() =>
@@ -19,6 +20,16 @@ export default function AcademicsView({ profile, setProfile, target, initialConc
   const [studyHours, setStudyHours] = useState(profile.studyHoursWeek ?? "");
   const [onTimePct, setOnTimePct] = useState(profile.onTimeRatio != null ? Math.round(profile.onTimeRatio * 100) : "");
   const [risk, setRisk] = useState({ state: "idle", data: null });
+  const [uciDraft, setUciDraft] = useState(() => ({
+    ageAtEnrollment: profile.uciInputs?.ageAtEnrollment ?? "",
+    sem1Enrolled: profile.uciInputs?.sem1Enrolled ?? "",
+    sem1Approved: profile.uciInputs?.sem1Approved ?? "",
+    sem1Evaluations: profile.uciInputs?.sem1Evaluations ?? "",
+    admissionGrade: profile.uciInputs?.admissionGrade ?? "",
+    prevQualGrade: profile.uciInputs?.prevQualGrade ?? "",
+    tuitionUpToDate: profile.uciInputs?.tuitionUpToDate ?? false,
+    scholarshipHolder: profile.uciInputs?.scholarshipHolder ?? false,
+  }));
   const [impression, setImpression] = useState(null); // { pre, estimate, conceptId }
   const [grown, setGrown] = useState(false);
 
@@ -76,11 +87,29 @@ export default function AcademicsView({ profile, setProfile, target, initialConc
 
   const checkRisk = async () => {
     setRisk({ state: "loading", data: null });
+    const numberOrNull = (v) => (v === "" || v == null ? null : Number(v));
+    const mergedInputs = {
+      ageAtEnrollment: numberOrNull(uciDraft.ageAtEnrollment),
+      sem1Enrolled: numberOrNull(uciDraft.sem1Enrolled),
+      sem1Approved: numberOrNull(uciDraft.sem1Approved),
+      sem1Evaluations: numberOrNull(uciDraft.sem1Evaluations),
+      admissionGrade: numberOrNull(uciDraft.admissionGrade),
+      prevQualGrade: numberOrNull(uciDraft.prevQualGrade),
+      tuitionUpToDate: Boolean(uciDraft.tuitionUpToDate),
+      scholarshipHolder: Boolean(uciDraft.scholarshipHolder),
+    };
+    const mergedProfile = { ...profile, uciInputs: mergedInputs };
+    const payload = buildRealModel1Features(mergedProfile);
+    if (!payload) {
+      setRisk({ state: "missing", data: null });
+      return;
+    }
+    setProfile((prev) => ({ ...prev, uciInputs: mergedInputs }));
     try {
       const res = await fetch(`${API}/predict-real`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildRealModel1Features(profile)),
+        body: JSON.stringify(payload),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
@@ -88,11 +117,16 @@ export default function AcademicsView({ profile, setProfile, target, initialConc
         ...prev,
         components: { ...prev.components, academic: academicComponentFromRisk(data.dropout_probability) },
       }));
-      setRisk({ state: "done", data });
+      setRisk({ state: "done", data, provenance: buildRealModel1Provenance(mergedProfile) });
     } catch {
       setRisk({ state: "error", data: null });
     }
   };
+
+  const draftComplete =
+    [uciDraft.ageAtEnrollment, uciDraft.admissionGrade, uciDraft.prevQualGrade,
+      uciDraft.sem1Enrolled, uciDraft.sem1Approved, uciDraft.sem1Evaluations]
+      .every((v) => v !== "" && v != null && Number.isFinite(Number(v)));
 
   const riskWords = (band) =>
     band === "high" ? "Worth attention soon" : band === "medium" ? "Keep an eye on this" : "Looking steady";
@@ -250,6 +284,91 @@ export default function AcademicsView({ profile, setProfile, target, initialConc
             <input type="number" min="0" max="100" value={onTimePct} onChange={(e) => setOnTimePct(e.target.value)} placeholder="e.g. 62" />
           </label>
         </div>
+
+        <details className="uci-inputs" open={!draftComplete}>
+          <summary>First-semester inputs for the real-data check</summary>
+          <p className="adm-note">
+            These are the exact fields the UCI model was trained on. We ask instead of guessing,
+            so the risk number is not built on invented data.
+          </p>
+          <div className="intake-grid">
+            <label className="adm-field">
+              <span>Age at enrolment</span>
+              <input
+                type="number" min="16" max="80"
+                value={uciDraft.ageAtEnrollment}
+                onChange={(e) => setUciDraft((d) => ({ ...d, ageAtEnrollment: e.target.value }))}
+                placeholder="e.g. 19"
+              />
+            </label>
+            <label className="adm-field">
+              <span>Admission grade (0–200)</span>
+              <input
+                type="number" min="0" max="200"
+                value={uciDraft.admissionGrade}
+                onChange={(e) => setUciDraft((d) => ({ ...d, admissionGrade: e.target.value }))}
+                placeholder="e.g. 142"
+              />
+            </label>
+            <label className="adm-field">
+              <span>Previous qualification grade (0–200)</span>
+              <input
+                type="number" min="0" max="200"
+                value={uciDraft.prevQualGrade}
+                onChange={(e) => setUciDraft((d) => ({ ...d, prevQualGrade: e.target.value }))}
+                placeholder="e.g. 142"
+              />
+            </label>
+            <label className="adm-field">
+              <span>Semester units enrolled</span>
+              <input
+                type="number" min="0" max="60"
+                value={uciDraft.sem1Enrolled}
+                onChange={(e) => setUciDraft((d) => ({ ...d, sem1Enrolled: e.target.value }))}
+                placeholder="e.g. 6"
+              />
+            </label>
+            <label className="adm-field">
+              <span>Semester units approved</span>
+              <input
+                type="number" min="0" max="60"
+                value={uciDraft.sem1Approved}
+                onChange={(e) => setUciDraft((d) => ({ ...d, sem1Approved: e.target.value }))}
+                placeholder="e.g. 5"
+              />
+            </label>
+            <label className="adm-field">
+              <span>Semester evaluations received</span>
+              <input
+                type="number" min="0" max="100"
+                value={uciDraft.sem1Evaluations}
+                onChange={(e) => setUciDraft((d) => ({ ...d, sem1Evaluations: e.target.value }))}
+                placeholder="e.g. 78"
+              />
+            </label>
+            <label className="adm-field adm-check">
+              <span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(uciDraft.tuitionUpToDate)}
+                  onChange={(e) => setUciDraft((d) => ({ ...d, tuitionUpToDate: e.target.checked }))}
+                />
+                Tuition up to date
+              </span>
+            </label>
+            <label className="adm-field adm-check">
+              <span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(uciDraft.scholarshipHolder)}
+                  onChange={(e) => setUciDraft((d) => ({ ...d, scholarshipHolder: e.target.checked }))}
+                />
+                Scholarship holder
+              </span>
+            </label>
+          </div>
+        </details>
+
         <div className="quiz-nav">
           <button type="button" className="btn-ghost" onClick={saveHabits}>
             Save habits
@@ -259,6 +378,11 @@ export default function AcademicsView({ profile, setProfile, target, initialConc
           </button>
         </div>
 
+        {risk.state === "missing" && (
+          <p className="risk-error">
+            Fill in the first-semester inputs above first. Without them the real-data model has nothing honest to score.
+          </p>
+        )}
         {risk.state === "error" && (
           <p className="risk-error">
             Couldn't reach the risk checker just now. Your progress is saved on this device ,
@@ -285,6 +409,24 @@ export default function AcademicsView({ profile, setProfile, target, initialConc
                 </div>
               ))}
             </div>
+            {risk.provenance?.length > 0 && (
+              <details className="risk-provenance">
+                <summary>Model inputs and where they come from</summary>
+                <ul>
+                  {risk.provenance.map((p) => (
+                    <li key={p.field}>
+                      <span className="prov-label">{p.label}</span>
+                      <span className="prov-value">{String(p.value)}</span>
+                      <span className={`prov-kind ${p.kind}`}>{p.kind}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="adm-note">
+                  Collected fields come from your intake. Derived fields are computed from them and labelled.
+                  Nothing is silently defaulted.
+                </p>
+              </details>
+            )}
           </div>
         )}
       </div>

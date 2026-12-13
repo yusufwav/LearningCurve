@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { CONCEPTS } from "../lib/data.js";
-import { getConcept } from "../lib/profile.js";
+import { evidenceFor, getConcept } from "../lib/profile.js";
 
 // Radar map (Versus-style): solid polygon = you now, dashed transparent
 // polygon = the ideal skillset for the selected role. Tap an axis pill
@@ -13,8 +13,7 @@ const CY = H / 2;
 const R = 150;
 
 const SOURCE_LABELS = {
-  diagnostic: "from your starter check",
-  quiz: "from a quiz",
+  diagnostic: "from your starter check",  quiz: "from a quiz",
   project: "from a project",
   interview: "from practice",
   self: "self-rated",
@@ -151,6 +150,26 @@ export default function SkillGraph({ profile, target }) {
               {selected.state.attempts > 0 ? ` · ${formatTrend(selected.state.trend)}` : ""}
               {SOURCE_LABELS[selected.state.source] ? ` · ${SOURCE_LABELS[selected.state.source]}` : ""}
             </p>
+            {(() => {
+              const rows = evidenceFor(profile, selected.concept.id).slice(0, 3);
+              if (!rows.length) {
+                return <p className="detail-evidence empty">No evidence logged yet. Practice or add a claim to start the ledger.</p>;
+              }
+              return (
+                <div className="detail-evidence">
+                  <span className="control-label">Evidence</span>
+                  <ul>
+                    {rows.map((e) => (
+                      <li key={e.id}>
+                        <span className="evidence-type">{e.type.replaceAll("_", " ")}</span>
+                        {e.excerpt ? <span className="evidence-excerpt"> “{e.excerpt.slice(0, 90)}{e.excerpt.length > 90 ? "…" : ""}”</span> : null}
+                        <span className="evidence-source"> · {e.source}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })()}
             {selected.gap > 25 && (
               <p className="detail-gap">Worth working on next, this is {selected.gap} points from the goal.</p>
             )}

@@ -29,6 +29,12 @@ export const TARGETS = {
     weights: { admissionPrior: 0.1, academic: 0.25, validatedSkills: 0.2, documents: 0.05, interview: 0.18, experience: 0.22 },
     conceptTargets: { python: 80, sql: 85, "ml-basics": 70, aptitude: 80, dbms: 75, communication: 75, dsa: 60 },
   },
+  "ml-engineer": {
+    label: "ML Engineer",
+    clientFacing: false,
+    weights: { admissionPrior: 0.1, academic: 0.2, validatedSkills: 0.3, documents: 0.05, interview: 0.15, experience: 0.2 },
+    conceptTargets: { python: 85, "ml-basics": 85, sql: 80, dsa: 70, "backend-apis": 65, aptitude: 65, communication: 60 },
+  },
   "it-services": {
     label: "IT Services (TCS/Wipro-grade)",
     clientFacing: true,
@@ -93,6 +99,7 @@ export const PERSONAS = [
     onTimeRatio: 0.62,
     experienceCounts: { internships: 0, projects: 2 },
     context: { internetAccess: true, tuition: true, medium: "english", commuteMinutes: 45 },
+    uciInputs: { ageAtEnrollment: 19, sem1Enrolled: 6, sem1Approved: 5, sem1Evaluations: 78, admissionGrade: 142, prevQualGrade: 142, tuitionUpToDate: true, scholarshipHolder: false },
     suggestions: [
       { id: "diag-dsa-1", type: "quiz", conceptId: "dsa", predictedImpact: 12, effortWeeks: 2, confidence: 0.6, status: "completed", actualGain: 8, createdAt: null },
     ],
@@ -132,6 +139,7 @@ export const PERSONAS = [
     onTimeRatio: 0.9,
     experienceCounts: { internships: 1, projects: 3 },
     context: { internetAccess: true, tuition: false, medium: "english", commuteMinutes: 30 },
+    uciInputs: { ageAtEnrollment: 20, sem1Enrolled: 6, sem1Approved: 6, sem1Evaluations: 100, admissionGrade: 172, prevQualGrade: 172, tuitionUpToDate: true, scholarshipHolder: false },
     suggestions: [],
     concepts: {
       python: c(85, 30, 3, 0.95, "quiz"),

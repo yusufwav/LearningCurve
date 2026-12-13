@@ -4,6 +4,23 @@
 export const PROFILE_STORAGE_KEY = "learningcurve-profile-v1";
 const LEGACY_PROFILE_STORAGE_KEY = "skillsetu-profile-v1"; // pre-rename fallback
 
+export const EVIDENCE_TYPES = [
+  "self_reported",
+  "resume_claim",
+  "platform_assessed",
+  "project_evidence",
+  "credential_verified",
+  "employer_requirement",
+  "mentor_verified",
+];
+const EVIDENCE_TYPE_SET = new Set(EVIDENCE_TYPES);
+const EVIDENCE_TYPES_THAT_RAISE_CONFIDENCE = new Set([
+  "platform_assessed",
+  "project_evidence",
+  "credential_verified",
+  "mentor_verified",
+]);
+
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 export function blankConcept(source = "none") {
@@ -32,6 +49,104 @@ function sanitizeConcept(found) {
     confidence: round4(clamp(finite(found.confidence), 0, 1)),
     source: typeof found.source === "string" && found.source ? found.source : "none",
     lastAttempt: (() => { const n = finiteOrNull(found.lastAttempt); return n === null ? null : Math.floor(n); })(),
+  };
+}
+
+function sanitizeEvidenceEntry(raw, index) {
+  if (!raw || typeof raw !== "object") return null;
+  const conceptId = typeof raw.conceptId === "string" ? raw.conceptId : "";
+  if (!conceptId) return null;
+  const scoreN = finiteOrNull(raw.score);
+  return {
+    id: typeof raw.id === "string" && raw.id ? raw.id.slice(0, 64) : `ev-${index}`,
+    conceptId,
+    type: EVIDENCE_TYPE_SET.has(raw.type) ? raw.type : "self_reported",
+    source: typeof raw.source === "string" ? raw.source.slice(0, 120) : "Unknown source",
+    excerpt: typeof raw.excerpt === "string" ? raw.excerpt.slice(0, 280) : "",
+    score: scoreN === null ? null : Math.round(clamp(scoreN, 0, 100)),
+    confidence: round4(clamp(finite(raw.confidence), 0, 1)),
+    createdAt: (() => { const n = finiteOrNull(raw.createdAt); return n === null ? null : Math.floor(n); })(),
+  };
+}
+
+/** Latest-first evidence records for one concept. */
+export function evidenceFor(profile, conceptId) {
+  return (Array.isArray(profile?.evidence) ? profile.evidence : [])
+    .filter((e) => e.conceptId === conceptId)
+    .slice()
+    .reverse();
+}
+
+const UCI_NUMERIC_FIELDS = {
+  ageAtEnrollment: [16, 80],
+  sem1Enrolled: [0, 60],
+  sem1Approved: [0, 60],
+  sem1Evaluations: [0, 100],
+  admissionGrade: [0, 200],
+  prevQualGrade: [0, 200],
+};
+
+function sanitizeUciInputs(raw) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const out = {};
+  for (const [key, [lo, hi]] of Object.entries(UCI_NUMERIC_FIELDS)) {
+    const n = finiteOrNull(src[key]);
+    out[key] = n === null ? null : Math.round(clamp(n, lo, hi));
+  }
+  out.tuitionUpToDate = typeof src.tuitionUpToDate === "boolean" ? src.tuitionUpToDate : null;
+  out.scholarshipHolder = typeof src.scholarshipHolder === "boolean" ? src.scholarshipHolder : null;
+  return out;
+}
+
+/** True when every field needed by the UCI sem-1 research check is present. */
+export function hasCompleteUciInputs(profile) {
+  const u = profile?.uciInputs;
+  if (!u) return false;
+  return (
+    u.ageAtEnrollment != null &&
+    u.sem1Enrolled != null &&
+    u.sem1Approved != null &&
+    u.sem1Evaluations != null &&
+    u.admissionGrade != null &&
+    u.prevQualGrade != null &&
+    typeof u.tuitionUpToDate === "boolean" &&
+    typeof u.scholarshipHolder === "boolean"
+  );
+}
+
+/**
+ * Append an evidence record. Claims never move mastery; independent evidence
+ * can raise confidence. Returns a NEW profile. Duplicate claim/source/excerpt
+ * records are ignored so re-running an analysis does not inflate the ledger.
+ */
+export function addEvidence(profile, entry = {}) {
+  if (!profile || typeof profile !== "object" || !entry || typeof entry !== "object") return profile;
+  const conceptId = typeof entry.conceptId === "string" ? entry.conceptId : "";
+  if (!conceptId || !profile.concepts?.[conceptId]) return profile;
+  const clean = sanitizeEvidenceEntry(
+    { ...entry, createdAt: entry.createdAt ?? Date.now() },
+    (profile.evidence?.length ?? 0) + 1
+  );
+  if (!clean) return profile;
+  const existing = Array.isArray(profile.evidence) ? profile.evidence : [];
+  const duplicate = existing.some(
+    (e) =>
+      e.conceptId === clean.conceptId &&
+      e.type === clean.type &&
+      e.source === clean.source &&
+      e.excerpt === clean.excerpt
+  );
+  if (duplicate) return profile;
+  const evidence = [...existing, clean].slice(-500);
+  const current = getConcept(profile, conceptId);
+  const confidence =
+    EVIDENCE_TYPES_THAT_RAISE_CONFIDENCE.has(clean.type) && clean.confidence > current.confidence
+      ? clean.confidence
+      : current.confidence;
+  return {
+    ...profile,
+    evidence,
+    concepts: { ...profile.concepts, [conceptId]: { ...current, confidence } },
   };
 }
 
@@ -77,7 +192,18 @@ export function applyConceptResult(profile, conceptId, result = {}) {
     ...(Array.isArray(profile.activityLog) ? profile.activityLog : []),
     { date: day, conceptId, source: result.source ?? current.source ?? "practice" },
   ].slice(-1200);
-  return { ...profile, concepts: { ...profile.concepts, [conceptId]: updated }, activityLog };
+  const evidenceEntry = {
+    id: `ev-${Date.now()}-${Math.round(mastery)}`,
+    conceptId,
+    type: result.evidenceType ?? "platform_assessed",
+    source: result.source ?? current.source ?? "practice",
+    excerpt: String(result.excerpt ?? result.label ?? "Applied practice result").slice(0, 280),
+    score: mastery,
+    confidence: updated.confidence,
+    createdAt: Date.now(),
+  };
+  const evidence = [...(Array.isArray(profile.evidence) ? profile.evidence : []), evidenceEntry].slice(-500);
+  return { ...profile, concepts: { ...profile.concepts, [conceptId]: updated }, activityLog, evidence };
 }
 
 const COMPONENT_KEYS = [
@@ -181,9 +307,40 @@ export function sanitizeProfile(raw) {
         .map((e) => ({ date: e.date, source: e.source.slice(0, 24) }))
         .slice(-200)
     : [];
+  const evidence = Array.isArray(raw.evidence)
+    ? raw.evidence
+        .map((e, i) => sanitizeEvidenceEntry(e, i))
+        .filter(Boolean)
+        .slice(-500)
+    : [];
+  const orchestratorRuns = Array.isArray(raw.orchestratorRuns)
+    ? raw.orchestratorRuns
+        .filter((r) => r && typeof r === "object")
+        .map((r, i) => {
+          const concepts = {};
+          if (r.concepts && typeof r.concepts === "object") {
+            for (const [id, value] of Object.entries(r.concepts)) {
+              concepts[id] = Math.round(clamp(finite(value), 0, 100));
+            }
+          }
+          const scoreN = finiteOrNull(r.score);
+          return {
+            id: typeof r.id === "string" && r.id ? r.id.slice(0, 64) : `run-${i}`,
+            goal: typeof r.goal === "string" ? r.goal.slice(0, 200) : "",
+            target: typeof r.target === "string" ? r.target.slice(0, 40) : "sde",
+            score: scoreN === null ? null : Math.round(clamp(scoreN, 0, 100)),
+            evidenceCount: Math.max(0, Math.floor(finite(r.evidenceCount))),
+            createdAt: (() => { const n = finiteOrNull(r.createdAt); return n === null ? null : Math.floor(n); })(),
+            concepts,
+          };
+        })
+        .slice(-8)
+    : [];
   return {
     activityLog,
     testWins,
+    evidence,
+    orchestratorRuns,
     personaId: typeof raw.personaId === "string" && raw.personaId ? raw.personaId : "custom",
     name: typeof raw.name === "string" && raw.name ? raw.name : "Unknown",
     stream: typeof raw.stream === "string" && raw.stream ? raw.stream : "Unknown",
@@ -196,6 +353,7 @@ export function sanitizeProfile(raw) {
     onTimeRatio: (() => { const n = finiteOrNull(raw.onTimeRatio); return n === null ? null : clamp(n, 0, 1); })(),
     experienceCounts,
     context,
+    uciInputs: sanitizeUciInputs(raw.uciInputs),
     suggestions,
     concepts,
     components,

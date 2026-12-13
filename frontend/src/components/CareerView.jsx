@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { generateCareerPath, placementScenarios } from "../lib/careerPath.js";
+import { API_BASE } from "../lib/apiBase.js";
 import JobsMap from "./JobsMap.jsx";
 
-const API = "http://localhost:8000";
+const API = API_BASE;
 
 const bandWords = (band) =>
   band === "likely" ? "Looking likely" : band === "possible" ? "Possible, worth pushing" : "An uphill one for now";

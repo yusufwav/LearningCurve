@@ -18,11 +18,12 @@ import { loadByokConfig } from "./lib/aiJudge.js";
 import CertsView from "./components/CertsView.jsx";
 import MilestoneGraph from "./components/MilestoneGraph.jsx";
 import ResourcesView from "./components/ResourcesView.jsx";
-
-const API = "http://localhost:8000";
+import IntelligenceView from "./components/IntelligenceView.jsx";
+import { API_BASE } from "./lib/apiBase.js";
 
 const TABS = [
   ["overview", "Overview"],
+  ["intelligence", "Intelligence"],
   ["admission", "Admission"],
   ["academics", "Academics"],
   ["resume", "Resume"],
@@ -180,7 +181,7 @@ export default function App() {
 
   useEffect(() => saveProfile(profile), [profile]);
   useEffect(() => {
-    fetch(`${API}/health`)
+    fetch(`${API_BASE}/health`)
       .then((r) => setBackendOnline(r.ok))
       .catch(() => setBackendOnline(false));
   }, []);
@@ -315,6 +316,17 @@ export default function App() {
                 <DailyLearning profile={profile} target={target} onPractice={() => setTab("academics")} />
               </div>
             </>
+          ) : tab === "intelligence" ? (
+            <IntelligenceView
+              profile={profile}
+              setProfile={setProfile}
+              targetKey={targetKey}
+              onNavigate={setTab}
+              onPracticeConcept={(conceptId) => {
+                setAcademicsFocus({ conceptId, nonce: Date.now() });
+                setTab("academics");
+              }}
+            />
           ) : tab === "admission" ? (
             <AdmissionView
               profile={profile}

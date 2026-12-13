@@ -1,10 +1,10 @@
 // Edge-case suite for lib/profile.js + lib/scoring.js. Run: npm test (in frontend/)
 import { PERSONAS } from "../src/lib/data.js";
 import { computeReadiness } from "../src/lib/scoring.js";
-import { applyConceptResult, deriveDocumentsComponent, deriveExperienceComponent, getConcept, recordTestWin, sanitizeProfile } from "../src/lib/profile.js";
+import { addEvidence, applyConceptResult, deriveDocumentsComponent, deriveExperienceComponent, evidenceFor, getConcept, recordTestWin, sanitizeProfile } from "../src/lib/profile.js";
 import { DIAGNOSTIC_BANK } from "../src/lib/diagnosticBank.js";
 import { INTERVIEW_BANK } from "../src/lib/interviewBank.js";
-import { academicComponentFromRisk, buildModel1Features, buildPlacementFeatures, buildRealModel1Features, streamForPlacement } from "../src/lib/features.js";
+import { academicComponentFromRisk, buildModel1Features, buildPlacementFeatures, buildRealModel1Features, buildRealModel1Provenance, streamForPlacement } from "../src/lib/features.js";
 import { applyDiagnostic, scoreDiagnostic, selectDiagnosticQuestions } from "../src/lib/diagnostic.js";
 import { applyPractice, practiceQuestionsFor, weakestConceptForTarget } from "../src/lib/practice.js";
 import { CONCEPTS, TARGETS } from "../src/lib/data.js";
@@ -180,6 +180,9 @@ const realPriya = buildRealModel1Features(priya);
 check("real mapper: Priya payload", realPriya.admission_grade === 142 && realPriya.prev_qual_grade === 142 && realPriya.sem1_approved === 5 && realPriya.sem1_enrolled === 6 && Math.abs(realPriya.sem1_approved_ratio - 5 / 6) < 1e-9 && realPriya.sem1_grade === 12.8 && realPriya.sem1_evaluations === 78 && realPriya.sem1_without_evaluations === 1 && realPriya.age_at_enrollment === 19 && realPriya.tuition_up_to_date === true && realPriya.scholarship_holder === false);
 const realArjun = buildRealModel1Features(arjun);
 check("real mapper: Arjun payload (evaluations clamp 100)", realArjun.admission_grade === 172 && realArjun.sem1_approved_ratio === 1 && realArjun.sem1_grade === 17.2 && realArjun.sem1_evaluations === 100 && realArjun.age_at_enrollment === 20);
+check("real mapper: missing inputs return null, never fabricated", buildRealModel1Features({ ...structuredClone(priya), uciInputs: null }) === null);
+const prov = buildRealModel1Provenance(priya);
+check("real mapper provenance: collected and derived labelled", prov.some((p) => p.field === "admission_grade" && p.kind === "collected") && prov.some((p) => p.field === "sem1_grade" && p.kind === "derived") && prov.every((p) => p.value !== undefined));
 
 // Diagnostic session logic
 const diagQs = selectDiagnosticQuestions(2);
@@ -343,6 +346,36 @@ check("seeded activity: irregular (many active days, no exact period-7 tiling)",
 check("mergeSeededHistory: per-key max of seed and stored counts", (() => { const merged = mergeSeededHistory({ activityLog: [{ date: "2026-12-13", conceptId: "dsa", source: "practice" }, { date: "2026-12-13", conceptId: "dsa", source: "practice" }, { date: "2026-12-13", conceptId: "dsa", source: "practice" }] }, [{ date: "2026-12-13", conceptId: "dsa", source: "practice" }, { date: "2026-12-12", conceptId: "sql", source: "quiz" }]); const on13 = merged.filter((e) => e.date === "2026-12-13").length; const on12 = merged.filter((e) => e.date === "2026-12-12").length; return on13 === 3 && on12 === 1; })());
 
 check("recordTestWin: appends dated win, sanitize drops malformed", (() => { const next = recordTestWin(structuredClone(priya), "interview"); const s = sanitizeProfile({ concepts: {}, components: {}, testWins: [{ date: "2026-12-13", source: "practice" }, { date: "bad", source: "x" }, { date: "2026-12-13" }] }); return next.testWins.at(-1).source === "interview" && next.testWins.at(-1).date === isoDay(new Date()) && s.testWins.length === 1; })());
+
+// Evidence ledger
+const base = structuredClone(priya);
+delete base.evidence;
+const withPractice = applyConceptResult(base, "python", { scoreDelta: 4, source: "academics", excerpt: "Practice set 3/4" });
+const practiceEvidence = evidenceFor(withPractice, "python");
+check("practice appends platform evidence", practiceEvidence.length === 1 && practiceEvidence[0].type === "platform_assessed" && practiceEvidence[0].score === 72);
+check("practice keeps original profile untouched", !Array.isArray(base.evidence) || base.evidence.length === 0);
+
+const claim = addEvidence(withPractice, { conceptId: "python", type: "resume_claim", source: "Resume", excerpt: "Python, pandas", score: null, confidence: 0.9 });
+const claimRows = evidenceFor(claim, "python");
+check("resume claim logged but mastery unchanged", claimRows.length === 2 && getConcept(claim, "python").mastery === 72);
+check("claim cannot inflate confidence above practice", getConcept(claim, "python").confidence <= 1);
+const duplicateClaim = addEvidence(claim, { conceptId: "python", type: "resume_claim", source: "Resume", excerpt: "Python, pandas", score: null, confidence: 0.9 });
+check("duplicate claim ignored", evidenceFor(duplicateClaim, "python").length === 2);
+
+const badEvidence = sanitizeProfile({
+  ...structuredClone(priya),
+  evidence: [
+    { conceptId: "python", type: "made_up", source: 42, excerpt: 9, score: 900, confidence: 3 },
+    { conceptId: "", type: "resume_claim" },
+    { conceptId: "sql", type: "credential_verified", source: "Certificate", score: 70, confidence: 0.8 },
+  ],
+  orchestratorRuns: Array.from({ length: 12 }, (_, i) => ({ id: `r${i}`, score: 30 + i, concepts: { python: 50 } })),
+});
+check("invalid evidence type coerced, invalid rows dropped", badEvidence.evidence.length === 2 && badEvidence.evidence[0].type === "self_reported" && badEvidence.evidence[1].score === 70);
+check("orchestrator runs capped at 8", badEvidence.orchestratorRuns.length === 8);
+
+check("ml engineer target exists with goals", TARGETS["ml-engineer"]?.conceptTargets?.["ml-basics"] === 85);
+check("new target scores without throwing", Number.isFinite(computeReadiness(arjun, "ml-engineer").index));
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;

@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { compareClaims, CLAIM_STATUS_LABELS, extractClaimedSkills } from "../lib/resumeSkills.js";
-import { deriveDocumentsComponent, recordTestWin } from "../lib/profile.js";
+import { deriveDocumentsComponent, recordTestWin, addEvidence } from "../lib/profile.js";
 import { extractResumeWithAi, loadByokConfig } from "../lib/aiJudge.js";
+import { API_BASE } from "../lib/apiBase.js";
 
-const API = "http://localhost:8000";
+const API = API_BASE;
 
 const DOCS = [
   { id: "transcript", label: "Marks transcript / 12th certificate" },
@@ -29,6 +30,22 @@ export default function ResumeView({ profile, setProfile }) {
   const [aiBusy, setAiBusy] = useState(false);
   const [aiNote, setAiNote] = useState(null); // { kind: "ok" | "err", text }
 
+  const withClaimEvidence = (prev, rows, label) => {
+    let next = prev;
+    for (const row of rows ?? []) {
+      if (!row.claimed) continue;
+      next = addEvidence(next, {
+        conceptId: row.conceptId,
+        type: "resume_claim",
+        source: "Resume analysis (unverified claim)",
+        excerpt: `${label}: ${row.matchedTerms.join(", ")}`,
+        score: null,
+        confidence: 0.25,
+      });
+    }
+    return next;
+  };
+
   const analyze = (rawText) => {
     const trimmed = String(rawText ?? "").trim();
     if (!trimmed) {
@@ -40,9 +57,10 @@ export default function ResumeView({ profile, setProfile }) {
     const result = compareClaims(profile, extracted);
     setComparison(result);
     setProfile((prev) => {
+      const withClaims = withClaimEvidence(prev, result.rows, "Resume keyword match");
       const next = {
-        ...prev,
-        components: { ...prev.components, validatedSkills: result.validatedComponent },
+        ...withClaims,
+        components: { ...withClaims.components, validatedSkills: result.validatedComponent },
       };
       return (result.validatedComponent?.score ?? 0) >= 80 ? recordTestWin(next, "resume") : next;
     });
@@ -99,9 +117,10 @@ export default function ResumeView({ profile, setProfile }) {
       const result = compareClaims(profile, merged);
       setComparison(result);
       setProfile((prev) => {
+        const withClaims = withClaimEvidence(prev, result.rows, "AI-checked resume claim");
         const next = {
-          ...prev,
-          components: { ...prev.components, validatedSkills: result.validatedComponent },
+          ...withClaims,
+          components: { ...withClaims.components, validatedSkills: result.validatedComponent },
         };
         return (result.validatedComponent?.score ?? 0) >= 80 ? recordTestWin(next, "resume") : next;
       });
