@@ -1,6 +1,6 @@
 // India zone paths generated from real state/UT boundary polygons.
 // Source: "states_india.geojson" by Mr Akshay Shinde (GitHub
-// mraxays/india-states.geojson), MIT licence — see the attribution line
+// mraxays/india-states.geojson), MIT licence, see the attribution line
 // under the map in the UI. Boundaries are unioned per zone and simplified
 // (topology-preserving, ~0.035 degrees) for display; adjacent zones share
 // the original source borders, so coverage has no gaps.

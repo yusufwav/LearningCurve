@@ -10,10 +10,10 @@ const FRIENDLY_LABELS = {
 };
 
 function getJourneyBandCopy(index) {
-  if (index >= 75) return "You're in a strong spot — keep your steady rhythm.";
+  if (index >= 75) return "You're in a strong spot, keep your steady rhythm.";
   if (index >= 55) return "You're building real momentum.";
   if (index >= 35) return "You're closer than yesterday.";
-  return "Every starting point counts — one small step tonight helps.";
+  return "Every starting point counts, one small step tonight helps.";
 }
 
 function getKnowledgeCopy(confidence) {
@@ -81,7 +81,7 @@ export default function ComponentScorecard({ result }) {
             key={g.id}
             title={`Check (${g.id}, ceiling ${g.cap}): not holding your score back right now`}
           >
-            ✓ Checked — no blockers here.
+            ✓ Checked, no blockers here.
           </p>
         ))}
 
@@ -124,7 +124,7 @@ export default function ComponentScorecard({ result }) {
 {/* Drivers deliberately not rendered: the bars themselves are the summary. */}
 
       <p className="card-foot-note">
-        Every area works together — one very low spot pulls the overall number down, and eligibility rules can set a ceiling.
+        Every area works together, one very low spot pulls the overall number down, and eligibility rules can set a ceiling.
       </p>
     </section>
   );

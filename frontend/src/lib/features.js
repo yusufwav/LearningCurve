@@ -1,4 +1,4 @@
-// Pure mappers from profile state to ML payloads. No fetch here —
+// Pure mappers from profile state to ML payloads. No fetch here,
 // Academics/Career views will call the endpoints with these payloads.
 import { CONCEPTS } from "./data.js";
 import { getConcept } from "./profile.js";
@@ -75,7 +75,7 @@ export function buildPlacementFeatures(profile) {
  * Where the profile lacks a UCI-native field, documented demo approximations
  * are used (assumed 6-unit semester load; evaluations proxied by total
  * concept attempts; age from year of study). Academics intake will replace
- * these with collected values — approximations are for the demo personas.
+ * these with collected values, approximations are for the demo personas.
  */
 export function buildRealModel1Features(profile) {
   const prior = profile?.priorPercent != null ? finiteOr(profile.priorPercent, 68) : 68;

@@ -1,6 +1,6 @@
 # LearningCurve
 
-**One skill graph that learns from seven features** — admission → academics → placement.
+**One skill graph that learns from seven features**, admission → academics → placement.
 
 AI/ML platform for the SVC AI/ML Buildathon (Education & Career Intelligence):
 AI Admission Assistant · Smart Student Management · Student Performance Prediction ·
@@ -12,11 +12,11 @@ AI Interview Preparation.
 Hackathon build in progress (solo). ML core v1 trained and verified:
 XGBoost academic-risk model, holdout AUC 0.880 on disclosed synthetic cohort
 (`backend/artifacts/metrics.json`). Placement-probability spike (Model 2) in
-`backend/experiments/` — deduped AUC 0.872 on the Indian engineering placement set.
+`backend/experiments/`, deduped AUC 0.872 on the Indian engineering placement set.
 
 ## Run locally
 
-Backend (Python 3.13 venv — system 3.15 lacks ML wheels):
+Backend (Python 3.13 venv, system 3.15 lacks ML wheels):
 
 ```powershell
 cd backend
@@ -36,9 +36,9 @@ npm run dev   # http://localhost:5173
 
 ## Layout
 
-- `backend/` — FastAPI ML API (`/predict`, `/health`, `/cohort-summary`, `/extract-resume`) + XGBoost training
-- `frontend/` — React + Vite app (skill graph, prediction panel)
-- `backend/experiments/` — placement-model spike (downloads data at runtime, bundles none)
+- `backend/`, FastAPI ML API (`/predict`, `/health`, `/cohort-summary`, `/extract-resume`) + XGBoost training
+- `frontend/`, React + Vite app (skill graph, prediction panel)
+- `backend/experiments/`, placement-model spike (downloads data at runtime, bundles none)
 
 ## Honesty notes
 

@@ -93,7 +93,7 @@ export default function JobsMap({ profile }) {
         <h3 className="fit-title" style={{ marginTop: 8 }}>Jobs near you, on the map</h3>
         <p className="adm-sub">
           Hover a province to see its name; click to zoom in and see its openings. <strong>Bigger dot = stronger fit</strong>{" "}
-          with your current skill map. Some dots are synthetic demo listings — always
+          with your current skill map. Some dots are synthetic demo listings, always
           labelled in the fine print next to the source.
           {loadState === "loading" && " Loading live listings…"}
           {loadState === "error" && " Live listings are unreachable right now, so only labelled demo listings are shown."}
@@ -101,9 +101,9 @@ export default function JobsMap({ profile }) {
         </p>
         <p className="adm-note" style={{ marginTop: 12 }}>
           {region
-            ? `Showing ${regionJobs.length} opening${regionJobs.length === 1 ? "" : "s"} in ${region.label} — click the province again (or All India) to zoom back out. `
+            ? `Showing ${regionJobs.length} opening${regionJobs.length === 1 ? "" : "s"} in ${region.label}, click the province again (or All India) to zoom back out. `
             : "All of India, up close. Click any province to zoom in. "}
-          Fit compares your current mastery with a working level (70) for each entry skill — open
+          Fit compares your current mastery with a working level (70) for each entry skill, open
           Academics or Interview to raise the exact skills a job needs. State boundaries: Akshay Shinde
           (GitHub mraxays/india-states.geojson, MIT licence).
         </p>
@@ -270,7 +270,7 @@ export default function JobsMap({ profile }) {
             </div>
             <p className="job-source">
               {selectedJob.synthetic
-                ? "Source: Synthetic demo listing · invented for this prototype — not a real opening"
+                ? "Source: Synthetic demo listing · invented for this prototype, not a real opening"
                 : `Source: ${selectedJob.source} · live listing`}
             </p>
             {!selectedJob.synthetic && selectedJob.url && (

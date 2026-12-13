@@ -117,7 +117,7 @@ export default function DayInLife({ setProfile, targetKey }) {
       <h3 className="fit-title" style={{ marginTop: 8 }}>Feel a real day in this job</h3>
       <p className="adm-sub">
         {ROLE_BLURBS[targetKey] ?? ROLE_BLURBS.sde} Pick a first day below, work its three
-        moments — the routine bit, the tough bit, and the one nobody warns you about — then
+        moments, the routine bit, the tough bit, and the one nobody warns you about, then
         answer honestly: could you see yourself doing this for the foreseeable future?
       </p>
 
@@ -139,7 +139,7 @@ export default function DayInLife({ setProfile, targetKey }) {
           </div>
           <div className="quiz-nav">
             <span className="adm-note">
-              Tasks are marked by the built-in checklist — or by your AI key (BYOK) if you saved one in Interview.
+              Tasks are marked by the built-in checklist, or by your AI key (BYOK) if you saved one in Interview.
             </span>
             <button type="button" className="btn-primary" onClick={startDay}>
               Start your new day
@@ -173,7 +173,7 @@ export default function DayInLife({ setProfile, targetKey }) {
                 />
               </label>
               <div className="quiz-nav">
-                <span className="adm-note">Real effort beats polish — interviewers (and employers) can tell.</span>
+                <span className="adm-note">Real effort beats polish, interviewers (and employers) can tell.</span>
                 <button
                   type="button"
                   className="btn-primary"
@@ -202,7 +202,7 @@ export default function DayInLife({ setProfile, targetKey }) {
               )}
               {taskResult.judgeError && (
                 <p className="feedback-missing">
-                  AI judge unavailable ({taskResult.judgeError}) — checklist score shown.
+                  AI judge unavailable ({taskResult.judgeError}), checklist score shown.
                 </p>
               )}
               <div className="quiz-nav">
@@ -250,7 +250,7 @@ export default function DayInLife({ setProfile, targetKey }) {
             />
           </label>
           <div className="quiz-nav">
-            <span className="adm-note">Saved to your profile as a completed day — it counts as evidence, not a grade.</span>
+            <span className="adm-note">Saved to your profile as a completed day, it counts as evidence, not a grade.</span>
             <button type="button" className="btn-primary" disabled={rating === 0} onClick={finishDay}>
               Save reflection
             </button>
@@ -261,11 +261,11 @@ export default function DayInLife({ setProfile, targetKey }) {
       {phase === "done" && (
         <div className="day-done" aria-live="polite">
           <p className="result-line">
-            Day complete: <strong>{scenario.title}</strong> — task average {average}/100, and you rated
+            Day complete: <strong>{scenario.title}</strong>, task average {average}/100, and you rated
             it <strong>{rating}/5</strong> for "could I do this for years?".
-            {rating >= 4 && " That's a strong signal — let it steer your practice priorities."}
-            {rating === 3 && " A maybe is useful data too — try another day type before deciding."}
-            {rating <= 2 && " Learning that early is a win, not a failure — better now than after accepting an offer."}
+            {rating >= 4 && " That's a strong signal, let it steer your practice priorities."}
+            {rating === 3 && " A maybe is useful data too, try another day type before deciding."}
+            {rating <= 2 && " Learning that early is a win, not a failure, better now than after accepting an offer."}
           </p>
           {reflection.trim() && <p className="feedback-covered">You wrote: “{reflection.trim()}”</p>}
           <div className="quiz-nav">
