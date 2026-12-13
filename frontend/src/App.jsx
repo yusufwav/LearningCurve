@@ -15,6 +15,8 @@ import CareerView from "./components/CareerView.jsx";
 import FacultyView from "./components/FacultyView.jsx";
 import DailyLearning, { ReminderToast } from "./components/DailyLearning.jsx";
 import CertsView from "./components/CertsView.jsx";
+import MilestoneGraph from "./components/MilestoneGraph.jsx";
+import ResourcesView from "./components/ResourcesView.jsx";
 
 const API = "http://localhost:8000";
 
@@ -24,7 +26,7 @@ const TABS = [
   ["academics", "Academics"],
   ["resume", "Resume"],
   ["career", "Career & Path"],
-  ["certs", "Certifications"],
+  ["resources", "Resources"],
   ["interview", "Interview"],
   ["faculty", "Faculty"],
 ];
@@ -312,11 +314,19 @@ export default function App() {
           ) : tab === "resume" ? (
             <ResumeView profile={profile} setProfile={setProfile} />
           ) : tab === "interview" ? (
-            <InterviewView profile={profile} setProfile={setProfile} target={target} />
+            <InterviewView profile={profile} setProfile={setProfile} target={target} targetKey={targetKey} />
           ) : tab === "career" ? (
-            <CareerView profile={profile} setProfile={setProfile} target={target} targetKey={targetKey} result={result} onNavigate={setTab} />
-          ) : tab === "certs" ? (
-            <CertsView profile={profile} target={target} targetKey={targetKey} />
+            <CareerView profile={profile} target={target} result={result} onNavigate={setTab} />
+          ) : tab === "resources" ? (
+            <>
+              <MilestoneGraph profile={profile} />
+              <section className="page-section" aria-label="Certifications">
+                <CertsView profile={profile} target={target} targetKey={targetKey} />
+              </section>
+              <section className="page-section" aria-label="Learn interactively elsewhere">
+                <ResourcesView />
+              </section>
+            </>
           ) : tab === "faculty" ? (
             <FacultyView profile={profile} result={result} />
           ) : (

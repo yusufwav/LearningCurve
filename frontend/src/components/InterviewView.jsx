@@ -4,6 +4,7 @@ import { getConcept } from "../lib/profile.js";
 import { applyInterviewAnswer, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget } from "../lib/interview.js";
 import { computeDeliveryMetrics, describeDelivery } from "../lib/voiceMetrics.js";
 import { clearByokConfig, DECISION_PRESETS, judgeAnswer, loadByokConfig, saveByokConfig } from "../lib/aiJudge.js";
+import DayInLife from "./DayInLife.jsx";
 
 function estimatePitch(buf, sampleRate) {
   const step = 2;
@@ -25,7 +26,7 @@ function estimatePitch(buf, sampleRate) {
   return bestCorr >= 0.35 && bestLag > 0 ? sr / bestLag : null;
 }
 
-export default function InterviewView({ profile, setProfile, target }) {
+export default function InterviewView({ profile, setProfile, target, targetKey }) {
   const defaultConcept = useMemo(
     () => weakestConceptForTarget(profile, target),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -263,6 +264,7 @@ export default function InterviewView({ profile, setProfile, target }) {
   const diff = lastResult ? lastResult.scored.score - lastResult.pre : 0;
 
   return (
+    <>
     <section className="card interview-card">
       <span className="eyebrow">Interview practice</span>
       <h2 className="adm-title">Calm interview practice</h2>
@@ -559,5 +561,10 @@ export default function InterviewView({ profile, setProfile, target }) {
         </div>
       )}
     </section>
+
+    <section className="daylife-section" aria-label="Day in the life simulator">
+      <DayInLife setProfile={setProfile} targetKey={targetKey} />
+    </section>
+    </>
   );
 }
