@@ -4,13 +4,18 @@ Run:  uvicorn app:app --reload --port 8000     (from backend/)
 Docs: http://localhost:8000/docs
 """
 import json
+import os
+import threading
+import time
 from pathlib import Path
 
 import joblib
 import pandas as pd
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import FastAPI, UploadFile, File, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, ValidationError
+
+import orchestrator
 
 ARTIFACTS = Path(__file__).parent / "artifacts"
 MODEL_PATH = ARTIFACTS / "model.joblib"
@@ -22,9 +27,23 @@ UCI_MODEL_PATH = ARTIFACTS / "uci_model.joblib"
 UCI_METRICS_PATH = ARTIFACTS / "uci_metrics.json"
 
 app = FastAPI(title="LearningCurve ML API")
+
+# Explicit CORS allowlist. Set FRONTEND_ORIGINS="https://app.example.com,..."
+# for a deployment; the localhost defaults cover Vite dev/preview. A literal
+# "*" is honoured only when the operator sets it deliberately.
+_origins_env = os.environ.get("FRONTEND_ORIGINS", "").strip()
+if _origins_env == "*":
+    _ALLOWED_ORIGINS = ["*"]
+elif _origins_env:
+    _ALLOWED_ORIGINS = [o.strip() for o in _origins_env.split(",") if o.strip()]
+else:
+    _ALLOWED_ORIGINS = [
+        "http://localhost:5173", "http://127.0.0.1:5173",
+        "http://localhost:4173", "http://127.0.0.1:4173",
+    ]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # local hackathon demo (Vite on :5173)
+    allow_origins=_ALLOWED_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -71,8 +90,19 @@ class StudentFeatures(BaseModel):
 
 @app.get("/health")
 def health():
+    import job_intel
+
+    reqs = job_intel.load_snapshot()
     return {
         "status": "ok",
+        "features": {
+            "synthetic_risk": _model is not None,
+            "uci_risk": _uci_model is not None,
+            "placement": _placement_model is not None,
+            "orchestrator": True,
+            "orchestrator_server_key": bool(os.environ.get("OPENROUTER_API_KEY")),
+            "job_snapshot": bool(reqs.get("count")),
+        },
         "model_loaded": _model is not None,
         "holdout_auc": _metrics.get("holdout_auc"),
         "holdout_accuracy": _metrics.get("holdout_accuracy"),
@@ -80,7 +110,82 @@ def health():
         "placement_holdout_auc": _placement_metrics.get("holdout_auc"),
         "uci_model_loaded": _uci_model is not None,
         "uci_holdout_auc": _uci_metrics.get("primary", {}).get("holdout_auc"),
+        "job_snapshot": {
+            "count": reqs.get("count", 0),
+            "retrieved_at": reqs.get("retrieved_at"),
+            "sources": reqs.get("attribution", ""),
+        },
+        "cors_origins": _ALLOWED_ORIGINS,
     }
+
+
+# --------------------------------------------------------------- orchestrator
+ORCHESTRATOR_MODEL = os.environ.get("ORCHESTRATOR_MODEL", "meta/muse-ember-1.1:free")
+_RATE_LOCK = threading.Lock()
+_RATE_HITS: dict[str, list[float]] = {}
+
+
+def _rate_ok(key: str, limit: int = 10, window: float = 60.0) -> bool:
+    now = time.monotonic()
+    with _RATE_LOCK:
+        hits = [t for t in _RATE_HITS.get(key, []) if now - t < window]
+        if len(hits) >= limit:
+            _RATE_HITS[key] = hits
+            return False
+        hits.append(now)
+        _RATE_HITS[key] = hits
+    return True
+
+
+class OrchestrateRequest(BaseModel):
+    student: dict
+    goal: str = Field(..., min_length=3, max_length=800)
+    target: str = "sde"
+    available_hours_per_week: float = Field(6, ge=0.5, le=40)
+    resume_text: str = ""
+    api_key: str | None = None  # optional BYOK for the demo; never stored/logged
+    model: str | None = None
+
+
+@app.post("/orchestrate")
+def orchestrate(req: OrchestrateRequest, request: Request):
+    """One goal -> relevant specialist tools -> validated, explainable result.
+
+    The client supplies the sanitized student snapshot (localStorage remains
+    the source of truth). Scoring/gaps/ordering are deterministic; the optional
+    LLM only extracts verified resume excerpts and writes a grounded note.
+    """
+    client = (request.client.host if request.client else "local") + "|orchestrate"
+    if not _rate_ok(client):
+        raise HTTPException(429, "Too many orchestration requests, wait a minute and retry.")
+    if len(json.dumps(req.student)) > 500_000:
+        raise HTTPException(413, "Student snapshot too large.")
+    if not isinstance(req.student.get("concepts"), dict):
+        raise HTTPException(422, "student.concepts is required")
+    key = (os.environ.get("OPENROUTER_API_KEY") or req.api_key or "").strip()
+    try:
+        return orchestrator.run_orchestration(
+            profile=req.student,
+            goal=req.goal,
+            target=req.target,
+            hours=req.available_hours_per_week,
+            resume_text=req.resume_text[:12000],
+            api_key=key,
+            model=(req.model or ORCHESTRATOR_MODEL),
+        )
+    except Exception as exc:  # never leak internals; the trace stays deterministic
+        raise HTTPException(500, f"Orchestration failed safely: {type(exc).__name__}")
+
+
+@app.get("/job-requirements")
+def job_requirements(target: str = "sde"):
+    import job_intel
+
+    if target not in job_intel.BASELINE:
+        raise HTTPException(422, f"unknown target '{target}'")
+    reqs = job_intel.requirements_for(target)
+    return {**reqs, "freshness": job_intel.freshness_note(reqs)}
+
 
 
 @app.post("/predict")
@@ -111,7 +216,17 @@ def predict(s: StudentFeatures):
         }
         for _, f, _, rp in drivers[:3]
     ]
-    return {"risk_probability": round(proba, 4), "risk_band": band, "top_drivers": top}
+    return {
+        "risk_probability": round(proba, 4),
+        "risk_band": band,
+        "top_drivers": top,
+        "model_scope": {
+            "kind": "synthetic simulator",
+            "dataset": "3,000 programmed student records generated by train_model.py",
+            "auc_meaning": "AUC 0.880 measures how well the model reproduces the simulator's own risk formula, not real student outcomes.",
+            "appropriate_use": "Pipeline and UI demonstration only. Do not headline this as real-world predictive performance.",
+        },
+    }
 
 
 # Support-need thresholds for the Faculty view (aggregate shares only).
@@ -245,6 +360,13 @@ def placement(f: PlacementFeatures):
         "placement_band": _placement_band(proba),
         "drivers": drivers,
         "model_holdout_auc": _placement_metrics.get("holdout_auc"),
+        "model_scope": {
+            "kind": "dataset-specific placement signal",
+            "dataset": "1,137 deduplicated Indian engineering placement records (4 features)",
+            "auc_meaning": "Holdout AUC 0.872 on one institution-style dataset, not a validated employment probability.",
+            "appropriate_use": "Exploratory comparison for the Indian engineering context. Show as a signal, never as a chance of being hired.",
+            "limitations": "Narrow features (CGPA, internships, backlog history, stream) and one population; not validated elsewhere.",
+        },
     }
 
 
@@ -410,6 +532,14 @@ def predict_real(f: RealStudentFeatures):
         "drivers": drivers,
         "model_holdout_auc": _uci_metrics.get("primary", {}).get("holdout_auc"),
         "dataset": "UCI Predict Students Dropout (real, sem1-only)",
+        "prediction_point": "End of semester 1. This is not a prediction for a student at any other stage.",
+        "model_scope": {
+            "kind": "real-data research model",
+            "population": "3,630 higher-education students in the UCI dataset (Dropout vs Graduate; Enrolled excluded from primary training)",
+            "auc_meaning": "Holdout AUC 0.920 applies to inputs drawn from the dataset's semester-1 feature distribution.",
+            "proxy_warning": "If the caller substitutes profile-derived values for UCI fields, the original AUC does not transfer. The UI labels approximated inputs.",
+            "appropriate_use": "Research/demo early-warning signal with visible uncertainty, never an admission or eligibility verdict.",
+        },
     }
 
 

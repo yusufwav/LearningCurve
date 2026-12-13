@@ -25,3 +25,6 @@ backend/artifacts/cohort.csv
 # misc
 .DS_Store
 Thumbs.db
+
+# complexity build plan (local only)
+PLAN-COMPLEXITY.md
