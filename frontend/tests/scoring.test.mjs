@@ -12,7 +12,7 @@ import { compareClaims, extractClaimedSkills } from "../src/lib/resumeSkills.js"
 import { applyInterviewAnswer, normalizeNumberWords, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget as interviewWeakest } from "../src/lib/interview.js";
 import { DECISION_PRESETS, decisionsUrl, isDeciderModel, isReasoningModel, parseInterviewDecision, parseDecisionResume, parseJudgeJson, parseResumeJson } from "../src/lib/aiJudge.js";
 import { DAY_SCENARIOS, ROLE_BLURBS, scoreDayTask } from "../src/lib/dayInLife.js";
-import { CONCEPT_RESOURCES, isoDay, lastNDaysActivity, nextHourLabel, reminderSuggestion, todaysSuggestion } from "../src/lib/daily.js";
+import { buildYearGrid, CONCEPT_RESOURCES, isoDay, lastNDaysActivity, nextHourLabel, reminderSuggestion, todaysSuggestion } from "../src/lib/daily.js";
 import { CERTS_BY_TARGET, certsForTarget, readinessForCert } from "../src/lib/certifications.js";
 import { MILESTONES, evaluateMilestones, layoutMilestones } from "../src/lib/knowledgeGraph.js";
 import { computeDeliveryMetrics, describeDelivery } from "../src/lib/voiceMetrics.js";
@@ -335,6 +335,8 @@ check("layoutMilestones: tidy tree (root top, depths descend), in-bounds, 0 edge
 check("reminderSuggestion: second-weakest differs from today's suggestion (Priya/SDE ml)", reminderSuggestion(priya, TARGETS.sde).conceptId === "ml-basics" && reminderSuggestion(priya, TARGETS.sde).conceptId !== todaysSuggestion(priya, TARGETS.sde).conceptId);
 
 check("seeded personas carry a year of activity history", PERSONAS.every((p) => (p.activityLog ?? []).length >= 300) && lastNDaysActivity(PERSONAS[0], 364).length === 364);
+
+check("buildYearGrid: exact 53x7 rectangle, exactly one today cell", (() => { const t = new Date(2026, 11, 13); const g = buildYearGrid({ activityLog: [{ date: "2026-12-13", conceptId: "dsa" }] }, t); const flat = g.weeks.flat(); return g.weeks.length === 53 && g.weeks.every((w) => w.length === 7) && flat.length === 371 && flat.filter((d) => d.isToday).length === 1 && flat.find((d) => d.isToday).count === 1 && new Date(`${g.weeks[0][0].date}T12:00:00`).getDay() === 0; })());
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
