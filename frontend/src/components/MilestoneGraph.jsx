@@ -20,14 +20,14 @@ export default function MilestoneGraph({ profile }) {
     () => evaluateMilestones(profile, manualDone),
     [profile, manualDone]
   );
-  const doneCount = milestones.filter((m) => m.status === "done").length;
+  const doneCount = milestones.filter((m) => m.status === "done" && m.id !== "root").length;
   const firstReady =
     milestones.find((m) => m.status === "ready") ?? milestones.find((m) => m.id === "internship");
   const [selectedId, setSelectedId] = useState(firstReady?.id ?? milestones[0].id);
   const selected = milestones.find((m) => m.id === selectedId) ?? milestones[0];
   const byId = Object.fromEntries(milestones.map((m) => [m.id, m]));
   const layout = useMemo(() => layoutMilestones(), []);
-  const posOf = (m) => layout[m.id] ?? { x: m.x, y: m.y };
+  const posOf = (m) => layout.positions[m.id] ?? { x: 500, y: 360 };
 
   const toggleManual = (id) => {
     setManualDone((prev) => {
@@ -44,32 +44,31 @@ export default function MilestoneGraph({ profile }) {
       <span className="eyebrow">Career map · the long game</span>
       <h3 className="fit-title" style={{ marginTop: 8 }}>Your career bingo card — as a graph</h3>
       <p className="adm-sub">
-        Not a checklist: a web of directions. White nodes are already earned from your profile
-        evidence, amber nodes are unlocked and ready to chase, dark nodes are still behind their
-        prerequisites. Tap any node to see what it takes and what it unlocks.
+        Not a checklist: a tree of directions growing out of where you are today. White nodes are
+        already earned from your profile evidence; black nodes are still ahead of you. Tap any
+        node to see what it is, what it needs, and what it unlocks.
       </p>
       <p className="adm-note" style={{ marginTop: 10 }}>
-        {doneCount} of {milestones.length} milestones lit
+        {doneCount} of {milestones.length - 1} milestones lit (white)
         {milestones.find((m) => m.status === "ready") &&
           ` · next up: ${milestones.find((m) => m.status === "ready").label}`}
       </p>
 
       <svg
         className="kg-svg"
-        viewBox="0 0 1000 740"
+        viewBox={`0 0 ${layout.w} ${layout.h}`}
         role="img"
-        aria-label={`Career milestone graph. ${doneCount} of ${milestones.length} milestones completed.`}
+        aria-label={`Career milestone tree. ${doneCount} of ${milestones.length - 1} milestones completed. Click a node for details.`}
       >
-        {milestones.flatMap((m) =>
-          m.requires.map((reqId) => {
-            const from = byId[reqId];
-            if (!from) return null;
-            const a = posOf(from);
+        {milestones
+          .filter((m) => m.parent)
+          .map((m) => {
+            const a = posOf(byId[m.parent]);
             const b = posOf(m);
-            const lit = m.status !== "locked" && from.status === "done";
+            const lit = m.status !== "locked" && byId[m.parent]?.status === "done";
             return (
               <line
-                key={`${reqId}-${m.id}`}
+                key={`${m.parent}-${m.id}`}
                 x1={a.x}
                 y1={a.y}
                 x2={b.x}
@@ -77,8 +76,7 @@ export default function MilestoneGraph({ profile }) {
                 className={lit ? "kg-edge lit" : "kg-edge"}
               />
             );
-          })
-        )}
+          })}
         {milestones.map((m) => {
           const p = posOf(m);
           const isSel = m.id === selectedId;
@@ -90,12 +88,7 @@ export default function MilestoneGraph({ profile }) {
               role="button"
               aria-label={`${m.label}: ${m.status}`}
             >
-              {isSel && <circle cx={p.x} cy={p.y} r="34" className="kg-ring" />}
-              <circle cx={p.x} cy={p.y} r="24" className="kg-main" />
-              {m.status !== "locked" && <circle cx={p.x} cy={p.y} r="6" className="kg-center" />}
-              <text x={p.x} y={p.y + 44} textAnchor="middle" className="kg-label">
-                {m.label}
-              </text>
+              <circle cx={p.x} cy={p.y} r={m.id === "root" ? 27 : 21} className="kg-main" />
             </g>
           );
         })}

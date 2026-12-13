@@ -736,22 +736,11 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .kg-edge.lit { stroke: var(--accent); stroke-width: 2; }
 .kg-node { cursor: pointer; }
 .kg-main {
-  fill: #101114; stroke: rgba(255, 255, 255, 0.3); stroke-width: 1.6;
+  fill: #000000; stroke: #ffffff; stroke-width: 1.8;
   transition: fill 0.4s ease, stroke 0.4s ease;
 }
-.kg-node.done .kg-main { stroke: #ffffff; }
-.kg-node.ready .kg-main { stroke: var(--accent); }
-.kg-node.locked .kg-main { stroke: rgba(255, 255, 255, 0.18); }
-.kg-node .kg-center { fill: #ffffff; stroke: none; }
-.kg-node.ready .kg-center { fill: var(--accent); }
-.kg-node .kg-ring { fill: none; stroke: rgba(255, 255, 255, 0.4); stroke-width: 1.2; stroke-dasharray: 3 5; }
-.kg-node.selected .kg-main { stroke-width: 3; }
-.kg-label {
-  fill: var(--text-muted); font-family: var(--font-mono); font-size: 12.5px;
-  letter-spacing: 0.01em; pointer-events: none;
-}
-.kg-node.done .kg-label { fill: var(--text); }
-.kg-node.ready .kg-label { fill: var(--text); }
+.kg-node.done .kg-main { fill: #ffffff; stroke: #ffffff; }
+.kg-node.selected .kg-main { fill: var(--accent); stroke: var(--accent); }
 .kg-detail { margin-top: 8px; }
 
 .page-section { margin-top: 36px; }
