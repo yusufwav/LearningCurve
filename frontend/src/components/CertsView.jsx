@@ -149,7 +149,7 @@ export default function CertsView({ profile, target, targetKey }) {
               Prices checked against provider list prices, confirm before paying. LearningCurve
               earns nothing from these links.
             </p>
-            <div className="quiz-nav" style={{ marginTop: 16 }}>
+            <div className="quiz-nav" style={{ marginTop: 16, justifyContent: "center" }}>
               <span className="adm-note">
                 {earned.has(cert.id)
                   ? "On your career map above."

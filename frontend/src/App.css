@@ -830,6 +830,14 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .byok-panel { text-align: center; }
 .byok-panel input { text-align: left; }
 
+/* ---------- scrollbar: black track, grey thumb, amber on hover ---------- */
+html { scrollbar-color: #3d3d46 #000000; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: #000000; }
+::-webkit-scrollbar-thumb { background: #3d3d46; border-radius: 999px; border: 2px solid #000000; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+::-webkit-scrollbar-corner { background: #000000; }
+
 /* ---------- admission diagnostic ---------- */
 .admission-card { max-width: 860px; }
 .card h2.adm-title { font-size: 26px; margin: 8px 0 0; }
