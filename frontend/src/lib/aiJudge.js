@@ -107,28 +107,21 @@ export function isReasoningModel(modelId) {
 export const DECISION_PRESETS = [
   {
     id: "pplx-decider-flash",
-    label: "Decision model · Perplexity Decider Flash v1.3 (free)",
+    label: "Decider Flash (free)",
     baseUrl: "https://openrouter.ai/api/v1",
     model: "perplexity/pplx-decider-flash-v1.3:free",
     hint: "Perplexity's decision model on OpenRouter's Decisions API. Free. Typed verdicts instead of chat text.",
   },
   {
-    id: "sonar-reasoning",
-    label: "Decision-style · Sonar Reasoning Pro",
-    baseUrl: "https://openrouter.ai/api/v1",
-    model: "perplexity/sonar-reasoning-pro",
-    hint: "Perplexity's reasoning model — closest listed equivalent to a decider. Paid, very cheap per call.",
-  },
-  {
     id: "nemotron-free",
-    label: "Free reasoning · Nemotron 30B (free)",
+    label: "Nemotron (free)",
     baseUrl: "https://openrouter.ai/api/v1",
     model: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
     hint: "Free reasoning model on OpenRouter (rate limits apply).",
   },
   {
     id: "muse-free",
-    label: "Free + structured · Muse Ember 1.1 (free)",
+    label: "Muse Ember (free)",
     baseUrl: "https://openrouter.ai/api/v1",
     model: "meta/muse-ember-1.1:free",
     hint: "Free and reliably returns clean JSON verdicts.",
