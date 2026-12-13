@@ -311,11 +311,26 @@ check("certs: every target has 4+ certs, sorted cheapest-first, all with listing
 check("readinessForCert: Priya fcc-js readiness from python+dsa mean", readinessForCert(priya, CERTS_BY_TARGET.sde[0]) === Math.round((68 + 38) / 2));
 
 // Knowledge graph integrity + evaluation
-check("milestones: unique ids, all requires resolve, no self-loops", (() => { const ids = new Set(MILESTONES.map((m) => m.id)); return ids.size === MILESTONES.length && MILESTONES.every((m) => m.requires.every((r) => ids.has(r) && r !== m.id)); })());
+check("milestones: unique ids, single parent each, all parents resolve to root", (() => { const ids = new Set(MILESTONES.map((m) => m.id)); return ids.size === MILESTONES.length && MILESTONES.every((m) => m.parent === null || ids.has(m.parent)) && MILESTONES.filter((m) => m.parent === null).length === 1; })());
 check("evaluateMilestones: Arjun python+dsa done, Priya python not done (68<70)", (() => { const a = evaluateMilestones(arjun).find((m) => m.id === "dsa-core"); const p = evaluateMilestones(priya).find((m) => m.id === "python-basics"); return a.status === "done" && p.status !== "done"; })());
 check("evaluateMilestones: manual mark completes a cert node and unlocks dependents", (() => { const before = evaluateMilestones(arjun).find((m) => m.id === "cloud-cert"); const after = evaluateMilestones(arjun, new Set(["cloud-cert"])).find((m) => m.id === "cloud-cert"); return before.status !== "done" && after.status === "done"; })());
 
-check("layoutMilestones: layered (foundations below goals), in-bounds, unique spots", (() => { const l = layoutMilestones(); const ids = Object.keys(l); return ids.length === MILESTONES.length && l["python-basics"].level === 0 && l["python-basics"].y > l["dsa-core"].y && l["dsa-core"].y > l["first-offer"].y && ids.every((id) => l[id].x >= 60 && l[id].x <= 940 && l[id].y >= 60 && l[id].y <= 700) && new Set(ids.map((id) => `${l[id].x},${l[id].y}`)).size === ids.length; })());
+check("layoutMilestones: tidy tree (root top, depths descend), in-bounds, 0 edge crossings", (() => {
+  const { w, h, positions: pos } = layoutMilestones();
+  const ids = Object.keys(pos);
+  const orient = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+  const edges = MILESTONES.filter((m) => m.parent).map((m) => [m.parent, m.id]);
+  let crossings = 0;
+  for (let i = 0; i < edges.length; i++) for (let j = i + 1; j < edges.length; j++) {
+    const [a, b] = edges[i]; const [c, d] = edges[j];
+    if (a === c || a === d || b === c || b === d) continue; // shared endpoint
+    const p1 = pos[a], p2 = pos[b], p3 = pos[c], p4 = pos[d];
+    const o1 = orient(p1, p2, p3); const o2 = orient(p1, p2, p4);
+    const o3 = orient(p3, p4, p1); const o4 = orient(p3, p4, p2);
+    if (((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0))) crossings++;
+  }
+  return ids.length === MILESTONES.length && pos.root.depth === 0 && pos["python-basics"].depth === 1 && pos["python-basics"].y > pos.root.y && pos["dsa-core"].y > pos["python-basics"].y && ids.every((id) => pos[id].x >= 40 && pos[id].x <= w - 40 && pos[id].y >= 40 && pos[id].y <= h - 40) && crossings === 0;
+})());
 
 check("reminderSuggestion: second-weakest differs from today's suggestion (Priya/SDE ml)", reminderSuggestion(priya, TARGETS.sde).conceptId === "ml-basics" && reminderSuggestion(priya, TARGETS.sde).conceptId !== todaysSuggestion(priya, TARGETS.sde).conceptId);
 
