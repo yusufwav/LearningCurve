@@ -36,7 +36,7 @@ export function summariseFairnessSlices(slices = []) {
   };
 }
 
-/** The current student's three weakest topics, a mentor's starting point. */
+/** The current student's three weakest topics — a mentor's starting point. */
 export function weakestProfileConcepts(profile, count = 3) {
   return CONCEPTS.map(({ id, label }) => ({ conceptId: id, label, ...getConcept(profile, id) }))
     .sort((a, b) => a.mastery - b.mastery || a.label.localeCompare(b.label))
@@ -47,13 +47,13 @@ export function weakestProfileConcepts(profile, count = 3) {
 export function supportNotes(profile) {
   const notes = [];
   if (profile?.attendance != null && profile.attendance < 75) {
-    notes.push(`Attendance is at ${profile.attendance}%, worth a gentle check-in on what's getting in the way.`);
+    notes.push(`Attendance is at ${profile.attendance}% — worth a gentle check-in on what's getting in the way.`);
   }
   if (profile?.arrears != null && profile.arrears > 0) {
-    notes.push(`${profile.arrears} active backlog${profile.arrears === 1 ? "" : "s"}, clearing these lifts both gates and confidence.`);
+    notes.push(`${profile.arrears} active backlog${profile.arrears === 1 ? "" : "s"} — clearing these lifts both gates and confidence.`);
   }
   if (profile?.studyHoursWeek != null && profile.studyHoursWeek < 4) {
-    notes.push(`Study time is about ${profile.studyHoursWeek}h/week, small daily slots beat weekend marathons.`);
+    notes.push(`Study time is about ${profile.studyHoursWeek}h/week — small daily slots beat weekend marathons.`);
   }
   return notes;
 }

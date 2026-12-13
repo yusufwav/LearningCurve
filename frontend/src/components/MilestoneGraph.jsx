@@ -42,7 +42,7 @@ export default function MilestoneGraph({ profile }) {
   return (
     <div className="card kg-card">
       <span className="eyebrow">Career map · the long game</span>
-      <h3 className="fit-title" style={{ marginTop: 8 }}>Your career bingo card, as a graph</h3>
+      <h3 className="fit-title" style={{ marginTop: 8 }}>Your career bingo card — as a graph</h3>
       <p className="adm-sub">
         Not a checklist: a tree of directions growing out of where you are today. White nodes are
         already earned from your profile evidence; black nodes are still ahead of you. Tap any
@@ -102,7 +102,7 @@ export default function MilestoneGraph({ profile }) {
             {selected.status === "done"
               ? "Earned"
               : selected.status === "ready"
-                ? "Unlocked, ready to chase"
+                ? "Unlocked — ready to chase"
                 : "Still locked"}
           </p>
           <p className="cert-section-head">Evidence on your map</p>

@@ -32,7 +32,7 @@ export default function ResumeView({ profile, setProfile }) {
   const analyze = (rawText) => {
     const trimmed = String(rawText ?? "").trim();
     if (!trimmed) {
-      setError("Paste your resume text first, or upload a PDF, then tap Analyze.");
+      setError("Paste your resume text first, or upload a PDF — then tap Analyze.");
       return;
     }
     setError("");
@@ -59,7 +59,7 @@ export default function ResumeView({ profile, setProfile }) {
       const data = await res.json();
       setText(data.text_preview ?? "");
     } catch {
-      setError("Couldn't read that PDF just now (is the backend on?). Pasting the text works exactly the same, copy your resume text into the box and tap Analyze.");
+      setError("Couldn't read that PDF just now (is the backend on?). Pasting the text works exactly the same — copy your resume text into the box and tap Analyze.");
     } finally {
       setBusy(false);
     }
@@ -72,7 +72,7 @@ export default function ResumeView({ profile, setProfile }) {
     if (!cfg?.apiKey) {
       setAiNote({
         kind: "err",
-        text: "No AI key saved yet, add one in the Interview tab's “AI marking with your own key” panel; the same key is reused here.",
+        text: "No AI key saved yet — add one in the Interview tab's “AI marking with your own key” panel; the same key is reused here.",
       });
       return;
     }
@@ -106,7 +106,7 @@ export default function ResumeView({ profile, setProfile }) {
     } catch (err) {
       setAiNote({
         kind: "err",
-        text: `AI re-check failed (${err?.message ?? "unknown error"}), checklist result unchanged.`,
+        text: `AI re-check failed (${err?.message ?? "unknown error"}) — checklist result unchanged.`,
       });
     } finally {
       setAiBusy(false);
@@ -133,7 +133,7 @@ export default function ResumeView({ profile, setProfile }) {
       <h2 className="adm-title">Does your resume match your real skills?</h2>
       <p className="adm-sub">
         Paste your resume (or upload a PDF). We'll spot the skills you claim and compare them
-        with what you've actually practised on your skill map, so nothing on paper outruns the proof.
+        with what you've actually practised on your skill map — so nothing on paper outruns the proof.
       </p>
 
       <label className="adm-field resume-label" style={{ marginTop: 22 }}>

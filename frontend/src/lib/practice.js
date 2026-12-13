@@ -12,7 +12,7 @@ export function practiceQuestionsFor(conceptId) {
 /**
  * Apply practice answers to a profile (returns a NEW profile):
  * +6 mastery per correct answer, -2 per wrong (smaller stakes than the
- * admission diagnostic, practice is low-pressure by design).
+ * admission diagnostic — practice is low-pressure by design).
  */
 export function applyPractice(profile, questions, answers) {
   let next = profile;
@@ -27,7 +27,7 @@ export function applyPractice(profile, questions, answers) {
   return next;
 }
 
-/** Concept with the largest goal gap for a target, the sensible default drill. */
+/** Concept with the largest goal gap for a target — the sensible default drill. */
 export function weakestConceptForTarget(profile, target) {
   let bestId = CONCEPTS[0].id;
   let bestGap = -Infinity;

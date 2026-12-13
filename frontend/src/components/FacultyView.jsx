@@ -14,7 +14,7 @@ const FACTOR_LABELS = {
 };
 
 const pct = (v, digits = 0) =>
-  v === null || v === undefined ? "-" : `${(v * 100).toFixed(digits)}%`;
+  v === null || v === undefined ? "—" : `${(v * 100).toFixed(digits)}%`;
 
 export default function FacultyView({ profile, result }) {
   const [cohort, setCohort] = useState({ state: "loading", data: null });
@@ -68,7 +68,7 @@ export default function FacultyView({ profile, result }) {
       <span className="eyebrow">Faculty · mentors</span>
       <h2 className="adm-title">The class picture, without naming anyone</h2>
       <p className="adm-sub">
-        Aggregate patterns only, where support is needed most, and proof that the risk model
+        Aggregate patterns only — where support is needed most, and proof that the risk model
         treats different groups even-handedly. No student is ever ranked or labelled here.
       </p>
 
@@ -78,7 +78,7 @@ export default function FacultyView({ profile, result }) {
         </h3>
         <p className="adm-sub">
           Readiness {result.index}/100 for {result.targetLabel}
-          {bindingGate ? `, held back by: ${bindingGate.message}` : ", no gates binding right now"}.
+          {bindingGate ? ` — held back by: ${bindingGate.message}` : " — no gates binding right now"}.
           Weakest topics right now:{" "}
           <strong>{weakest.map((c) => `${c.label} (${c.mastery})`).join(" · ")}</strong>.
         </p>
@@ -95,7 +95,7 @@ export default function FacultyView({ profile, result }) {
         <h3 className="fit-title" style={{ marginTop: 0 }}>Where the class needs support</h3>
         <p className="adm-sub">
           Demo cohort notice: these bars come from the app&apos;s synthetic simulator class
-          (3,000 generated students), they show the shape of the mentor view. A real deployment
+          (3,000 generated students) — they show the shape of the mentor view. A real deployment
           would swap in anonymised college aggregates.
         </p>
 
@@ -158,7 +158,7 @@ export default function FacultyView({ profile, result }) {
       </div>
 
       <div className="risk-panel">
-        <h3 className="fit-title" style={{ marginTop: 0 }}>Fairness audit, real data</h3>
+        <h3 className="fit-title" style={{ marginTop: 0 }}>Fairness audit — real data</h3>
         <p className="adm-sub">
           The dropout model never sees gender or programme. This panel checks, on 726 held-out
           real UCI students it never trained on, whether it catches at-risk students equally well
@@ -169,7 +169,7 @@ export default function FacultyView({ profile, result }) {
         {fairness.state === "loading" && <p className="result-line">Loading fairness audit…</p>}
         {fairness.state === "error" && (
           <p className="risk-error">
-            The fairness summary isn&apos;t available right now, it needs the backend&apos;s UCI
+            The fairness summary isn&apos;t available right now — it needs the backend&apos;s UCI
             metrics file. The class panel above is unaffected.
           </p>
         )}
@@ -189,7 +189,7 @@ export default function FacultyView({ profile, result }) {
             ))}
             <p className="result-line">
               Gender gap in recall:{" "}
-              <strong>{fairnessSummary.genderRecallGapPts} pts</strong>, the model catches
+              <strong>{fairnessSummary.genderRecallGapPts} pts</strong> — the model catches
               struggling students at the same rate in both groups, even though the underlying
               dropout rates differ.
               {fairnessSummary.courseCount > 0 && fairnessSummary.courseRecall && (
@@ -199,7 +199,7 @@ export default function FacultyView({ profile, result }) {
                   {Math.round(fairnessSummary.courseRecall.max * 100)}% and AUC{" "}
                   {Math.round((fairnessSummary.courseAuc?.min ?? 0) * 100)}–
                   {Math.round((fairnessSummary.courseAuc?.max ?? 0) * 100)}% (small programmes
-                  swing more, that&apos;s expected with few students).
+                  swing more — that&apos;s expected with few students).
                 </>
               )}
             </p>

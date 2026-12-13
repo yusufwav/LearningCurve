@@ -19,7 +19,7 @@ export default function AcademicsView({ profile, setProfile, target }) {
   const [grown, setGrown] = useState(false);
 
   // Amber impression bar grows ~1s after results appear (immediately if reduced motion,
-  // decided at submit time below, the effect only owns the timer).
+  // decided at submit time below — the effect only owns the timer).
   useEffect(() => {
     if (!submitted || !impression || grown) return undefined;
     const t = window.setTimeout(() => setGrown(true), 1000);
@@ -48,7 +48,7 @@ export default function AcademicsView({ profile, setProfile, target }) {
   };
 
   const submitPractice = () => {
-    // Snapshot proven mastery BEFORE applying results, the white bar.
+    // Snapshot proven mastery BEFORE applying results — the white bar.
     const pre = getConcept(profile, conceptId).mastery;
     const estimate = scoreDiagnostic(questions, answers).percent;
     setImpression({ pre, estimate, conceptId });
@@ -96,7 +96,7 @@ export default function AcademicsView({ profile, setProfile, target }) {
       <h2 className="adm-title">Practise a topic, gently</h2>
       <p className="adm-sub">
         Pick a topic, answer its questions, and your skill map updates straight away.
-        No marks, no pressure, just your next step.
+        No marks, no pressure — just your next step.
       </p>
 
       <div className="concept-grid" role="group" aria-label="Choose a topic to practise">
@@ -163,14 +163,14 @@ export default function AcademicsView({ profile, setProfile, target }) {
       {submitted && (
         <div className="practice-review">
           <p className="result-line">
-            You got {score.correct} of {score.total} right. Your map has been updated,
+            You got {score.correct} of {score.total} right. Your map has been updated —
             have a look at Overview any time.
           </p>
           {impression && (
             <div className="impression-box">
               <h3 className="imp-title">How you came across</h3>
               <p className="imp-sub">
-                White is your level over time. Yellow is the impression from this quiz, roughly.
+                White is your level over time. Yellow is the impression from this quiz — roughly.
                 Interviews mostly see the yellow.
               </p>
               <div className="imp-row">
@@ -190,11 +190,11 @@ export default function AcademicsView({ profile, setProfile, target }) {
               </div>
               <p className="impression-note">
                 {impression.estimate - impression.pre >= 20 &&
-                  "You came across stronger than your foundations yet, great for interviews. Now back the impression up with practice so the white bar catches up."}
+                  "You came across stronger than your foundations yet — great for interviews. Now back the impression up with practice so the white bar catches up."}
                 {impression.estimate - impression.pre <= -20 &&
                   "You know more than this quiz showed. Practising explaining out loud will help it come out under pressure."}
                 {Math.abs(impression.estimate - impression.pre) < 20 &&
-                  "Your impression and your proven level are close, what you show is what you've built."}
+                  "Your impression and your proven level are close — what you show is what you've built."}
               </p>
             </div>
           )}
@@ -206,7 +206,7 @@ export default function AcademicsView({ profile, setProfile, target }) {
                 <p className="review-prompt">{q.prompt}</p>
                 <p className="review-answer">
                   <span className="review-mark">{ok ? "✓ Right" : "✗ Not quite"}</span>
-                  {!ok && <>, answer was: {q.choices[q.answerIndex]}</>}
+                  {!ok && <> — answer was: {q.choices[q.answerIndex]}</>}
                 </p>
                 <p className="review-explain">{q.explanation}</p>
               </div>
@@ -235,7 +235,7 @@ export default function AcademicsView({ profile, setProfile, target }) {
         <h3 className="fit-title">Study habits &amp; risk check</h3>
         <p className="adm-sub">
           Tell us how you're studying, then check how your first-semester patterns compare
-          with 4,424 real university students. This never decides anything for you,
+          with 4,424 real university students. This never decides anything for you —
           it's an early heads-up so you can adjust while there's still time.
         </p>
         <div className="intake-grid habits-grid">
@@ -259,7 +259,7 @@ export default function AcademicsView({ profile, setProfile, target }) {
 
         {risk.state === "error" && (
           <p className="risk-error">
-            Couldn't reach the risk checker just now. Your progress is saved on this device,
+            Couldn't reach the risk checker just now. Your progress is saved on this device —
             try again when the backend is on (Overview shows Connected/Offline at the top).
           </p>
         )}

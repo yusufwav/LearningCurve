@@ -152,10 +152,10 @@ export default function SkillGraph({ profile, target }) {
               {SOURCE_LABELS[selected.state.source] ? ` · ${SOURCE_LABELS[selected.state.source]}` : ""}
             </p>
             {selected.gap > 25 && (
-              <p className="detail-gap">Worth working on next, this is {selected.gap} points from the goal.</p>
+              <p className="detail-gap">Worth working on next — this is {selected.gap} points from the goal.</p>
             )}
             {selected.gap > 0 && selected.gap <= 25 && (
-              <p className="detail-close">Close to the goal, a little practice should get you there.</p>
+              <p className="detail-close">Close to the goal — a little practice should get you there.</p>
             )}
             {selected.gap <= 0 && selected.targetVal !== undefined && (
               <p className="detail-close">At or past the goal for this role. Nice.</p>

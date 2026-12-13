@@ -77,7 +77,7 @@ export function inferJobSkills(job) {
 
 /**
  * Fit score 0-100: how close current mastery is to a working level (70)
- * across the job's entry skills. Transparent by design, the UI shows the
+ * across the job's entry skills. Transparent by design — the UI shows the
  * per-skill levels behind it.
  */
 export function fitForJob(profile, job) {
@@ -110,7 +110,7 @@ export const skillLabel = (conceptId) => CONCEPT_MAP[conceptId]?.label ?? concep
 
 // ---------------------------------------------------------------------------
 // Synthetic demo listings. Fictional companies/roles placed at real major
-// population hubs, generated deterministically (seeded), 16-28 per province.
+// population hubs, generated deterministically (seeded) — 16-28 per province.
 // Always shown with the synthetic label in the UI (same fine-print spot as
 // the real-listing source) so the map looks alive without ever pretending
 // these openings exist.

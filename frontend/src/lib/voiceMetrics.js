@@ -15,7 +15,7 @@ function bandScore(value, idealLo, idealHi, hardLo, hardHi) {
  * frames: [{ rms, pitch }] at ~100ms intervals (voiced or silent).
  * Returns plain-language delivery metrics + a 0-100 delivery score:
  * comfortable pauses, expressive (not monotone) pitch, steady loudness,
- * and no very long silences. Pure function, no DOM, no audio APIs.
+ * and no very long silences. Pure function — no DOM, no audio APIs.
  */
 export function computeDeliveryMetrics(frames, { frameSec = 0.1 } = {}) {
   const list = Array.isArray(frames) ? frames : [];
@@ -53,7 +53,7 @@ export function computeDeliveryMetrics(frames, { frameSec = 0.1 } = {}) {
   const silenceScore = bandScore(silenceRatio, 0.08, 0.3, 0, 0.55);
   const pitchScore = pitchVariability === null ? 0.5 : bandScore(pitchVariability, 0.06, 0.28, 0, 0.45);
   const loudScore = loudnessCv === null ? 0.5 : bandScore(loudnessCv, 0.25, 0.8, 0.05, 1.2);
-  // "Long stretch of silence" means ~5s+ continuously silent, normal
+  // "Long stretch of silence" means ~5s+ continuously silent — normal
   // between-word pauses (1-3s) are thinking time, not a delivery problem.
   const pauseScore = longestPauseSec <= 5 ? 1 : longestPauseSec <= 7 ? 0.7 : 0.35;
   const deliveryScore = Math.round(
@@ -78,11 +78,11 @@ export function describeDelivery(metrics) {
   if (metrics.pitchVariability !== null && metrics.pitchVariability < 0.05) parts.push("a fairly monotone pitch");
   else if (metrics.pitchVariability !== null && metrics.pitchVariability > 0.3) parts.push("pitch jumping around a lot");
   if (metrics.silenceRatio !== null && metrics.silenceRatio > 0.45) parts.push("long stretches of silence");
-  if (metrics.loudnessCv !== null && metrics.loudnessCv < 0.12) parts.push("very even volume, lifts emphasis if you vary it");
+  if (metrics.loudnessCv !== null && metrics.loudnessCv < 0.12) parts.push("very even volume — lifts emphasis if you vary it");
   return {
     score: metrics.deliveryScore,
     summary: parts.length
       ? `Heard: ${parts.join(", ")}.`
-      : "Sounded steady, comfortable pace, natural pauses, expressive pitch.",
+      : "Sounded steady — comfortable pace, natural pauses, expressive pitch.",
   };
 }

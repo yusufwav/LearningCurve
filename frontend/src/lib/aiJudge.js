@@ -1,7 +1,7 @@
 // Optional BYOK (bring-your-own-key) AI marker for Interview answers.
 // Browser-direct calls to any OpenAI-compatible /chat/completions endpoint
 // the user configures (e.g. OpenRouter). The key lives only in this
-// browser's localStorage and is only ever sent to that provider, never to
+// browser's localStorage and is only ever sent to that provider — never to
 // the LearningCurve backend. Any failure falls back to the deterministic
 // keyword-rubric scorer in interview.js.
 
@@ -94,13 +94,13 @@ export function buildJudgeMessages(question, answerText) {
 }
 
 /** Reasoning/decision-style models (Sonar Reasoning, R1, Nemotron…) think
- *  longer and sometimes reject sampling parameters, handled below. */
+ *  longer and sometimes reject sampling parameters — handled below. */
 export function isReasoningModel(modelId) {
   return /reason|decider|r1|qwq|nemotron|sonar/i.test(String(modelId ?? ""));
 }
 
 // One-tap presets. Decider models live in OpenRouter's Decisions catalogue
-// (output_modalities=decisions), not the chat list, verified live there:
+// (output_modalities=decisions), not the chat list — verified live there:
 // perplexity/pplx-decider-flash-v1.3:free and perplexity/pplx-decider-v1.3:free
 // both exist and are $0. They are served via POST /api/alpha/decisions,
 // handled automatically when the configured model looks like a decider.
@@ -222,7 +222,7 @@ async function postDecisions(cfg, state, questions) {
     });
     if (!res.ok) {
       const snippet = (await res.text().catch(() => "")).slice(0, 160);
-      throw new Error(`provider returned HTTP ${res.status}${snippet ? `, ${snippet}` : ""}`);
+      throw new Error(`provider returned HTTP ${res.status}${snippet ? ` — ${snippet}` : ""}`);
     }
     const data = await res.json();
     return data?.answers ?? null;
@@ -251,9 +251,9 @@ export function buildInterviewDecisionQuestions(question) {
       type: "score",
       instructions: `How correct and complete is the candidate's answer to: "${question?.prompt ?? ""}"? Rubric ideas: ${(question?.keywords ?? []).join(", ")}. Understand synonyms and spoken number words. ${ANTI_INJECTION}`,
       criteria: [
-        "Off-topic, wrong, or empty, does not address the question",
+        "Off-topic, wrong, or empty — does not address the question",
         "Mostly wrong or confused, at most a fragment of a relevant idea",
-        "Partially correct, some right ideas but key gaps or errors",
+        "Partially correct — some right ideas but key gaps or errors",
         "Mostly correct and complete, with minor gaps",
         "Fully correct, complete and clearly explained",
       ],

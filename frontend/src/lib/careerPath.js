@@ -6,7 +6,7 @@ import { buildPlacementFeatures } from "./features.js";
 
 const NEXT_ACTIONS = {
   python: "Run short Academics practice sets, then explain one idea aloud in Interview.",
-  aptitude: "Drill timed sets in Academics, percentages, ratios and series first.",
+  aptitude: "Drill timed sets in Academics — percentages, ratios and series first.",
   communication: "Practise spoken answers in Interview; aim for a calm one-minute answer.",
   dsa: "Practise in Academics, then explain your approach out loud in Interview.",
   dbms: "Practise in Academics; sketch one normalisation example from memory.",

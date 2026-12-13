@@ -71,7 +71,7 @@ export default function AdmissionView({ profile, setProfile, onTargetChange, onS
   };
 
   const finish = () => {
-    // Snapshot proven levels BEFORE applying, the white "before" bars.
+    // Snapshot proven levels BEFORE applying — the white "before" bars.
     const pre = Object.fromEntries(CONCEPTS.map((c) => [c.id, getConcept(profile, c.id).mastery]));
     setPreMastery(pre);
     setGrown(Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches));
@@ -101,7 +101,7 @@ export default function AdmissionView({ profile, setProfile, onTargetChange, onS
         <span className="eyebrow">Starter check</span>
         <h2 className="adm-title">A few quick questions</h2>
         <p className="adm-sub">
-          Question {index + 1} of {questions.length}, no marks, this just sketches your starting point.
+          Question {index + 1} of {questions.length} — no marks, this just sketches your starting point.
         </p>
         <div className="quiz-progress" aria-hidden="true">
           <i style={{ width: `${progress}%` }} />
@@ -165,7 +165,7 @@ export default function AdmissionView({ profile, setProfile, onTargetChange, onS
         <div className="result-head">
           <div>
             <h2 className="adm-title">Here's your first snapshot</h2>
-            <p className="adm-sub">Your skill map has been updated, have a look at Overview any time.</p>
+            <p className="adm-sub">Your skill map has been updated — have a look at Overview any time.</p>
           </div>
           <div className="result-score" aria-label={`Diagnostic score ${results.percent} out of 100`}>
             <strong>{results.percent}</strong>
@@ -173,7 +173,7 @@ export default function AdmissionView({ profile, setProfile, onTargetChange, onS
           </div>
         </div>
         <p className="result-line">
-          You got {results.correct} of {results.total} right. This is a starting sketch, not a verdict,
+          You got {results.correct} of {results.total} right. This is a starting sketch, not a verdict —
           your map will keep updating as you practise.
         </p>
 
@@ -194,7 +194,7 @@ export default function AdmissionView({ profile, setProfile, onTargetChange, onS
           <div className="compare-box">
             <h3 className="fit-title">How you came across</h3>
             <p className="adm-sub">
-              White is your level before the quiz. Yellow is the impression from these questions,
+              White is your level before the quiz. Yellow is the impression from these questions —
               roughly, only 2 per topic.
             </p>
             <div className="compare-list">
@@ -227,10 +227,10 @@ export default function AdmissionView({ profile, setProfile, onTargetChange, onS
               const msg = ahead && behind
                 ? "Mixed picture: in some topics you came across stronger than your level, in others your knowledge didn't surface yet. Both gaps shrink with practice."
                 : ahead
-                  ? "In a few topics you came across stronger than your saved level, great for interviews. Practice will make the white bar catch up."
+                  ? "In a few topics you came across stronger than your saved level — great for interviews. Practice will make the white bar catch up."
                   : behind
                     ? "In a few topics you know more than this quiz showed. Practising explaining out loud will help it come out under pressure."
-                    : "What you showed and what you've built are close, a solid starting picture.";
+                    : "What you showed and what you've built are close — a solid starting picture.";
               return <p className="impression-note">{msg}</p>;
             })()}
           </div>
@@ -277,7 +277,7 @@ export default function AdmissionView({ profile, setProfile, onTargetChange, onS
       <span className="eyebrow">Admission check-in</span>
       <h2 className="adm-title">Where you're starting from</h2>
       <p className="adm-sub">
-        A few quick details and a short starter quiz. This only sketches your starting point,
+        A few quick details and a short starter quiz. This only sketches your starting point —
         it never decides anything for you.
       </p>
 

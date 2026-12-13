@@ -29,7 +29,7 @@ export default function ViewPlaceholder({ title, purpose, inputs = [], outputs =
       <PlaceholderList heading="Under the hood" items={hooks} muted />
 
       <p className="card-foot-note">
-        This space is next in line, it builds right on top of the skill map and journey score in Overview.
+        This space is next in line — it builds right on top of the skill map and journey score in Overview.
       </p>
     </section>
   );

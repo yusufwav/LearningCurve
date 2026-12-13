@@ -1,9 +1,9 @@
-/* LearningCurve, editorial night-journal layout.
+/* LearningCurve — editorial night-journal layout.
    Vercel-quiet monochrome zinc + one warm amber accent.
    Layering: .ascii-bg (fixed, z 0) behind .app-content (z 1). */
 
 html, body { max-width: 100%; overflow-x: hidden; }
-.shell.card.overview-stack.hero.hero-controls.control-group.persona-switch { min-width: 0; }
+.shell, .card, .overview-stack, .hero, .hero-controls, .control-group, .persona-switch { min-width: 0; }
 
 .ascii-bg {
   position: fixed;
@@ -375,7 +375,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
   background: rgba(255, 255, 255, 0.08);
   border-radius: 999px;
 }
-.imp-white.imp-amber {
+.imp-white, .imp-amber {
   position: absolute;
   left: 0; top: 50%;
   transform: translateY(-50%);
@@ -474,17 +474,20 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .byok-panel .adm-field input:not([type="checkbox"]) {
   border-radius: 999px; padding-left: 18px; padding-right: 18px;
 }
-.admission-card .adm-field input:not([type="checkbox"]).admission-card .adm-field select {
+.admission-card .adm-field input:not([type="checkbox"]),
+.admission-card .adm-field select {
   border-radius: 999px; padding-left: 18px; padding-right: 18px;
 }
-.byok-panel .adm-field input[type="checkbox"].admission-card .adm-field input[type="checkbox"] {
+.byok-panel .adm-field input[type="checkbox"],
+.admission-card .adm-field input[type="checkbox"] {
   appearance: none; -webkit-appearance: none;
   width: 20px; height: 20px; min-width: 20px; border-radius: 50%;
   background: #000000; border: 1.5px solid rgba(255, 255, 255, 0.55);
   cursor: pointer; vertical-align: -4px; margin-right: 8px; padding: 0;
   transition: background-color 0.25s ease, border-color 0.25s ease;
 }
-.byok-panel input[type="checkbox"]:checked.admission-card input[type="checkbox"]:checked {
+.byok-panel input[type="checkbox"]:checked,
+.admission-card input[type="checkbox"]:checked {
   background: #ffffff; border-color: #ffffff;
 }
 .byok-presets .btn-ghost { font-size: 12px; padding: 7px 12px; }
@@ -562,7 +565,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .faculty-risk { margin-top: 18px; }
 .support-bars { margin-top: 20px; display: flex; flex-direction: column; gap: 14px; }
 .support-row { grid-template-columns: 230px 1fr 150px; margin-top: 0; }
-.fair-head.fair-row {
+.fair-head, .fair-row {
   display: grid; grid-template-columns: 1.3fr 0.6fr 0.9fr 0.8fr 0.7fr;
   column-gap: 14px; align-items: baseline; padding: 10px 2px;
 }
@@ -664,7 +667,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .day-task-title { margin: 12px 0 0; font-size: 20px; font-weight: 620; }
 .day-task-prompt { margin: 14px 0 0; font-size: 15px; font-weight: 560; line-height: 1.55; max-width: 620px; }
 .day-feedback { margin-top: 22px; border-top: 1px solid var(--border); padding-top: 16px; }
-.day-reflection.day-done { margin-top: 26px; border-top: 1px solid var(--border); padding-top: 22px; }
+.day-reflection, .day-done { margin-top: 26px; border-top: 1px solid var(--border); padding-top: 22px; }
 
 /* ---------- daily learning + reminder ---------- */
 .daily-card { max-width: 900px; }
@@ -782,9 +785,9 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
   max-height: calc(100vh - 150px);
   overflow-y: auto;
 }
-.admission-card .card h2.adm-title.admission-card h2.adm-title { font-size: 23px; }
+.admission-card .card h2.adm-title, .admission-card h2.adm-title { font-size: 23px; }
 .admission-card .intake-grid { margin-top: 16px; gap: 10px 18px; }
-.admission-card .adm-field input.admission-card .adm-field select { padding: 9px 12px; }
+.admission-card .adm-field input, .admission-card .adm-field select { padding: 9px 12px; }
 .admission-card .quiz-progress { margin: 12px 0 16px; }
 .admission-card .quiz-question h3 { font-size: 18px; margin: 6px 0 12px; }
 .admission-card .quiz-nav { margin-top: 16px; }
@@ -792,10 +795,30 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .documents-card .documents-panel { margin-top: 0; border-top: none; padding-top: 0; }
 
 /* ---------- centred card headings (white heading + subtext only) ---------- */
-.daily-card .fit-title.daily-card .adm-sub.admission-card .adm-title.admission-card .adm-sub.academics-card > h2.adm-title.academics-card > p.adm-sub.academics-card .risk-panel .fit-title.academics-card .risk-panel .adm-sub.resume-card > h2.adm-title.resume-card > p.adm-sub.documents-card .fit-title.documents-card .adm-sub.career-card > h2.adm-title.career-card > h2.adm-title + p.adm-sub.jobsmap-head-card .fit-title.jobsmap-head-card .adm-sub.kg-card .fit-title.kg-card .adm-sub.certs-card > h2.adm-title.certs-card > p.adm-sub.resources-card .fit-title.resources-card .adm-sub.interview-card > h2.adm-title.interview-card > p.adm-sub.daylife-card .fit-title.daylife-card .adm-sub.faculty-card > h2.adm-title.faculty-card > h2.adm-title + p.adm-sub.faculty-card .risk-panel .fit-title.faculty-card .risk-panel .adm-sub {
+.daily-card .fit-title, .daily-card .adm-sub,
+.admission-card .adm-title, .admission-card .adm-sub,
+.academics-card > h2.adm-title, .academics-card > p.adm-sub,
+.academics-card .risk-panel .fit-title, .academics-card .risk-panel .adm-sub,
+.resume-card > h2.adm-title, .resume-card > p.adm-sub,
+.documents-card .fit-title, .documents-card .adm-sub,
+.career-card > h2.adm-title, .career-card > h2.adm-title + p.adm-sub,
+.jobsmap-head-card .fit-title, .jobsmap-head-card .adm-sub,
+.kg-card .fit-title, .kg-card .adm-sub,
+.certs-card > h2.adm-title, .certs-card > p.adm-sub,
+.resources-card .fit-title, .resources-card .adm-sub,
+.interview-card > h2.adm-title, .interview-card > p.adm-sub,
+.daylife-card .fit-title, .daylife-card .adm-sub,
+.faculty-card > h2.adm-title, .faculty-card > h2.adm-title + p.adm-sub,
+.faculty-card .risk-panel .fit-title, .faculty-card .risk-panel .adm-sub {
   text-align: center;
 }
-.daily-card .adm-sub.admission-card .adm-sub.academics-card > p.adm-sub.academics-card .risk-panel .adm-sub.resume-card > p.adm-sub.documents-card .adm-sub.career-card > h2.adm-title + p.adm-sub.jobsmap-head-card .adm-sub.kg-card .adm-sub.certs-card > p.adm-sub.resources-card .adm-sub.interview-card > p.adm-sub.daylife-card .adm-sub.faculty-card > h2.adm-title + p.adm-sub.faculty-card .risk-panel .adm-sub {
+.daily-card .adm-sub, .admission-card .adm-sub, .academics-card > p.adm-sub,
+.academics-card .risk-panel .adm-sub, .resume-card > p.adm-sub,
+.documents-card .adm-sub, .career-card > h2.adm-title + p.adm-sub,
+.jobsmap-head-card .adm-sub, .kg-card .adm-sub, .certs-card > p.adm-sub,
+.resources-card .adm-sub, .interview-card > p.adm-sub,
+.daylife-card .adm-sub, .faculty-card > h2.adm-title + p.adm-sub,
+.faculty-card .risk-panel .adm-sub {
   margin-left: auto; margin-right: auto;
 }
 .byok-panel { text-align: center; }
@@ -808,7 +831,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .adm-note { font-size: 12.5px; color: var(--text-muted); }
 .intake-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; margin-top: 24px; }
 .adm-field { display: flex; flex-direction: column; gap: 7px; font-size: 13px; font-weight: 560; color: var(--text-secondary); min-width: 0; }
-.adm-field input.adm-field select {
+.adm-field input, .adm-field select {
   background: #0a0a0a; border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 10px; color: #ffffff; padding: 11px 13px; font-size: 14.5px; width: 100%;
 }

@@ -43,7 +43,7 @@ export function getConcept(profile, conceptId) {
  * Apply a learning result to one concept. Returns a NEW profile.
  * result: { newMastery } or { scoreDelta }, plus { source, confidence }.
  * Invalid results (non-finite numbers, empty result) are a no-op returning
- * the SAME profile object, a bad quiz payload must never poison stored state.
+ * the SAME profile object — a bad quiz payload must never poison stored state.
  */
 export function applyConceptResult(profile, conceptId, result = {}) {
   if (!profile || typeof profile !== "object" || !result || typeof result !== "object") return profile;
@@ -236,6 +236,6 @@ export function saveProfile(profile) {
   try {
     localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
   } catch {
-    // storage unavailable (private mode etc.), demo continues in-memory
+    // storage unavailable (private mode etc.) — demo continues in-memory
   }
 }

@@ -5,7 +5,7 @@ import JobsMap from "./JobsMap.jsx";
 const API = "http://localhost:8000";
 
 const bandWords = (band) =>
-  band === "likely" ? "Looking likely" : band === "possible" ? "Possible, worth pushing" : "An uphill one for now";
+  band === "likely" ? "Looking likely" : band === "possible" ? "Possible — worth pushing" : "An uphill one for now";
 
 export default function CareerView({ profile, target, result, onNavigate }) {
   const path = useMemo(() => generateCareerPath(profile, target), [profile, target]);
@@ -55,14 +55,14 @@ export default function CareerView({ profile, target, result, onNavigate }) {
         Two different numbers live here. Your <strong>readiness</strong> ({result.index}/100 for{" "}
         {target.label}) is this app&apos;s own gated score. Your{" "}
         <strong>placement chance</strong> below comes from a separate model trained on real
-        placement records, useful as a compass, never a verdict.
+        placement records — useful as a compass, never a verdict.
       </p>
 
       {result.gatesConsidered?.length > 0 && (
         <div className="gate-list" aria-live="polite">
           {result.gatesConsidered.map((g) => (
             <p key={g.id} className={g.binding ? "gate-line binding" : "gate-line"}>
-              {g.binding ? "Heads-up, " : "Checked, "}
+              {g.binding ? "Heads-up — " : "Checked — "}
               {g.message}
             </p>
           ))}
@@ -79,7 +79,7 @@ export default function CareerView({ profile, target, result, onNavigate }) {
       </h3>
       <p className="adm-sub">
         Foundations come before the topics that depend on them. Inside each layer, the biggest
-        gap goes first, that&apos;s the fastest honest progress.
+        gap goes first — that&apos;s the fastest honest progress.
       </p>
 
       {path.steps.length === 0 ? (
@@ -140,11 +140,11 @@ export default function CareerView({ profile, target, result, onNavigate }) {
         <h3 className="fit-title" style={{ marginTop: 0 }}>Placement chance &amp; what-if steps</h3>
         <p className="adm-sub">
           A model trained on 1,137 real Indian engineering placement records (after removing
-          duplicates). It only looks at CGPA, internships, backlog history and stream, never
+          duplicates). It only looks at CGPA, internships, backlog history and stream — never
           gender, caste or income. Tap once and we also ask it what one change at a time would do.
         </p>
         <div className="quiz-nav" style={{ marginTop: 16 }}>
-          <span className="adm-note">Needs the backend on, the study path above works either way.</span>
+          <span className="adm-note">Needs the backend on — the study path above works either way.</span>
           <button type="button" className="btn-primary" onClick={checkPlacement} disabled={placement.state === "loading"}>
             {placement.state === "loading" ? "Asking the model…" : "Check my placement chance"}
           </button>
@@ -153,7 +153,7 @@ export default function CareerView({ profile, target, result, onNavigate }) {
         {placement.state === "error" && (
           <p className="risk-error">
             Couldn&apos;t reach the placement model just now. Start the backend (Overview shows
-            Connected/Offline at the top) and tap again, your study path above is unaffected.
+            Connected/Offline at the top) and tap again — your study path above is unaffected.
           </p>
         )}
 
@@ -169,7 +169,7 @@ export default function CareerView({ profile, target, result, onNavigate }) {
                   Estimated from CGPA {placement.base.cgpa}, {placement.base.internships}{" "}
                   internship{placement.base.internships === 1 ? "" : "s"}, backlog history{" "}
                   {placement.base.historyOfBacklogs ? "yes" : "no"}, stream {placement.base.stream}.
-                  Model holdout accuracy check (AUC) {placement.data.model_holdout_auc?.toFixed(3) ?? "-"}.
+                  Model holdout accuracy check (AUC) {placement.data.model_holdout_auc?.toFixed(3) ?? "—"}.
                 </p>
               </div>
               <div className="risk-drivers">
@@ -180,7 +180,7 @@ export default function CareerView({ profile, target, result, onNavigate }) {
                       {d.factor.startsWith("stream:")
                         ? d.value > 0
                           ? "your stream"
-                          : "-"
+                          : "—"
                         : d.factor === "backlog history"
                           ? d.value > 0
                             ? "yes"
@@ -212,7 +212,7 @@ export default function CareerView({ profile, target, result, onNavigate }) {
               ))}
             </div>
             <p className="adm-note">
-              These are model estimates for similar past students, guidance for choosing your next
+              These are model estimates for similar past students — guidance for choosing your next
               move, not a promise about you.
             </p>
           </div>

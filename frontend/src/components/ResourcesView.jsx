@@ -1,7 +1,7 @@
 import { CONCEPTS } from "../lib/data.js";
 import { CONCEPT_RESOURCES } from "../lib/daily.js";
 
-// "Learn interactively elsewhere", curated external practice per concept.
+// "Learn interactively elsewhere" — curated external practice per concept.
 // This card lives on the Resources tab (moved from Academics).
 export default function ResourcesView() {
   return (
@@ -9,7 +9,7 @@ export default function ResourcesView() {
       <span className="eyebrow">Learn interactively elsewhere</span>
       <h3 className="fit-title" style={{ marginTop: 8 }}>Practice sites worth your time</h3>
       <p className="adm-sub">
-        Hand-picked interactive courses and problem sets per topic, they open in a new tab.
+        Hand-picked interactive courses and problem sets per topic — they open in a new tab.
         Mix them with your practice here: LearningCurve tracks the skills, these sites provide
         the reps.
       </p>
