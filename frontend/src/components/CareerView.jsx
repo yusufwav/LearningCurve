@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { generateCareerPath, placementScenarios } from "../lib/careerPath.js";
 import JobsMap from "./JobsMap.jsx";
 import DayInLife from "./DayInLife.jsx";
+import MilestoneGraph from "./MilestoneGraph.jsx";
 
 const API = "http://localhost:8000";
 
@@ -228,6 +229,10 @@ export default function CareerView({ profile, setProfile, target, targetKey, res
 
     <section className="daylife-section" aria-label="Day in the life simulator">
       <DayInLife setProfile={setProfile} targetKey={targetKey} />
+    </section>
+
+    <section className="daylife-section" aria-label="Career milestone graph">
+      <MilestoneGraph profile={profile} />
     </section>
     </>
   );
