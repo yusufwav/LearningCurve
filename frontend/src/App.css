@@ -634,6 +634,37 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .day-feedback { margin-top: 22px; border-top: 1px solid var(--border); padding-top: 16px; }
 .day-reflection, .day-done { margin-top: 26px; border-top: 1px solid var(--border); padding-top: 22px; }
 
+/* ---------- daily learning + reminder ---------- */
+.daily-card { max-width: 900px; }
+.activity-bars { display: flex; align-items: flex-end; gap: 3px; height: 92px; margin-top: 18px; }
+.activity-bar { flex: 1; background: rgba(255, 255, 255, 0.72); border-radius: 3px 3px 0 0; min-height: 3px; transition: height 0.4s ease; }
+.activity-bar.today { background: var(--accent); }
+.activity-bar.zero { background: rgba(255, 255, 255, 0.16); }
+.activity-scale { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: var(--text-muted); }
+.phone-notif {
+  position: fixed; top: 74px; right: 18px; z-index: 80;
+  width: min(348px, calc(100vw - 32px));
+  display: flex; gap: 12px; align-items: flex-start;
+  background: #1d1e22; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 18px;
+  padding: 14px 16px; box-shadow: 0 22px 50px rgba(0, 0, 0, 0.6);
+  animation: notif-drop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes notif-drop { from { transform: translateY(-24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.phone-notif-icon {
+  flex-shrink: 0; width: 36px; height: 36px; border-radius: 10px;
+  background: #ffffff; color: #0a0a0a; font-weight: 700; font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+}
+.phone-notif-body { min-width: 0; flex: 1; }
+.phone-notif-head { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.phone-notif-text { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--text); }
+.phone-notif-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.phone-notif-go { padding: 7px 12px; font-size: 12px; }
+.phone-notif-x { padding: 6px 10px; font-size: 16px; line-height: 1; }
+.resource-link { color: var(--text); font-weight: 620; text-decoration: none; border-bottom: 1px solid var(--border-strong); }
+.resource-link:hover { border-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .phone-notif { animation: none; } .activity-bar { transition: none; } }
+
 /* ---------- admission diagnostic ---------- */
 .admission-card { max-width: 860px; }
 .card h2.adm-title { font-size: 26px; margin: 8px 0 0; }

@@ -4,6 +4,7 @@ import { getConcept } from "../lib/profile.js";
 import { applyPractice, practiceQuestionsFor, weakestConceptForTarget } from "../lib/practice.js";
 import { scoreDiagnostic } from "../lib/diagnostic.js";
 import { academicComponentFromRisk, buildRealModel1Features } from "../lib/features.js";
+import { CONCEPT_RESOURCES } from "../lib/daily.js";
 
 const API = "http://localhost:8000";
 
@@ -230,6 +231,28 @@ export default function AcademicsView({ profile, setProfile, target }) {
           </div>
         </div>
       )}
+
+      <div className="risk-panel">
+        <h3 className="fit-title" style={{ marginTop: 0 }}>Learn interactively, elsewhere</h3>
+        <p className="adm-sub">
+          Hand-picked practice sites for {CONCEPTS.find((c) => c.id === conceptId)?.label} — they
+          open in a new tab, and your progress here still counts.
+        </p>
+        <div className="doc-list" style={{ marginTop: 10 }}>
+          {(CONCEPT_RESOURCES[conceptId] ?? []).map((r) => (
+            <div className="doc-row" key={r.url}>
+              <span>
+                <a href={r.url} target="_blank" rel="noreferrer" className="resource-link">
+                  {r.name} ↗
+                </a>
+                <span className="claim-terms">
+                  {r.blurb} · {r.free ? "Free" : "Free tier / paid"}
+                </span>
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
 
       <div className="risk-panel">
         <h3 className="fit-title">Study habits &amp; risk check</h3>

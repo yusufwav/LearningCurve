@@ -13,6 +13,7 @@ import ResumeView from "./components/ResumeView.jsx";
 import InterviewView from "./components/InterviewView.jsx";
 import CareerView from "./components/CareerView.jsx";
 import FacultyView from "./components/FacultyView.jsx";
+import DailyLearning, { ReminderToast } from "./components/DailyLearning.jsx";
 
 const API = "http://localhost:8000";
 
@@ -289,10 +290,14 @@ export default function App() {
           </section>
 
           {tab === "overview" ? (
-            <div className="overview-stack">
-              <ComponentScorecard result={result} />
-              <SkillGraph profile={profile} target={target} />
-            </div>
+            <>
+              <ReminderToast profile={profile} target={target} onPractice={() => setTab("academics")} />
+              <div className="overview-stack">
+                <ComponentScorecard result={result} />
+                <SkillGraph profile={profile} target={target} />
+                <DailyLearning profile={profile} target={target} onPractice={() => setTab("academics")} />
+              </div>
+            </>
           ) : tab === "admission" ? (
             <AdmissionView
               profile={profile}
