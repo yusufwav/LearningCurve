@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import { generateCareerPath, placementScenarios } from "../lib/careerPath.js";
 import JobsMap from "./JobsMap.jsx";
+import DayInLife from "./DayInLife.jsx";
 
 const API = "http://localhost:8000";
 
 const bandWords = (band) =>
   band === "likely" ? "Looking likely" : band === "possible" ? "Possible — worth pushing" : "An uphill one for now";
 
-export default function CareerView({ profile, target, result, onNavigate }) {
+export default function CareerView({ profile, setProfile, target, targetKey, result, onNavigate }) {
   const path = useMemo(() => generateCareerPath(profile, target), [profile, target]);
   const [placement, setPlacement] = useState({ state: "idle", data: null, base: null, scenarios: [] });
 
@@ -223,6 +224,10 @@ export default function CareerView({ profile, target, result, onNavigate }) {
 
     <section className="jobsmap-section" aria-label="Jobs explorer map">
       <JobsMap profile={profile} />
+    </section>
+
+    <section className="daylife-section" aria-label="Day in the life simulator">
+      <DayInLife setProfile={setProfile} targetKey={targetKey} />
     </section>
     </>
   );

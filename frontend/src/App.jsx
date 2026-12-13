@@ -307,7 +307,7 @@ export default function App() {
           ) : tab === "interview" ? (
             <InterviewView profile={profile} setProfile={setProfile} target={target} />
           ) : tab === "career" ? (
-            <CareerView profile={profile} target={target} result={result} onNavigate={setTab} />
+            <CareerView profile={profile} setProfile={setProfile} target={target} targetKey={targetKey} result={result} onNavigate={setTab} />
           ) : tab === "faculty" ? (
             <FacultyView profile={profile} result={result} />
           ) : (
