@@ -5,7 +5,7 @@ import { INDIA_OUTLINE_PATH, INDIA_VIEWBOX, INDIA_ZONE_BBOX, INDIA_ZONE_PATHS } 
 
 const API = "http://localhost:8000";
 
-export default function JobsMap({ profile }) {
+export default function JobsMap({ profile, onPracticeConcept }) {
   const [realJobs, setRealJobs] = useState([]);
   const [loadState, setLoadState] = useState("loading");
   const [selectedId, setSelectedId] = useState(null);
@@ -268,6 +268,27 @@ export default function JobsMap({ profile }) {
                 </span>
               ))}
             </div>
+            {onPracticeConcept &&
+              (() => {
+                const skills = selectedJob.skills ?? [];
+                if (!skills.length) return null;
+                const weakest = skills.reduce((a, b) =>
+                  getConcept(profile, a).mastery <= getConcept(profile, b).mastery ? a : b
+                );
+                return (
+                  <div className="quiz-nav" style={{ marginTop: 12 }}>
+                    <span className="adm-note">Closest gap to close:</span>
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      style={{ padding: "7px 14px", fontSize: 12.5 }}
+                      onClick={() => onPracticeConcept(weakest)}
+                    >
+                      Practise {skillLabel(weakest)} →
+                    </button>
+                  </div>
+                );
+              })()}
             <p className="job-source">
               {selectedJob.synthetic
                 ? "Source: Synthetic demo listing · invented for this prototype, not a real opening"

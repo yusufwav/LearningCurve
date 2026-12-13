@@ -83,6 +83,8 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
   color: var(--text-muted);
 }
 .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); flex-shrink: 0; }
+.status-dot.amber { background: var(--accent); }
+.status-chip.ai { color: var(--text-secondary); }
 .status-chip.ok { color: var(--text-secondary); }
 .status-chip.ok .status-dot { background: var(--ok); box-shadow: 0 0 8px rgba(110, 231, 183, 0.7); }
 

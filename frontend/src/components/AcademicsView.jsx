@@ -7,8 +7,12 @@ import { academicComponentFromRisk, buildRealModel1Features } from "../lib/featu
 
 const API = "http://localhost:8000";
 
-export default function AcademicsView({ profile, setProfile, target }) {
-  const [conceptId, setConceptId] = useState(() => weakestConceptForTarget(profile, target));
+export default function AcademicsView({ profile, setProfile, target, initialConcept = null }) {
+  const [conceptId, setConceptId] = useState(() =>
+    initialConcept && CONCEPTS.some((c) => c.id === initialConcept)
+      ? initialConcept
+      : weakestConceptForTarget(profile, target)
+  );
   const [answers, setAnswers] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [index, setIndex] = useState(0);

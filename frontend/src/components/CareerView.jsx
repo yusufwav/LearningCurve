@@ -7,7 +7,7 @@ const API = "http://localhost:8000";
 const bandWords = (band) =>
   band === "likely" ? "Looking likely" : band === "possible" ? "Possible, worth pushing" : "An uphill one for now";
 
-export default function CareerView({ profile, target, result, onNavigate }) {
+export default function CareerView({ profile, target, result, onNavigate, onPracticeConcept }) {
   const path = useMemo(() => generateCareerPath(profile, target), [profile, target]);
   const [placement, setPlacement] = useState({ state: "idle", data: null, base: null, scenarios: [] });
 
@@ -57,6 +57,24 @@ export default function CareerView({ profile, target, result, onNavigate }) {
         <strong>placement chance</strong> below comes from a separate model trained on real
         placement records, useful as a compass, never a verdict.
       </p>
+
+      {(() => {
+        const lastDay = [...(profile.suggestions ?? [])]
+          .filter((s) => s.type === "day-in-life" && s.status === "completed")
+          .at(-1);
+        const rating = lastDay ? Math.round((lastDay.actualGain ?? 0) / 20) : 0;
+        if (!rating) return null;
+        return (
+          <p className="adm-note" style={{ marginTop: 14, lineHeight: 1.6 }}>
+            {rating <= 2 &&
+              `Your last day-in-the-life rating was ${rating}/5 — worth sampling another target's day (in the Interview tab) before committing to this path.`}
+            {rating === 3 &&
+              "Your last day-in-the-life rating was 3/5: a maybe. One more sample day on a different target will clarify more than guessing."}
+            {rating >= 4 &&
+              `Your last day-in-the-life rating was ${rating}/5 — strong signal for this direction. Let it steer your practice priorities below.`}
+          </p>
+        );
+      })()}
 
       {result.gatesConsidered?.length > 0 && (
         <div className="gate-list" aria-live="polite">
@@ -222,7 +240,7 @@ export default function CareerView({ profile, target, result, onNavigate }) {
     </section>
 
     <section className="jobsmap-section" aria-label="Jobs explorer map">
-      <JobsMap profile={profile} />
+      <JobsMap profile={profile} onPracticeConcept={onPracticeConcept} />
     </section>
     </>
   );

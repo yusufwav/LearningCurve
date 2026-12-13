@@ -14,6 +14,7 @@ import InterviewView from "./components/InterviewView.jsx";
 import CareerView from "./components/CareerView.jsx";
 import FacultyView from "./components/FacultyView.jsx";
 import DailyLearning, { ReminderToast } from "./components/DailyLearning.jsx";
+import { loadByokConfig } from "./lib/aiJudge.js";
 import CertsView from "./components/CertsView.jsx";
 import MilestoneGraph from "./components/MilestoneGraph.jsx";
 import ResourcesView from "./components/ResourcesView.jsx";
@@ -174,6 +175,7 @@ export default function App() {
   const [profile, setProfile] = useState(() => loadProfile() ?? structuredClone(PERSONAS[0]));
   const [targetKey, setTargetKey] = useState("sde");
   const [tab, setTab] = useState("overview");
+  const [academicsFocus, setAcademicsFocus] = useState({ conceptId: null, nonce: 0 });
   const [backendOnline, setBackendOnline] = useState(false);
 
   useEffect(() => saveProfile(profile), [profile]);
@@ -196,6 +198,10 @@ export default function App() {
   };
 
   const firstName = (profile.name || "Student").split(" ")[0];
+  const byok = loadByokConfig();
+  const aiChipLabel = byok?.apiKey
+    ? `AI: ${(byok.model || "custom").split("/").pop().replace(/:free$/, "")}`
+    : "AI: checklist";
 
   return (
     <div className="app-root">
@@ -246,6 +252,13 @@ export default function App() {
               >
                 <span className="status-dot" aria-hidden="true" />
                 <span>{backendOnline ? "Connected" : "Offline"}</span>
+              </span>
+              <span
+                className="status-chip ai"
+                title={byok?.apiKey ? `BYOK model: ${byok.model} (set in Interview tab)` : "Checklist marking only. Add a BYOK key in the Interview tab to enable AI marking."}
+              >
+                <span className="status-dot amber" aria-hidden="true" />
+                <span>{aiChipLabel}</span>
               </span>
             </div>
           </div>
@@ -310,13 +323,28 @@ export default function App() {
               onSeeOverview={() => setTab("overview")}
             />
           ) : tab === "academics" ? (
-            <AcademicsView profile={profile} setProfile={setProfile} target={target} />
+            <AcademicsView
+              key={academicsFocus.nonce}
+              profile={profile}
+              setProfile={setProfile}
+              target={target}
+              initialConcept={academicsFocus.conceptId}
+            />
           ) : tab === "resume" ? (
             <ResumeView profile={profile} setProfile={setProfile} />
           ) : tab === "interview" ? (
             <InterviewView profile={profile} setProfile={setProfile} target={target} targetKey={targetKey} />
           ) : tab === "career" ? (
-            <CareerView profile={profile} target={target} result={result} onNavigate={setTab} />
+            <CareerView
+              profile={profile}
+              target={target}
+              result={result}
+              onNavigate={setTab}
+              onPracticeConcept={(conceptId) => {
+                setAcademicsFocus({ conceptId, nonce: Date.now() });
+                setTab("academics");
+              }}
+            />
           ) : tab === "resources" ? (
             <>
               <MilestoneGraph profile={profile} />
