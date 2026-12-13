@@ -11,6 +11,7 @@ import { TARGETS } from "../src/lib/data.js";
 import { compareClaims, extractClaimedSkills } from "../src/lib/resumeSkills.js";
 import { applyInterviewAnswer, normalizeNumberWords, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget as interviewWeakest } from "../src/lib/interview.js";
 import { DECISION_PRESETS, decisionsUrl, isDeciderModel, isReasoningModel, parseInterviewDecision, parseDecisionResume, parseJudgeJson, parseResumeJson } from "../src/lib/aiJudge.js";
+import { DAY_SCENARIOS, ROLE_BLURBS, scoreDayTask } from "../src/lib/dayInLife.js";
 import { computeDeliveryMetrics, describeDelivery } from "../src/lib/voiceMetrics.js";
 import { generateCareerPath, placementScenarios } from "../src/lib/careerPath.js";
 import { summariseFairnessSlices, supportNotes, weakestProfileConcepts } from "../src/lib/faculty.js";
@@ -290,6 +291,10 @@ check("decisionsUrl: openrouter v1 base -> alpha decisions endpoint", decisionsU
 check("parseInterviewDecision: score 3.2/4 -> 80, relevant kept", (() => { const v = parseInterviewDecision({ on_topic: { type: "noul", noul: 0.9 }, quality: { type: "score", score: 3.2 } }); return v?.score === 80 && v.relevant === true; })());
 check("parseInterviewDecision: off-topic noul caps score at 24; refusal -> null", (() => { const v = parseInterviewDecision({ on_topic: { type: "noul", noul: 0.1 }, quality: { type: "score", score: 3.5 } }); const r = parseInterviewDecision({ on_topic: { type: "refusal" }, quality: { type: "score", score: 2 } }); return v?.score === 24 && v.relevant === false && r === null; })());
 check("parseDecisionResume: noul>=0.5 claims only valid concepts", (() => { const v = parseDecisionResume({ claim_python: { type: "noul", noul: 0.95 }, claim_sql: { type: "noul", noul: 0.2 }, claim_dsa: { type: "refusal" } }); return v?.claims.python?.[0] === "Python" && !("sql" in v.claims) && !("dsa" in v.claims); })());
+
+// Day in the life scenarios
+check("dayInLife: 4 targets x 3 days, each with routine+tough+unique tasks", Object.keys(DAY_SCENARIOS).length === 4 && Object.values(DAY_SCENARIOS).every((days) => days.length === 3 && days.every((d) => d.tasks.length === 3 && d.tasks.map((t) => t.kind).join(",") === "routine,tough,unique")) && Object.keys(ROLE_BLURBS).length === 4);
+check("scoreDayTask: keyword coverage scored", (() => { const s = scoreDayTask("I will reproduce the error, check the logs, fix it and add a test for the edge case.", DAY_SCENARIOS.sde[0].tasks[0]); return s.score >= 80 && s.matched.includes("reproduce"); })());
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
