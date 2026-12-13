@@ -13,6 +13,7 @@ import { applyInterviewAnswer, normalizeNumberWords, scoreInterviewAnswer, selec
 import { DECISION_PRESETS, decisionsUrl, isDeciderModel, isReasoningModel, parseInterviewDecision, parseDecisionResume, parseJudgeJson, parseResumeJson } from "../src/lib/aiJudge.js";
 import { DAY_SCENARIOS, ROLE_BLURBS, scoreDayTask } from "../src/lib/dayInLife.js";
 import { CONCEPT_RESOURCES, isoDay, lastNDaysActivity, nextHourLabel, todaysSuggestion } from "../src/lib/daily.js";
+import { CERTS_BY_TARGET, certsForTarget, readinessForCert } from "../src/lib/certifications.js";
 import { computeDeliveryMetrics, describeDelivery } from "../src/lib/voiceMetrics.js";
 import { generateCareerPath, placementScenarios } from "../src/lib/careerPath.js";
 import { summariseFairnessSlices, supportNotes, weakestProfileConcepts } from "../src/lib/faculty.js";
@@ -303,6 +304,10 @@ check("activity: sanitize keeps valid entries, drops malformed", (() => { const 
 check("lastNDaysActivity: 30 points, today last, counts aggregated", (() => { const t = new Date(2026, 11, 13); const p = { activityLog: [{ date: "2026-12-13", conceptId: "dsa" }, { date: "2026-12-13", conceptId: "sql" }, { date: "2026-12-01", conceptId: "dsa" }] }; const s = lastNDaysActivity(p, 30, t); return s.length === 30 && s.at(-1).count === 2 && s.at(-1).isToday && s[0].count === 0; })());
 check("todaysSuggestion: Priya/SDE -> dsa; nextHourLabel rolls over midnight", todaysSuggestion(priya, TARGETS.sde).conceptId === "dsa" && nextHourLabel(new Date(2026, 11, 13, 23, 30)) === "00:00" && nextHourLabel(new Date(2026, 11, 13, 13, 5)) === "14:00");
 check("resources: every concept has 2-3 https links", CONCEPTS.every((c) => (CONCEPT_RESOURCES[c.id] ?? []).length >= 2 && CONCEPT_RESOURCES[c.id].every((r) => r.url.startsWith("https://"))));
+
+// Certifications data
+check("certs: every target has 4+ certs, sorted cheapest-first, all with listings", Object.keys(CERTS_BY_TARGET).length === 4 && Object.values(CERTS_BY_TARGET).every((list) => list.length >= 4 && list.every((c) => c.listings.length >= 1 && c.listings.every((l) => l.url.startsWith("https://")) && c.caveat.length > 20)) && certsForTarget("sde").every((c, i, a) => i === 0 || a[i - 1].priceUSD <= c.priceUSD));
+check("readinessForCert: Priya fcc-js readiness from python+dsa mean", readinessForCert(priya, CERTS_BY_TARGET.sde[0]) === Math.round((68 + 38) / 2));
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
