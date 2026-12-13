@@ -127,6 +127,7 @@ export default function ResumeView({ profile, setProfile }) {
   const unproven = comparison?.rows.filter((r) => r.status === "unproven").length ?? 0;
 
   return (
+    <>
     <section className="card resume-card">
       <span className="eyebrow">Resume &amp; paperwork</span>
       <h2 className="adm-title">Does your resume match your real skills?</h2>
@@ -197,8 +198,11 @@ export default function ResumeView({ profile, setProfile }) {
         </div>
       )}
 
+    </section>
+
+    <section className="card resume-card documents-card">
       <div className="documents-panel">
-        <h3 className="fit-title">Paperwork checklist</h3>
+        <h3 className="fit-title" style={{ marginTop: 0 }}>Paperwork checklist</h3>
         <p className="adm-sub">Tick where each document stands. This feeds your "Paperwork sorted" score.</p>
         <div className="doc-list">
           {DOCS.map(({ id, label }) => (
@@ -225,5 +229,6 @@ export default function ResumeView({ profile, setProfile }) {
         </div>
       </div>
     </section>
+    </>
   );
 }
