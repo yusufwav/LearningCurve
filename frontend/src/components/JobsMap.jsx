@@ -280,7 +280,7 @@ export default function JobsMap({ profile, onPracticeConcept }) {
                     <button
                       type="button"
                       className="btn-primary"
-                      style={{ padding: "7px 14px", fontSize: 12.5 }}
+                      style={{ padding: "7px 14px", fontSize: 16 }}
                       onClick={() => onPracticeConcept(weakest)}
                     >
                       Practise {skillLabel(weakest)} →
