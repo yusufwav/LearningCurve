@@ -46,15 +46,17 @@ export const TARGETS = {
 const c = (mastery, attempts, trend, confidence, source) => ({ mastery, attempts, trend, confidence, source });
 const comp = (score, confidence) => ({ score, confidence });
 
-// Demo activity history for the 30-day graph (deterministic per seed).
+// Demo activity history for the year graph (deterministic per seed:
+// quiet stretches, busier runs — like a real study year).
 function seededActivity(seed) {
   const out = [];
   const ids = CONCEPTS.map((x) => x.id);
-  for (let offset = 29; offset >= 0; offset--) {
+  for (let offset = 363; offset >= 0; offset--) {
     const d = new Date();
     d.setDate(d.getDate() - offset);
     const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const count = (seed + offset * 7) % 5;
+    const quiet = (offset * 37 + seed * 13) % 9 < 3;
+    const count = quiet ? 0 : 1 + ((offset * 11 + seed) % 4);
     for (let i = 0; i < count; i++) {
       out.push({ date: iso, conceptId: ids[(offset + i * 3) % ids.length], source: "practice" });
     }

@@ -319,5 +319,7 @@ check("layoutMilestones: layered (foundations below goals), in-bounds, unique sp
 
 check("reminderSuggestion: second-weakest differs from today's suggestion (Priya/SDE ml)", reminderSuggestion(priya, TARGETS.sde).conceptId === "ml-basics" && reminderSuggestion(priya, TARGETS.sde).conceptId !== todaysSuggestion(priya, TARGETS.sde).conceptId);
 
+check("seeded personas carry a year of activity history", PERSONAS.every((p) => (p.activityLog ?? []).length >= 300) && lastNDaysActivity(PERSONAS[0], 364).length === 364);
+
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;

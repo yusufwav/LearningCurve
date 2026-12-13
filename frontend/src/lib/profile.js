@@ -76,7 +76,7 @@ export function applyConceptResult(profile, conceptId, result = {}) {
   const activityLog = [
     ...(Array.isArray(profile.activityLog) ? profile.activityLog : []),
     { date: day, conceptId, source: result.source ?? current.source ?? "practice" },
-  ].slice(-400);
+  ].slice(-1200);
   return { ...profile, concepts: { ...profile.concepts, [conceptId]: updated }, activityLog };
 }
 
@@ -165,7 +165,7 @@ export function sanitizeProfile(raw) {
           conceptId: e.conceptId,
           source: typeof e.source === "string" && e.source ? e.source : "practice",
         }))
-        .slice(-400)
+        .slice(-1200)
     : [];
   return {
     activityLog,
