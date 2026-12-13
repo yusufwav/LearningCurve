@@ -266,6 +266,16 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
   return (
     <>
     <section className="card interview-card">
+      <button
+        type="button"
+        className={byokOpen ? "byok-gear open" : "byok-gear"}
+        onClick={() => setByokOpen((o) => !o)}
+        aria-expanded={byokOpen}
+        aria-label="AI marking settings (BYOK)"
+        title="AI marking settings (BYOK)"
+      >
+        ⚙
+      </button>
       <span className="eyebrow">Interview practice</span>
       <h2 className="adm-title">Calm interview practice</h2>
       <p className="adm-sub">
@@ -282,17 +292,8 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
         </select>
       </label>
 
-      {!lastResult && (
+      {!lastResult && byokOpen && (
         <div className="byok-panel">
-          <button
-            type="button"
-            className="btn-ghost"
-            onClick={() => setByokOpen((o) => !o)}
-            aria-expanded={byokOpen}
-          >
-            {byokOpen ? "▾" : "▸"} AI marking with your own key (optional)
-          </button>
-          {byokOpen && (
             <div>
               <p className="adm-note" style={{ marginTop: 10, lineHeight: 1.55 }}>
                 Bring your own API key (BYOK): answers are marked by the provider you choose,
@@ -394,7 +395,6 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
                 </span>
               </div>
             </div>
-          )}
         </div>
       )}
 
