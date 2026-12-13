@@ -295,7 +295,7 @@ export default function App() {
 
           {tab === "overview" ? (
             <>
-              <ReminderToast profile={profile} target={target} onPractice={() => setTab("academics")} />
+              <ReminderToast profile={profile} target={target} />
               <div className="overview-stack">
                 <ComponentScorecard result={result} />
                 <SkillGraph profile={profile} target={target} />

@@ -643,24 +643,31 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .activity-scale { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: var(--text-muted); }
 .phone-notif {
   position: fixed; top: 74px; right: 18px; z-index: 80;
-  width: min(348px, calc(100vw - 32px));
-  display: flex; gap: 12px; align-items: flex-start;
-  background: #1d1e22; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 18px;
-  padding: 14px 16px; box-shadow: 0 22px 50px rgba(0, 0, 0, 0.6);
+  display: flex; align-items: center; gap: 10px;
+  background: #000000; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px; padding: 8px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
   animation: notif-drop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+.phone-notif.leaving { animation: notif-out 0.38s ease both; }
 @keyframes notif-drop { from { transform: translateY(-24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes notif-out { to { transform: translateY(-16px); opacity: 0; } }
 .phone-notif-icon {
-  flex-shrink: 0; width: 36px; height: 36px; border-radius: 10px;
-  background: #ffffff; color: #0a0a0a; font-weight: 700; font-size: 13px;
+  flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
+  background: #000000; border: 1px solid rgba(255, 255, 255, 0.35);
   display: flex; align-items: center; justify-content: center;
 }
-.phone-notif-body { min-width: 0; flex: 1; }
-.phone-notif-head { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
-.phone-notif-text { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--text); }
-.phone-notif-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-.phone-notif-go { padding: 7px 12px; font-size: 12px; }
-.phone-notif-x { padding: 6px 10px; font-size: 16px; line-height: 1; }
+.phone-notif-text {
+  margin: 0; font-size: 13px; font-weight: 560; line-height: 1.2;
+  white-space: nowrap; color: #ffffff;
+}
+.phone-notif-x {
+  flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
+  background: #ffffff; color: #000000; border: none; cursor: pointer;
+  font-size: 17px; line-height: 1; display: flex; align-items: center; justify-content: center;
+  padding: 0;
+}
+.phone-notif-x:hover { background: #e8e8e8; }
 .resource-link { color: var(--text); font-weight: 620; text-decoration: none; border-bottom: 1px solid var(--border-strong); }
 .resource-link:hover { border-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .phone-notif { animation: none; } .activity-bar { transition: none; } }
