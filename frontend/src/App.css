@@ -794,6 +794,36 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 .documents-card { margin-top: 28px; }
 .documents-card .documents-panel { margin-top: 0; border-top: none; padding-top: 0; }
 
+/* ---------- centred card headings (white heading + subtext only) ---------- */
+.daily-card .fit-title, .daily-card .adm-sub,
+.admission-card .adm-title, .admission-card .adm-sub,
+.academics-card > h2.adm-title, .academics-card > p.adm-sub,
+.academics-card .risk-panel .fit-title, .academics-card .risk-panel .adm-sub,
+.resume-card > h2.adm-title, .resume-card > p.adm-sub,
+.documents-card .fit-title, .documents-card .adm-sub,
+.career-card > h2.adm-title, .career-card > h2.adm-title + p.adm-sub,
+.jobsmap-head-card .fit-title, .jobsmap-head-card .adm-sub,
+.kg-card .fit-title, .kg-card .adm-sub,
+.certs-card > h2.adm-title, .certs-card > p.adm-sub,
+.resources-card .fit-title, .resources-card .adm-sub,
+.interview-card > h2.adm-title, .interview-card > p.adm-sub,
+.daylife-card .fit-title, .daylife-card .adm-sub,
+.faculty-card > h2.adm-title, .faculty-card > h2.adm-title + p.adm-sub,
+.faculty-card .risk-panel .fit-title, .faculty-card .risk-panel .adm-sub {
+  text-align: center;
+}
+.daily-card .adm-sub, .admission-card .adm-sub, .academics-card > p.adm-sub,
+.academics-card .risk-panel .adm-sub, .resume-card > p.adm-sub,
+.documents-card .adm-sub, .career-card > h2.adm-title + p.adm-sub,
+.jobsmap-head-card .adm-sub, .kg-card .adm-sub, .certs-card > p.adm-sub,
+.resources-card .adm-sub, .interview-card > p.adm-sub,
+.daylife-card .adm-sub, .faculty-card > h2.adm-title + p.adm-sub,
+.faculty-card .risk-panel .adm-sub {
+  margin-left: auto; margin-right: auto;
+}
+.byok-panel { text-align: center; }
+.byok-panel input { text-align: left; }
+
 /* ---------- admission diagnostic ---------- */
 .admission-card { max-width: 860px; }
 .card h2.adm-title { font-size: 26px; margin: 8px 0 0; }
