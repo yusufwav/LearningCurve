@@ -114,17 +114,17 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 }
 .persona-switch { display: flex; gap: 8px; flex-wrap: wrap; }
 .pill-btn {
-  background: var(--text);
-  border: 1px solid var(--text);
-  color: #0a0a0a;
-  opacity: 0.55;
+  background: #0a0a0a;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
   padding: 8px 15px;
   border-radius: 999px;
   font-size: 13.5px;
   white-space: nowrap;
+  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
 }
-.pill-btn:hover { opacity: 0.85; }
-.pill-btn.active { opacity: 1; font-weight: 650; }
+.pill-btn:hover { border-color: rgba(255, 255, 255, 0.6); }
+.pill-btn.active { background: var(--text); border-color: var(--text); color: #0a0a0a; font-weight: 650; }
 .target-select select {
   background: var(--text);
   border: 1px solid var(--text);
@@ -339,6 +339,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
   text-align: left; background: #0a0a0a; color: var(--text);
   border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 14px; padding: 12px 14px;
   font-size: 14px; font-weight: 560;
+  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
 }
 .concept-chip small { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--text-muted); }
 .concept-chip:hover { border-color: var(--text-muted); }
@@ -654,7 +655,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
 /* ---------- day in the life ---------- */
 .daylife-section { margin-top: 36px; }
 .daylife-card { max-width: 900px; }
-.day-pick { text-align: left; cursor: pointer; font-family: inherit; color: var(--text); background: #0a0a0a; border: 1px solid rgba(255, 255, 255, 0.28); }
+.day-pick { text-align: left; cursor: pointer; font-family: inherit; color: var(--text); background: #0a0a0a; border: 1px solid rgba(255, 255, 255, 0.28); transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease; }
 .day-pick.selected { background: #ffffff; color: #0a0a0a; border-color: #ffffff; }
 .day-pick.selected .scenario-detail { color: #3f3f46; }
 .day-task { margin-top: 26px; border-top: 1px solid var(--border); padding-top: 22px; }
@@ -725,6 +726,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
   display: flex; justify-content: space-between; align-items: center; gap: 14px; text-align: left;
   background: #0a0a0a; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 14px;
   padding: 13px 16px; color: var(--text); cursor: pointer; font-family: inherit;
+  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
 }
 .cert-row:hover { border-color: var(--text-muted); }
 .cert-row.selected { background: var(--text); color: #0a0a0a; border-color: var(--text); }
@@ -823,6 +825,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--text); out
   text-align: left; background: #0a0a0a; color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 999px; padding: 11px 20px; font-size: 14.5px;
   font-family: inherit; cursor: pointer;
+  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
 }
 .choice-btn:hover { border-color: rgba(255, 255, 255, 0.6); }
 .choice-btn.selected { background: #ffffff; color: #0a0a0a; border-color: #ffffff; font-weight: 620; }
