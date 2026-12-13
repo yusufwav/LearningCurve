@@ -70,7 +70,14 @@ export function applyConceptResult(profile, conceptId, result = {}) {
     source: result.source ?? current.source,
     lastAttempt: Date.now(),
   };
-  return { ...profile, concepts: { ...profile.concepts, [conceptId]: updated } };
+  // Daily tracker: every applied result is one practice session.
+  const now = new Date();
+  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const activityLog = [
+    ...(Array.isArray(profile.activityLog) ? profile.activityLog : []),
+    { date: day, conceptId, source: result.source ?? current.source ?? "practice" },
+  ].slice(-400);
+  return { ...profile, concepts: { ...profile.concepts, [conceptId]: updated }, activityLog };
 }
 
 const COMPONENT_KEYS = [
@@ -143,7 +150,25 @@ export function sanitizeProfile(raw) {
           createdAt: finiteOrNull(s.createdAt),
         }))
     : [];
+  const activityLog = Array.isArray(raw.activityLog)
+    ? raw.activityLog
+        .filter(
+          (e) =>
+            e &&
+            typeof e === "object" &&
+            typeof e.date === "string" &&
+            /^\d{4}-\d{2}-\d{2}$/.test(e.date) &&
+            typeof e.conceptId === "string"
+        )
+        .map((e) => ({
+          date: e.date,
+          conceptId: e.conceptId,
+          source: typeof e.source === "string" && e.source ? e.source : "practice",
+        }))
+        .slice(-400)
+    : [];
   return {
+    activityLog,
     personaId: typeof raw.personaId === "string" && raw.personaId ? raw.personaId : "custom",
     name: typeof raw.name === "string" && raw.name ? raw.name : "Unknown",
     stream: typeof raw.stream === "string" && raw.stream ? raw.stream : "Unknown",

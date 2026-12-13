@@ -46,9 +46,26 @@ export const TARGETS = {
 const c = (mastery, attempts, trend, confidence, source) => ({ mastery, attempts, trend, confidence, source });
 const comp = (score, confidence) => ({ score, confidence });
 
+// Demo activity history for the 30-day graph (deterministic per seed).
+function seededActivity(seed) {
+  const out = [];
+  const ids = CONCEPTS.map((x) => x.id);
+  for (let offset = 29; offset >= 0; offset--) {
+    const d = new Date();
+    d.setDate(d.getDate() - offset);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const count = (seed + offset * 7) % 5;
+    for (let i = 0; i < count; i++) {
+      out.push({ date: iso, conceptId: ids[(offset + i * 3) % ids.length], source: "practice" });
+    }
+  }
+  return out;
+}
+
 export const PERSONAS = [
   {
     personaId: "priya",
+    activityLog: seededActivity(3),
     name: "Priya Sharma",
     stream: "BTech CSE",
     year: 2,
@@ -87,6 +104,7 @@ export const PERSONAS = [
   },
   {
     personaId: "arjun",
+    activityLog: seededActivity(11),
     name: "Arjun Mehta",
     stream: "BTech CSE",
     year: 3,

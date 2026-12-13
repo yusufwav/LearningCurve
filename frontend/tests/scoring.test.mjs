@@ -7,11 +7,12 @@ import { INTERVIEW_BANK } from "../src/lib/interviewBank.js";
 import { academicComponentFromRisk, buildModel1Features, buildPlacementFeatures, buildRealModel1Features, streamForPlacement } from "../src/lib/features.js";
 import { applyDiagnostic, scoreDiagnostic, selectDiagnosticQuestions } from "../src/lib/diagnostic.js";
 import { applyPractice, practiceQuestionsFor, weakestConceptForTarget } from "../src/lib/practice.js";
-import { TARGETS } from "../src/lib/data.js";
+import { CONCEPTS, TARGETS } from "../src/lib/data.js";
 import { compareClaims, extractClaimedSkills } from "../src/lib/resumeSkills.js";
 import { applyInterviewAnswer, normalizeNumberWords, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget as interviewWeakest } from "../src/lib/interview.js";
 import { DECISION_PRESETS, decisionsUrl, isDeciderModel, isReasoningModel, parseInterviewDecision, parseDecisionResume, parseJudgeJson, parseResumeJson } from "../src/lib/aiJudge.js";
 import { DAY_SCENARIOS, ROLE_BLURBS, scoreDayTask } from "../src/lib/dayInLife.js";
+import { CONCEPT_RESOURCES, isoDay, lastNDaysActivity, nextHourLabel, todaysSuggestion } from "../src/lib/daily.js";
 import { computeDeliveryMetrics, describeDelivery } from "../src/lib/voiceMetrics.js";
 import { generateCareerPath, placementScenarios } from "../src/lib/careerPath.js";
 import { summariseFairnessSlices, supportNotes, weakestProfileConcepts } from "../src/lib/faculty.js";
@@ -295,6 +296,13 @@ check("parseDecisionResume: noul>=0.5 claims only valid concepts", (() => { cons
 // Day in the life scenarios
 check("dayInLife: 4 targets x 3 days, each with routine+tough+unique tasks", Object.keys(DAY_SCENARIOS).length === 4 && Object.values(DAY_SCENARIOS).every((days) => days.length === 3 && days.every((d) => d.tasks.length === 3 && d.tasks.map((t) => t.kind).join(",") === "routine,tough,unique")) && Object.keys(ROLE_BLURBS).length === 4);
 check("scoreDayTask: keyword coverage scored", (() => { const s = scoreDayTask("I will reproduce the error, check the logs, fix it and add a test for the edge case.", DAY_SCENARIOS.sde[0].tasks[0]); return s.score >= 80 && s.matched.includes("reproduce"); })());
+
+// Daily learning loop
+check("activity: applyConceptResult appends a dated session", (() => { const before = (priya.activityLog ?? []).length; const after = applyConceptResult(structuredClone(priya), "dsa", { scoreDelta: 2, source: "quiz" }); return after.activityLog.length === before + 1 && after.activityLog.at(-1).date === isoDay(new Date()) && after.activityLog.at(-1).conceptId === "dsa"; })());
+check("activity: sanitize keeps valid entries, drops malformed", (() => { const s = sanitizeProfile({ concepts: {}, components: {}, activityLog: [{ date: "2026-12-01", conceptId: "dsa", source: "quiz" }, { date: "nope", conceptId: "dsa" }, { conceptId: "sql" }, null] }); return s.activityLog.length === 1 && s.activityLog[0].date === "2026-12-01"; })());
+check("lastNDaysActivity: 30 points, today last, counts aggregated", (() => { const t = new Date(2026, 11, 13); const p = { activityLog: [{ date: "2026-12-13", conceptId: "dsa" }, { date: "2026-12-13", conceptId: "sql" }, { date: "2026-12-01", conceptId: "dsa" }] }; const s = lastNDaysActivity(p, 30, t); return s.length === 30 && s.at(-1).count === 2 && s.at(-1).isToday && s[0].count === 0; })());
+check("todaysSuggestion: Priya/SDE -> dsa; nextHourLabel rolls over midnight", todaysSuggestion(priya, TARGETS.sde).conceptId === "dsa" && nextHourLabel(new Date(2026, 11, 13, 23, 30)) === "00:00" && nextHourLabel(new Date(2026, 11, 13, 13, 5)) === "14:00");
+check("resources: every concept has 2-3 https links", CONCEPTS.every((c) => (CONCEPT_RESOURCES[c.id] ?? []).length >= 2 && CONCEPT_RESOURCES[c.id].every((r) => r.url.startsWith("https://"))));
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
