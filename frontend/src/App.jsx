@@ -14,6 +14,7 @@ import InterviewView from "./components/InterviewView.jsx";
 import CareerView from "./components/CareerView.jsx";
 import FacultyView from "./components/FacultyView.jsx";
 import DailyLearning, { ReminderToast } from "./components/DailyLearning.jsx";
+import CertsView from "./components/CertsView.jsx";
 
 const API = "http://localhost:8000";
 
@@ -23,6 +24,7 @@ const TABS = [
   ["academics", "Academics"],
   ["resume", "Resume"],
   ["career", "Career & Path"],
+  ["certs", "Certifications"],
   ["interview", "Interview"],
   ["faculty", "Faculty"],
 ];
@@ -313,6 +315,8 @@ export default function App() {
             <InterviewView profile={profile} setProfile={setProfile} target={target} />
           ) : tab === "career" ? (
             <CareerView profile={profile} setProfile={setProfile} target={target} targetKey={targetKey} result={result} onNavigate={setTab} />
+          ) : tab === "certs" ? (
+            <CertsView profile={profile} target={target} targetKey={targetKey} />
           ) : tab === "faculty" ? (
             <FacultyView profile={profile} result={result} />
           ) : (
