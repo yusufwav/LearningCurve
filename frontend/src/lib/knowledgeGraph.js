@@ -47,6 +47,36 @@ export const MILESTONES = [
 const byId = Object.fromEntries(MILESTONES.map((m) => [m.id, m]));
 
 /**
+ * Layered layout (adapted from the graph-theory lab's level presets):
+ * depth = longest prerequisite chain; foundations at the bottom row,
+ * goals rise toward the top. Coordinates in a 1000x740 space.
+ */
+export function layoutMilestones() {
+  const depthOf = (id, seen) => {
+    const node = byId[id];
+    if (!node || !node.requires.length || seen.has(id)) return 0;
+    seen.add(id);
+    return 1 + Math.max(...node.requires.map((r) => depthOf(r, seen)));
+  };
+  const levels = new Map();
+  for (const m of MILESTONES) {
+    const d = depthOf(m.id, new Set());
+    if (!levels.has(d)) levels.set(d, []);
+    levels.get(d).push(m.id);
+  }
+  const maxLevel = Math.max(...levels.keys());
+  const out = {};
+  for (const [level, ids] of levels) {
+    const y = maxLevel === 0 ? 370 : 650 - level * (540 / maxLevel);
+    ids.forEach((id, i) => {
+      const x = ids.length === 1 ? 500 : 90 + (i * 820) / (ids.length - 1);
+      out[id] = { x: Math.round(x), y: Math.round(y), level };
+    });
+  }
+  return out;
+}
+
+/**
  * Evaluate every milestone against the profile.
  * status: "done" (evidence or self-marked) · "ready" (prerequisites met) · "locked".
  */
