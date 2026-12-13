@@ -138,16 +138,13 @@ export default function ResumeView({ profile, setProfile }) {
 
       <label className="adm-field resume-label" style={{ marginTop: 22 }}>
         <span>Your resume text</span>
-        <div className="textarea-anchor">
-          <textarea
-            className="resume-textarea"
-            rows={10}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            aria-label="Resume text"
-          />
-          {!text.trim() && <span className="textarea-placeholder">Paste your CV here</span>}
-        </div>
+        <textarea
+          className="resume-textarea"
+          rows={10}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={"Paste your resume here…\n\ne.g. ‘Built REST APIs with Python and React, used SQL databases and machine learning with scikit-learn…’"}
+        />
       </label>
 
       <div className="quiz-nav resume-actions">
