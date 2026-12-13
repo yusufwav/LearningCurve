@@ -1,17 +1,64 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { CONCEPT_MAP } from "../lib/data.js";
 import { getConcept } from "../lib/profile.js";
-import { certsForTarget, readinessForCert } from "../lib/certifications.js";
+import {
+  certsForTarget,
+  loadEarnedCerts,
+  readinessForCert,
+  saveEarnedCerts,
+} from "../lib/certifications.js";
 
 export default function CertsView({ profile, target, targetKey }) {
   const certs = useMemo(() => certsForTarget(targetKey), [targetKey]);
   const [selectedId, setSelectedId] = useState(certs[0]?.id ?? null);
   const cert = certs.find((c) => c.id === selectedId) ?? certs[0] ?? null;
   const readiness = cert ? readinessForCert(profile, cert) : null;
+  const [earned, setEarned] = useState(() => loadEarnedCerts());
+  const [toast, setToast] = useState(null); // { name, leaving }
+  const toastTimers = useRef([]);
 
   const pick = (id) => setSelectedId(id);
 
+  const toggleEarned = (c) => {
+    setEarned((prev) => {
+      const next = new Set(prev);
+      const nowEarned = !next.has(c.id);
+      if (nowEarned) next.add(c.id);
+      else next.delete(c.id);
+      saveEarnedCerts(next);
+      window.dispatchEvent(new Event("learningcurve-certs-changed"));
+      if (nowEarned) {
+        toastTimers.current.forEach((t) => window.clearTimeout(t));
+        setToast({ name: c.name, leaving: false });
+        toastTimers.current = [
+          window.setTimeout(() => setToast((t) => (t ? { ...t, leaving: true } : t)), 2600),
+          window.setTimeout(() => setToast(null), 3000),
+        ];
+      }
+      return next;
+    });
+  };
+
   return (
+    <>
+      {toast && (
+        <div className={`phone-notif cert-toast${toast.leaving ? " leaving" : ""}`} role="status" aria-live="polite">
+          <span className="phone-notif-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none">
+              <path d="M10 2.5L17.5 16H2.5L10 2.5Z" stroke="#E8B54D" strokeWidth="1.8" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <p className="phone-notif-text">Career map updated: {toast.name} logged</p>
+          <button
+            type="button"
+            className="phone-notif-x"
+            aria-label="Dismiss notification"
+            onClick={() => setToast(null)}
+          >
+            ×
+          </button>
+        </div>
+      )}
     <section className="card certs-card">
       <span className="eyebrow">Certifications</span>
       <h2 className="adm-title">Certificates that actually help, cheapest first</h2>
@@ -102,9 +149,20 @@ export default function CertsView({ profile, target, targetKey }) {
               Prices checked against provider list prices, confirm before paying. LearningCurve
               earns nothing from these links.
             </p>
+            <div className="quiz-nav" style={{ marginTop: 16 }}>
+              <span className="adm-note">
+                {earned.has(cert.id)
+                  ? "On your career map above."
+                  : "Logging this lights up the career map above."}
+              </span>
+              <button type="button" className="btn-primary" onClick={() => toggleEarned(cert)}>
+                {earned.has(cert.id) ? "Earned. Tap to unmark" : "Mark as earned"}
+              </button>
+            </div>
           </aside>
         )}
       </div>
     </section>
+    </>
   );
 }

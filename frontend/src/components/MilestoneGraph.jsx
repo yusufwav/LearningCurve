@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   evaluateMilestones,
   layoutMilestones,
   loadManualMilestones,
   saveManualMilestones,
 } from "../lib/knowledgeGraph.js";
+import { loadEarnedCerts } from "../lib/certifications.js";
 
 const KIND_LABELS = {
   skill: "Skill",
@@ -16,9 +17,16 @@ const KIND_LABELS = {
 
 export default function MilestoneGraph({ profile }) {
   const [manualDone, setManualDone] = useState(() => loadManualMilestones());
+  const [earnedCerts, setEarnedCerts] = useState(() => loadEarnedCerts());
+  // Certifications card (below on this page) dispatches this when toggled.
+  useEffect(() => {
+    const reload = () => setEarnedCerts(loadEarnedCerts());
+    window.addEventListener("learningcurve-certs-changed", reload);
+    return () => window.removeEventListener("learningcurve-certs-changed", reload);
+  }, []);
   const milestones = useMemo(
-    () => evaluateMilestones(profile, manualDone),
-    [profile, manualDone]
+    () => evaluateMilestones(profile, manualDone, earnedCerts),
+    [profile, manualDone, earnedCerts]
   );
   const doneCount = milestones.filter((m) => m.status === "done" && m.id !== "root").length;
   const firstReady =
@@ -88,7 +96,7 @@ export default function MilestoneGraph({ profile }) {
               role="button"
               aria-label={`${m.label}: ${m.status}`}
             >
-              <circle cx={p.x} cy={p.y} r={m.id === "root" ? 27 : 21} className="kg-main" />
+              <circle cx={p.x} cy={p.y} r={m.id === "root" ? 24 : 17} className="kg-main" />
             </g>
           );
         })}
@@ -130,6 +138,11 @@ export default function MilestoneGraph({ profile }) {
                 {manualDone.has(selected.id) ? "Unmark earned" : "Mark as earned"}
               </button>
             </div>
+          )}
+          {selected.kind === "cert" && (
+            <p className="adm-note" style={{ marginTop: 16 }}>
+              Earned one of these? Mark it on the Certifications card below and this node lights up.
+            </p>
           )}
         </aside>
       )}

@@ -1,16 +1,27 @@
 // Career milestone TREE ("CS bingo as a graph"): single-parent branches
-// from a central start node, no loops, no crossings. Auto nodes read live
-// profile evidence; manual nodes (certs earned, hackathon, selling) are
-// self-marked and persisted by the UI.
+// from a central start node — no loops, no crossings. Branches: Programming,
+// Building, Academics, Certifications, Test Scoring. Auto nodes read live
+// profile evidence (mastery, counts, testWins); cert nodes light up from
+// certifications marked earned on the Certifications card; a few nodes
+// (hackathon, selling, first offer) are self-marked.
 import { getConcept } from "./profile.js";
 
 const M = (id, label, kind, parent, check, manual = false) => ({
   id, label, kind, parent, check, manual,
 });
 
+// Which earned certification ids light up which graph cert nodes.
+export const CERT_NODE_CERTS = {
+  "cloud-cert": ["aws-cp", "az900", "aws-cp-its"],
+  "data-cert": ["google-da", "pl300", "aws-de", "google-da-govt"],
+  "govt-cert": ["ccc", "swayam", "tally-gst"],
+};
+
+const hasWin = (p, source) => (p?.testWins ?? []).some((w) => w.source === source);
+
 export const MILESTONES = [
   M("root", "You today", "career", null,
-    () => ({ done: true, evidence: "Your starting point, every branch grows from here." })),
+    () => ({ done: true, evidence: "Your starting point — every branch grows from here." })),
   // Programming branch (head: Python)
   M("python-basics", "Python basics", "skill", "root",
     (p) => ({ done: getConcept(p, "python").mastery >= 70, evidence: `Python mastery ${getConcept(p, "python").mastery}/100 (goal 70)` })),
@@ -22,16 +33,12 @@ export const MILESTONES = [
     (p) => ({ done: getConcept(p, "sql").mastery >= 70, evidence: `SQL mastery ${getConcept(p, "sql").mastery}/100 (goal 70)` })),
   M("backend-api", "Build a REST API", "build", "sql-fluent",
     (p) => ({ done: getConcept(p, "backend-apis").mastery >= 65, evidence: `Backend APIs mastery ${getConcept(p, "backend-apis").mastery}/100 (goal 65)` })),
-  M("cloud-cert", "Cloud certificate", "cert", "backend-api",
-    () => ({ done: false, evidence: "Self-marked when earned (see Certifications card below)" }), true),
   M("opensource", "Open-source PR merged", "build", "backend-api",
     (p) => ({ done: (p?.experienceCounts?.projects ?? 0) >= 3, evidence: `${p?.experienceCounts?.projects ?? 0} project(s) logged (goal: 3+ incl. contributions)` })),
   M("write-public", "Write in public", "career", "backend-api",
-    (p) => ({ done: getConcept(p, "communication").mastery >= 65, evidence: `Communication mastery ${getConcept(p, "communication").mastery}/100 (goal 65), evidence of explaining in public` })),
+    (p) => ({ done: getConcept(p, "communication").mastery >= 65, evidence: `Communication mastery ${getConcept(p, "communication").mastery}/100 (goal 65) — evidence of explaining in public` })),
   M("ml-first", "First ML model", "skill", "sql-fluent",
     (p) => ({ done: getConcept(p, "ml-basics").mastery >= 60, evidence: `ML Basics mastery ${getConcept(p, "ml-basics").mastery}/100 (goal 60)` })),
-  M("data-cert", "Data certificate", "cert", "ml-first",
-    () => ({ done: false, evidence: "Self-marked when earned (see Certifications card below)" }), true),
   // Building branch (head: ship a web app)
   M("web-built", "Ship a web app", "build", "root",
     (p) => ({ done: (p?.experienceCounts?.projects ?? 0) >= 1, evidence: `${p?.experienceCounts?.projects ?? 0} project(s) logged` })),
@@ -48,26 +55,51 @@ export const MILESTONES = [
     (p) => ({ done: p?.cgpa != null && p.cgpa >= 7.5, evidence: p?.cgpa != null ? `CGPA ${p.cgpa}` : "CGPA not recorded yet" })),
   M("clear-backlogs", "Zero backlogs", "academics", "cgpa",
     (p) => ({ done: p?.arrears === 0, evidence: p?.arrears == null ? "Backlogs not recorded yet" : `${p.arrears} active backlog(s)` })),
+  // Certifications branch (head: first certificate earned anywhere)
+  M("certs-head", "First certificate", "cert", "root",
+    () => ({ done: false, evidence: "Earn any certificate below and mark it on the Certifications card" })),
+  M("cloud-cert", "Cloud certificate", "cert", "certs-head",
+    () => ({ done: false, evidence: "Mark an AWS/Azure cloud certificate as earned on the Certifications card" })),
+  M("data-cert", "Data certificate", "cert", "certs-head",
+    () => ({ done: false, evidence: "Mark a data certificate as earned on the Certifications card" })),
+  M("govt-cert", "Govt-recognised cert", "cert", "certs-head",
+    () => ({ done: false, evidence: "Mark CCC/SWAYAM/Tally as earned on the Certifications card" })),
+  // Test scoring branch (head: any 8/10+ result)
+  M("test-head", "Score 8/10+", "test", "root",
+    (p) => ({ done: (p?.testWins ?? []).length >= 1, evidence: `${(p?.testWins ?? []).length} result(s) at 8/10 or higher` })),
+  M("test-practice", "Practice test 8/10+", "test", "test-head",
+    (p) => ({ done: hasWin(p, "practice"), evidence: hasWin(p, "practice") ? "Logged from Academics practice" : "Score 80+ in Academics practice" })),
+  M("test-interview", "Interview 8/10+", "test", "test-head",
+    (p) => ({ done: hasWin(p, "interview"), evidence: hasWin(p, "interview") ? "Logged from Interview practice" : "Score 80+ on an interview answer" })),
+  M("test-resume", "Resume check 8/10+", "test", "test-head",
+    (p) => ({ done: hasWin(p, "resume"), evidence: hasWin(p, "resume") ? "Logged from the Resume analyser" : "Reach 80+ in the Resume analyser's backed-skills score" })),
 ];
 
 const byId = Object.fromEntries(MILESTONES.map((m) => [m.id, m]));
 
 /**
  * Evaluate every milestone against the profile.
- * status: "done" (evidence or self-marked) · "ready" (parent done) · "locked".
+ * status: "done" (evidence, earned cert, or self-marked) · "ready" (parent done) · "locked".
  */
-export function evaluateMilestones(profile, manualDone = new Set()) {
+export function evaluateMilestones(profile, manualDone = new Set(), earnedCerts = new Set()) {
   const evaluated = new Map();
   const evaluate = (node) => {
     if (evaluated.has(node.id)) return evaluated.get(node.id);
     const { done: autoDone, evidence } = node.check(profile);
-    const done = autoDone || manualDone.has(node.id);
+    const certDone = (CERT_NODE_CERTS[node.id] ?? []).some((id) => earnedCerts.has(id));
+    const headDone = node.id === "certs-head" && earnedCerts.size > 0;
+    const done = autoDone || certDone || headDone || manualDone.has(node.id);
     const parent = node.parent ? evaluate(byId[node.parent]) : null;
     const status = done ? "done" : !parent || parent.status === "done" ? "ready" : "locked";
     const entry = {
       ...node,
       status,
-      evidence: manualDone.has(node.id) ? "Marked earned by you" : evidence,
+      evidence:
+        certDone || headDone
+          ? "Earned — marked on the Certifications card"
+          : manualDone.has(node.id)
+            ? "Marked earned by you"
+            : evidence,
       prereqLabels: parent ? [parent.label] : [],
       unlocks: MILESTONES.filter((m) => m.parent === node.id).map((m) => m.label),
     };
@@ -78,10 +110,9 @@ export function evaluateMilestones(profile, manualDone = new Set()) {
 }
 
 /**
- * Tidy-tree layout (static, computed once per render from the fixed tree):
- * leaves take sequential x slots in DFS order, each parent centres over its
- * children, depth becomes the row. Planar by construction, subtrees never
- * interleave, so edges cannot cross.
+ * Tidy-tree layout (static, computed from the fixed tree): leaves take
+ * sequential x slots in DFS order, each parent centres over its leaf range,
+ * depth becomes the row. Planar by construction — edges cannot cross.
  */
 export function layoutMilestones() {
   const children = new Map(MILESTONES.map((m) => [m.id, []]));
@@ -90,7 +121,6 @@ export function layoutMilestones() {
   }
   const positions = {};
   let leafSlot = 0;
-  // Returns the subtree's leaf-slot range; nodes centre over their range.
   const place = (id, depth) => {
     const kids = children.get(id) ?? [];
     let range;
@@ -108,13 +138,13 @@ export function layoutMilestones() {
   const leaves = Math.max(1, leafSlot);
   const maxDepth = Math.max(...Object.values(positions).map((p) => p.depth));
   const w = 1000;
-  const rowH = maxDepth > 0 ? 540 / maxDepth : 0;
-  const h = Math.round(90 + maxDepth * rowH + 70);
+  const rowH = maxDepth > 0 ? 480 / maxDepth : 0;
+  const h = Math.round(70 + maxDepth * rowH + 60);
   const out = {};
   for (const [id, p] of Object.entries(positions)) {
     out[id] = {
-      x: Math.round(60 + (p.slot / Math.max(1, leaves - 1)) * (w - 120)),
-      y: Math.round(90 + p.depth * rowH),
+      x: Math.round(50 + (p.slot / Math.max(1, leaves - 1)) * (w - 100)),
+      y: Math.round(70 + p.depth * rowH),
       depth: p.depth,
     };
   }
@@ -137,6 +167,6 @@ export function saveManualMilestones(set) {
   try {
     localStorage.setItem(MILESTONE_STORAGE_KEY, JSON.stringify([...set]));
   } catch {
-    /* private mode, marks last this visit only */
+    /* private mode — marks last this visit only */
   }
 }

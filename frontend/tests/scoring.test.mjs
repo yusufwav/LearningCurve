@@ -1,7 +1,7 @@
 // Edge-case suite for lib/profile.js + lib/scoring.js. Run: npm test (in frontend/)
 import { PERSONAS } from "../src/lib/data.js";
 import { computeReadiness } from "../src/lib/scoring.js";
-import { applyConceptResult, deriveDocumentsComponent, deriveExperienceComponent, getConcept, sanitizeProfile } from "../src/lib/profile.js";
+import { applyConceptResult, deriveDocumentsComponent, deriveExperienceComponent, getConcept, recordTestWin, sanitizeProfile } from "../src/lib/profile.js";
 import { DIAGNOSTIC_BANK } from "../src/lib/diagnosticBank.js";
 import { INTERVIEW_BANK } from "../src/lib/interviewBank.js";
 import { academicComponentFromRisk, buildModel1Features, buildPlacementFeatures, buildRealModel1Features, streamForPlacement } from "../src/lib/features.js";
@@ -313,7 +313,8 @@ check("readinessForCert: Priya fcc-js readiness from python+dsa mean", readiness
 // Knowledge graph integrity + evaluation
 check("milestones: unique ids, single parent each, all parents resolve to root", (() => { const ids = new Set(MILESTONES.map((m) => m.id)); return ids.size === MILESTONES.length && MILESTONES.every((m) => m.parent === null || ids.has(m.parent)) && MILESTONES.filter((m) => m.parent === null).length === 1; })());
 check("evaluateMilestones: Arjun python+dsa done, Priya python not done (68<70)", (() => { const a = evaluateMilestones(arjun).find((m) => m.id === "dsa-core"); const p = evaluateMilestones(priya).find((m) => m.id === "python-basics"); return a.status === "done" && p.status !== "done"; })());
-check("evaluateMilestones: manual mark completes a cert node and unlocks dependents", (() => { const before = evaluateMilestones(arjun).find((m) => m.id === "cloud-cert"); const after = evaluateMilestones(arjun, new Set(["cloud-cert"])).find((m) => m.id === "cloud-cert"); return before.status !== "done" && after.status === "done"; })());
+check("evaluateMilestones: earned cert lights cert node + first-cert head", (() => { const before = evaluateMilestones(arjun).find((m) => m.id === "cloud-cert"); const after = evaluateMilestones(arjun, new Set(), new Set(["aws-cp"])); return before.status !== "done" && after.find((m) => m.id === "cloud-cert").status === "done" && after.find((m) => m.id === "certs-head").status === "done"; })());
+check("evaluateMilestones: testWins light the test-scoring branch", (() => { const p = { ...structuredClone(priya), testWins: [{ date: "2026-12-13", source: "practice" }] }; const ev = evaluateMilestones(p); return ev.find((m) => m.id === "test-head").status === "done" && ev.find((m) => m.id === "test-practice").status === "done" && ev.find((m) => m.id === "test-interview").status !== "done"; })());
 
 check("layoutMilestones: tidy tree (root top, depths descend), in-bounds, 0 edge crossings", (() => {
   const { w, h, positions: pos } = layoutMilestones();
@@ -340,6 +341,8 @@ check("buildYearGrid: exact 53x7 rectangle, exactly one today cell", (() => { co
 
 check("seeded activity: irregular (many active days, no exact period-7 tiling)", (() => { const a = PERSONAS[0].activityLog; const counts = lastNDaysActivity(PERSONAS[0], 371); const active = counts.filter((d) => d.count > 0).length; const weekPattern = counts.slice(0, 14).map((d) => d.count).join(","); const weekPattern2 = counts.slice(7, 21).map((d) => d.count).join(","); return a.length >= 300 && active >= 120 && weekPattern !== weekPattern2; })());
 check("mergeSeededHistory: per-key max of seed and stored counts", (() => { const merged = mergeSeededHistory({ activityLog: [{ date: "2026-12-13", conceptId: "dsa", source: "practice" }, { date: "2026-12-13", conceptId: "dsa", source: "practice" }, { date: "2026-12-13", conceptId: "dsa", source: "practice" }] }, [{ date: "2026-12-13", conceptId: "dsa", source: "practice" }, { date: "2026-12-12", conceptId: "sql", source: "quiz" }]); const on13 = merged.filter((e) => e.date === "2026-12-13").length; const on12 = merged.filter((e) => e.date === "2026-12-12").length; return on13 === 3 && on12 === 1; })());
+
+check("recordTestWin: appends dated win, sanitize drops malformed", (() => { const next = recordTestWin(structuredClone(priya), "interview"); const s = sanitizeProfile({ concepts: {}, components: {}, testWins: [{ date: "2026-12-13", source: "practice" }, { date: "bad", source: "x" }, { date: "2026-12-13" }] }); return next.testWins.at(-1).source === "interview" && next.testWins.at(-1).date === isoDay(new Date()) && s.testWins.length === 1; })());
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;

@@ -88,6 +88,26 @@ export function certsForTarget(targetKey) {
   return [...list].sort((a, b) => a.priceUSD - b.priceUSD);
 }
 
+export const CERTS_EARNED_KEY = "learningcurve-certs-earned-v1";
+
+export function loadEarnedCerts() {
+  try {
+    const raw = localStorage.getItem(CERTS_EARNED_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(arr) ? arr.filter((id) => typeof id === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function saveEarnedCerts(set) {
+  try {
+    localStorage.setItem(CERTS_EARNED_KEY, JSON.stringify([...set]));
+  } catch {
+    /* private mode — marks last this visit only */
+  }
+}
+
 /** Readiness for a cert: mean mastery across its related concepts. */
 export function readinessForCert(profile, cert) {
   const concepts = cert?.concepts ?? [];
