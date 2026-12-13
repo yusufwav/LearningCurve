@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { CONCEPT_MAP } from "../lib/data.js";
+import { CONCEPT_MAP, PERSONAS } from "../lib/data.js";
 import { getConcept } from "../lib/profile.js";
-import { isoDay, lastNDaysActivity, nextHourLabel, reminderSuggestion, todaysSuggestion } from "../lib/daily.js";
+import { buildYearGrid, isoDay, nextHourLabel, reminderSuggestion, todaysSuggestion } from "../lib/daily.js";
 
 const DISMISS_KEY = "learningcurve-reminder-dismissed";
 const SHORT_LABELS = {
@@ -54,20 +54,16 @@ export function ReminderToast({ profile, target }) {
 
 /** Today's suggestion + 30-day activity graph (Overview card). */
 export default function DailyLearning({ profile, target, onPractice }) {
-  const days = useMemo(() => lastNDaysActivity(profile, 364), [profile]);
   const suggestion = useMemo(() => todaysSuggestion(profile, target), [profile, target]);
   const concept = CONCEPT_MAP[suggestion.conceptId];
-  const total = days.reduce((s, d) => s + d.count, 0);
-  const todayCount = days[days.length - 1]?.count ?? 0;
-  // GitHub-style grid: weeks as columns (Sun..Sat rows), padded to full weeks.
-  const weeks = useMemo(() => {
-    const firstDow = days.length ? new Date(`${days[0].date}T12:00:00`).getDay() : 0;
-    const padded = [...Array(firstDow).fill(null), ...days];
-    while (padded.length % 7 !== 0) padded.push(null);
-    const out = [];
-    for (let i = 0; i < padded.length; i += 7) out.push(padded.slice(i, i + 7));
-    return out;
-  }, [days]);
+  // Exact-rectangle year grid. Sparse stored logs (pre-year seed) fall back
+  // to the persona's seeded year so the graph is always a full year.
+  const { weeks, total, todayCount } = useMemo(() => {
+    const seed = PERSONAS.find((p) => p.personaId === profile.personaId);
+    const sparse = (profile.activityLog ?? []).length < 300;
+    const source = sparse && seed ? { ...profile, activityLog: seed.activityLog } : profile;
+    return buildYearGrid(source);
+  }, [profile]);
   const levelOf = (count) => (count >= 4 ? 4 : count);
 
   return (
@@ -92,17 +88,13 @@ export default function DailyLearning({ profile, target, onPractice }) {
       <div className="commit-graph" role="img" aria-label={`Practice sessions per day for the last 12 months. Total ${total}.`}>
         {weeks.map((week, wi) => (
           <div className="commit-week" key={wi}>
-            {week.map((d, di) =>
-              d ? (
-                <i
-                  key={d.date}
-                  className={`commit-dot lvl${levelOf(d.count)}${d.isToday ? " today" : ""}`}
-                  title={`${d.date}: ${d.count} session${d.count === 1 ? "" : "s"}`}
-                />
-              ) : (
-                <i key={`blank-${wi}-${di}`} className="commit-dot blank" />
-              )
-            )}
+            {week.map((d) => (
+              <i
+                key={d.date}
+                className={`commit-dot lvl${levelOf(d.count)}${d.isToday ? " today" : ""}`}
+                title={`${d.date}: ${d.count} session${d.count === 1 ? "" : "s"}`}
+              />
+            ))}
           </div>
         ))}
       </div>
