@@ -14,6 +14,7 @@ import { DECISION_PRESETS, decisionsUrl, isDeciderModel, isReasoningModel, parse
 import { DAY_SCENARIOS, ROLE_BLURBS, scoreDayTask } from "../src/lib/dayInLife.js";
 import { CONCEPT_RESOURCES, isoDay, lastNDaysActivity, nextHourLabel, todaysSuggestion } from "../src/lib/daily.js";
 import { CERTS_BY_TARGET, certsForTarget, readinessForCert } from "../src/lib/certifications.js";
+import { MILESTONES, evaluateMilestones } from "../src/lib/knowledgeGraph.js";
 import { computeDeliveryMetrics, describeDelivery } from "../src/lib/voiceMetrics.js";
 import { generateCareerPath, placementScenarios } from "../src/lib/careerPath.js";
 import { summariseFairnessSlices, supportNotes, weakestProfileConcepts } from "../src/lib/faculty.js";
@@ -308,6 +309,11 @@ check("resources: every concept has 2-3 https links", CONCEPTS.every((c) => (CON
 // Certifications data
 check("certs: every target has 4+ certs, sorted cheapest-first, all with listings", Object.keys(CERTS_BY_TARGET).length === 4 && Object.values(CERTS_BY_TARGET).every((list) => list.length >= 4 && list.every((c) => c.listings.length >= 1 && c.listings.every((l) => l.url.startsWith("https://")) && c.caveat.length > 20)) && certsForTarget("sde").every((c, i, a) => i === 0 || a[i - 1].priceUSD <= c.priceUSD));
 check("readinessForCert: Priya fcc-js readiness from python+dsa mean", readinessForCert(priya, CERTS_BY_TARGET.sde[0]) === Math.round((68 + 38) / 2));
+
+// Knowledge graph integrity + evaluation
+check("milestones: unique ids, all requires resolve, no self-loops", (() => { const ids = new Set(MILESTONES.map((m) => m.id)); return ids.size === MILESTONES.length && MILESTONES.every((m) => m.requires.every((r) => ids.has(r) && r !== m.id)); })());
+check("evaluateMilestones: Arjun python+dsa done, Priya python not done (68<70)", (() => { const a = evaluateMilestones(arjun).find((m) => m.id === "dsa-core"); const p = evaluateMilestones(priya).find((m) => m.id === "python-basics"); return a.status === "done" && p.status !== "done"; })());
+check("evaluateMilestones: manual mark completes a cert node and unlocks dependents", (() => { const before = evaluateMilestones(arjun).find((m) => m.id === "cloud-cert"); const after = evaluateMilestones(arjun, new Set(["cloud-cert"])).find((m) => m.id === "cloud-cert"); return before.status !== "done" && after.status === "done"; })());
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASS");
 process.exitCode = failures ? 1 : 0;
