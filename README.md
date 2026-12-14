@@ -70,12 +70,12 @@ personal key goes browser-direct to the provider. See
 ## API
 
 - `GET /health`: feature availability, model metrics, job snapshot date, CORS origins.
-- `POST /orchestrate`: goal, student snapshot and hours in; planner, tool trace, verified output and proposed updates out.
-- `GET /job-requirements?target=`: requirement classes with sources and freshness.
+- `POST /orchestrate`: goal, student snapshot and hours in; planner, tool trace, verified output and proposed updates out. No caller key or model is accepted.
+- `GET /job-requirements?target=`: requirement classes with sources, freshness and an audit block (candidate, benchmark and exclusion counts).
 - `POST /predict`: synthetic-cohort at-risk probability with drivers.
-- `POST /predict-real`: UCI sem-1 dropout probability. Portuguese dataset, not validated for India.
-- `POST /placement`: placement probability from actionable features.
-- `POST /counterfactual`: what-if changes on the placement model.
+- `POST /predict-real`: UCI sem-1 dropout probability. Portuguese dataset, not validated for India, tri-state tuition/scholarship.
+- `POST /placement`: placement probability from actionable features, validated stream only.
+- `POST /counterfactual`: what-if changes on the four actionable placement fields.
 - `GET /cohort-summary`, `GET /fairness-summary`: aggregate demonstration data.
 - `GET /jobs`: dated listing snapshot, optional tag filter.
 - `POST /extract-resume`: PDF text extraction only.
@@ -92,7 +92,7 @@ npm run build
 npm run lint
 ```
 
-Current state: 54 backend tests pass, the frontend suite passes, and the
+Current state: 94 backend tests pass, the frontend suite passes, and the
 production build and lint are clean. GitHub Actions runs all four on every push
 and pull request (`.github/workflows/ci.yml`).
 
@@ -100,24 +100,41 @@ and pull request (`.github/workflows/ci.yml`).
 
 Read `docs/MODEL_CARD.md` before quoting any number.
 
-- **Job sample is thin for India.** The current snapshot has 60 dated listings but
-  zero India-based roles, 15 remote roles that accept India, and 45
-  international-only roles. Jobicy and Arbeitnow do not provide a reliable
-  India-based feed. Requirement counts are therefore labelled fallbacks, not an
-  Indian market survey.
+- **Job sample is thin for India.** The current snapshot has 60 dated listings
+  but no confirmed India eligibility: 0 India-based, 0 with an explicit India
+  eligible-country list, 10 remote rows whose India eligibility is unconfirmed,
+  24 restricted to other countries and 26 with no usable location field. Jobicy
+  and Arbeitnow do not provide a reliable India-based feed. Because the sample
+  has no entry-level India pool, requirement answers return `insufficient` and
+  show labelled platform baselines rather than pretending to be market demand.
+- **Geography is eligibility, not arrangement.** `remote` describes how the work
+  is done. `Worldwide`, `Global`, `Anywhere`, `Asia` and `APAC` are not treated
+  as India eligibility; only an explicit India location or an explicit India
+  eligible-country list confirms it. Older snapshot rows are reclassified from
+  their stored source fields under a versioned schema.
+- **Only fresher and junior listings benchmark a fresher.** Mid, senior and
+  unknown seniority are counted and excluded. If the eligible pool is too small,
+  the answer is `insufficient`; the pool is never relaxed to reach a sample size.
 - **No senior roles for freshers.** Seniority is filtered per listing, and
   fresher comparisons never use senior postings.
 - **The UCI model is Portuguese.** Its 0.92 holdout AUC describes 3,630 students
   in Portugal. It is not evidence of accuracy for Indian students, and a CGPA is
-  never converted into a UCI grade.
+  never converted into a UCI grade. Tuition and scholarship are tri-state:
+  unanswered is unknown, not `false`, and the endpoint refuses to score rather
+  than substitute a value. The result is informational and never written into a
+  readiness component.
 - **The synthetic risk model is a demonstration.** Its 0.88 AUC comes from a
   disclosed synthetic cohort. It is not a validated institutional predictor.
 - **Placement AUC is deduped.** The raw file duplicates feature rows; the honest
   deduped result is 0.87 AUC, not the inflated 0.92 from a leaky split.
-- **Placement never invents inputs.** If CGPA, internships, backlog history or
-  stream is missing or unrecognised, the placement model is not called and the
-  missing fields are listed instead. The result is labelled a historical sample
-  estimate, not a hiring probability.
+- **Placement never invents inputs.** The endpoint accepts only the trained
+  stream categories and rejects missing, out-of-range, non-finite or unknown
+  fields with a 4xx. Counterfactuals accept only the four actionable fields. The
+  result is labelled a historical sample estimate, not a hiring probability.
+- **The request schema forbids caller keys.** `/orchestrate` accepts no `api_key`
+  or `model`, bounds the student snapshot, concept ids, evidence records and
+  resume text, and keeps missing values missing. Keys come only from the server
+  environment and never appear in a response, error or tool trace.
 - **The interview score has deterministic gates.** Answers under twelve words
   and explicit self-contradictions are capped, and an optional AI judge mark is
   anchored to the checklist ceiling so it can never silently override the rubric.

@@ -170,24 +170,32 @@ Routes:
 | `POST /extract-resume` | PDF text only; no skill inference server-side |
 
 CORS is an explicit allowlist from `FRONTEND_ORIGINS`; localhost Vite ports are
-the default. `/orchestrate` rejects snapshots over 500 KB, requires
-`student.concepts`, and applies an in-memory 10-per-minute limiter per client.
-Pydantic rejects out-of-range model inputs with 422 rather than clamping them.
+the default. `/orchestrate` forbids extra fields, so no caller `api_key` or
+`model` is accepted, bounds the student snapshot, known concept ids, evidence
+records and resume text, and applies an in-memory 10-per-minute limiter per
+client. Violations return a controlled 4xx. Pydantic rejects out-of-range and
+non-finite model inputs with 422 rather than clamping them.
 
 ## Job intelligence boundary
 
-The snapshot carries source, URL, retrieval date, geography bucket
-(`india_based`, `india_eligible_remote`, `international_only`), seniority and
-family. Requirement classes are:
+The snapshot carries source, URL, retrieval date, work arrangement, geography
+(`india_based`, `india_eligible_remote`, `international_only`,
+`remote_eligibility_unknown`, `unknown`), seniority with its evidence cue, and
+family. Older snapshots are reclassified from stored source fields under a
+versioned schema. Requirement classes are:
 
-- **required**: the listing states it as mandatory;
-- **preferred**: the listing states it as a plus;
+- **required**: the listing clause states it as mandatory;
+- **preferred**: the listing clause states it as a plus;
 - **frequent**: repeated across listings but not proven mandatory;
 - **baseline**: a platform assumption, not a market claim.
 
-Remote is not automatically India-eligible. Senior listings are not used to
-benchmark freshers. When the India pool is too small, the response says it used a
-labelled fallback instead of presenting an international sample as Indian demand.
+Requirement classification is sentence and clause aware, so a negated statement
+(`not required`) and a neighbouring clause cannot label a skill. Remote is a work
+arrangement, never proof of India eligibility; broad regional labels stay
+unconfirmed. Only fresher and junior listings benchmark a fresher, and when the
+India pool is too small the response returns `insufficient` with its counts
+rather than a relaxed fallback. Each response also carries the audit counts,
+retrieval time and a stale flag.
 
 ## Privacy boundary
 

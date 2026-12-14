@@ -38,11 +38,15 @@ Never switch to `Your profile` during a judged demo; that path starts blank.
    - skipped tools state a reason, for example "no resume text supplied".
 4. Point at the verification line: `passed` with zero warnings on the seeded run.
 5. Show the job sample panel: `retrieved_at`, source attribution, geography and
-   seniority counts. Say the India-based count is zero in the current snapshot.
-   This is a disclosed limitation, not a hidden failure.
+   seniority counts. Say the India-based and explicitly India-eligible counts are
+   zero in the current snapshot, and that the entry-level pool is reported as
+   insufficient rather than relaxed. This is a disclosed limitation, not a hidden
+   failure.
 6. Show requirements separated into explicit required, explicit preferred,
-   frequently mentioned and platform baseline. Explain that frequency alone never
-   proves a requirement.
+   frequently mentioned and platform baseline. With no eligible entry-level
+   sample, only labelled platform baselines appear. Explain that frequency alone
+   never proves a requirement, and that remote is an arrangement, not proof of
+   India eligibility.
 7. Show the plan step. It has an objective, expected output, completion check,
    listing sources and an activity link. Week estimates are labelled heuristics.
 
@@ -111,8 +115,9 @@ active student profile is not read.
 
 **"Is the job data real?"**
 Yes, dated listings from Jobicy and Arbeitnow with URLs. The sample is thin for
-India: zero India-based roles in the current snapshot. That is why requirement
-counts are labelled as fallbacks.
+India: no India-based or explicitly India-eligible listings in the current
+snapshot, so the entry-level pool is reported as insufficient and only labelled
+platform baselines are shown. Remote does not by itself mean India-eligible.
 
 **"Why is her readiness score so low?"**
 The score is gated coverage against fresher-appropriate requirements. The panel

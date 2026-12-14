@@ -107,10 +107,15 @@ time out at 20 seconds; a tool failure is recorded, not hidden.
 - At most 8 tool calls.
 - 30-second total budget.
 - Per-tool timeout from the registry.
+- Tools run in-process under a measured deadline. A tool that overruns its budget
+  has its output discarded and the overrun recorded; no thread is left behind.
+- Every outbound provider call has its own finite connection/read timeout.
 - A failed dependency is recorded as `skipped` with a reason. It is never swapped
   for a different tool silently.
+- A timed-out optional tool is recorded and warned; a timed-out mandatory tool
+  fails verification.
 - The trace records tool name, status, summary, sources, duration and any
-  profile-update proposal. It does not expose private reasoning.
+  profile-update proposal. It does not expose private reasoning, keys or resume text.
 
 ## Verifier
 
@@ -131,12 +136,18 @@ It checks that:
 - gap states come from the allowed set and use no missing-score coercion;
 - plan steps have a real activity link, objective, output, completion check and
   valid source URLs;
+- a plan step reconciles with the gap row that produced it (mastery, goal, gap,
+  status, requirement class);
+- the plan total weeks equal the sum of step weeks and the hours assumption is
+  stated, and a deep link matches the allowlisted tab and exact concept;
 - resume claims are quoted, classified and never treated as mastery;
 - proposed writes require confirmation;
 - an academic check does not claim an eligibility verdict.
 
 Missing data is `unknown`, never zero. A legitimate empty set must be explicit,
-for example "no gaps at the current targets".
+for example "no gaps at the current targets", and an empty plan carries its own
+reason. The request model accepts no caller key or model: those come only from
+the server environment and never appear in a response, error or trace.
 
 ## Canonical plan ownership
 

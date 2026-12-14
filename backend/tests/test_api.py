@@ -119,5 +119,34 @@ class TestUciBoundary(unittest.TestCase):
             self.assertEqual(body["dropout_probability"], again["dropout_probability"])
 
 
+class TestSyntheticScope(unittest.TestCase):
+    """Synthetic and faculty aggregates must announce their data source and size."""
+
+    def test_predict_reports_synthetic_scope(self):
+        resp = _post_json("/predict", {
+            "prev_percent": 68, "attendance": 75, "study_hours_week": 6, "quiz_avg": 60,
+            "on_time_ratio": 0.65, "mastery_avg": 55, "backlogs": 0,
+        })
+        self.assertIn(resp.status_code, (200, 503))
+        if resp.status_code == 200:
+            scope = resp.json()["model_scope"]
+            self.assertEqual(scope["kind"], "synthetic simulator")
+
+    def test_cohort_and_fairness_report_source_and_size(self):
+        cohort = client.get("/cohort-summary")
+        self.assertIn(cohort.status_code, (200, 503))
+        if cohort.status_code == 200:
+            body = cohort.json()
+            self.assertIn("synthetic", body["cohort_kind"].lower())
+            self.assertGreater(body["n_students"], 0)
+        fairness = client.get("/fairness-summary")
+        self.assertIn(fairness.status_code, (200, 503))
+        if fairness.status_code == 200:
+            body = fairness.json()
+            self.assertIn("UCI", body["dataset"])
+            self.assertGreater(body["primary"]["n"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
+

@@ -870,6 +870,20 @@ class TestOrchestrator(unittest.TestCase):
         self.assertEqual(verification["status"], "failed")
         self.assertTrue(any("empty plan explains itself" in c["check"] for c in verification["errors"]))
 
+    def test_api_key_and_resume_text_never_reach_the_response_trace(self):
+        original = orchestrator.llm_chat
+        orchestrator.llm_chat = lambda *a, **k: None
+        try:
+            result = orchestrator.run_orchestration(
+                profile=PRIYA, goal="I want to become a machine learning engineer",
+                target="sde", hours=6, resume_text="Python and SQL experience",
+                api_key="sk-secret-should-not-leak", model="m",
+            )
+        finally:
+            orchestrator.llm_chat = original
+        self.assertNotIn("sk-secret-should-not-leak", json.dumps(result))
+        self.assertNotIn("Python and SQL experience", json.dumps(result["tool_trace"]))
+
 
 if __name__ == "__main__":
     unittest.main()

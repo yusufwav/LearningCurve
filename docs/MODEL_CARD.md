@@ -39,9 +39,11 @@ scope wherever a number appears.
 - **Inputs**: admission grade and previous qualification grade on the UCI 0 to
   20 scale, sem-1 enrolled/approved/evaluated units, sem-1 grade, units without
   evaluations, age, tuition status and scholarship status.
-- **Missing data**: unanswered tuition or scholarship stays null. Out-of-range
-  input returns a validation error, never a coerced value. A CGPA is never
-  multiplied or converted into a UCI grade.
+- **Missing data**: unanswered tuition or scholarship stays null and the endpoint
+  refuses to score; null is distinct from `false`. Out-of-range input returns a
+  validation error, never a coerced value. A CGPA is never multiplied or
+  converted into a UCI grade. Inconsistent unit counts or an approved ratio that
+  disagrees with approved over enrolled are rejected.
 - **Fairness audit**: gender and course slices are exposed for audit only and are
   excluded from features. Small course slices have wide uncertainty.
 - **Limit**: Portuguese grading, curriculum and student population. It is not
@@ -59,7 +61,8 @@ scope wherever a number appears.
   not bundled. Raw file: 2,966 rows. Only 1,137 unique feature combinations
   remain after deduplication.
 - **Features**: internships, CGPA, backlog history and stream. Gender, age and
-  hostel are excluded.
+  hostel are excluded. Stream must be one of the six trained categories; unknown
+  fields, out-of-range values and non-finite numbers are rejected with a 4xx.
 - **Target**: placed or not placed.
 - **Holdout after deduplication**: AUC 0.872, accuracy 0.728. A naive split
   leaks duplicates and reports about 0.92, which is not honest.
@@ -81,6 +84,13 @@ scope wherever a number appears.
   `employer_requirement`. Only platform, project, credential and mentor evidence
   can raise mastery-confidence. A resume claim never moves mastery.
 - **Missing is unknown**. A missing measurement is not zero ability.
+- **Geography is eligibility**. `remote` is a work arrangement. Broad regional
+  labels (`Worldwide`, `Global`, `Anywhere`, `Asia`, `APAC`) are not India
+  eligibility; only an explicit India location or India eligible-country list
+  confirms it, and anything else stays unconfirmed.
+- **Entry-level means fresher or junior**. Mid, senior and unknown seniority are
+  counted and excluded from a fresher benchmark; an undersized pool returns
+  `insufficient` instead of a relaxed sample.
 - **No demographic scoring**. Demographic fields are audit-only and never model
   features.
 - **Readiness gates**. The CGPA below 6, two-or-more-backlog and communication
