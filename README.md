@@ -1,6 +1,6 @@
 # LearningCurve
 
-![LearningCurve product showcase](docs/assets/learningcurve-showcase.mp4)
+<video controls preload="metadata" poster="https://raw.githubusercontent.com/yusufwav/LearningCurve/master/docs/assets/showcase-poster.png" src="https://github.com/yusufwav/LearningCurve/raw/master/docs/assets/learningcurve-showcase.mp4"></video>
 
 Career and admission readiness for Indian students, grounded in evidence rather
 than guesses. Built solo for the SVC AI/ML Buildathon 2026, Education and Career
