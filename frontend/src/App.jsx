@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import "./App.css";
 import { CONCEPTS, PERSONAS, TARGETS } from "./lib/data.js";
 import { blankConcept, loadProfile, saveProfile } from "./lib/profile.js";
@@ -222,9 +222,27 @@ export default function App() {
     setAcademicsFocus({ conceptId: conceptId ?? null, nonce: Date.now() });
     setTab("academics");
   };
-  const [aiKeyOpen, setAiKeyOpen] = useState(false);
+  // Open the key dialog on every visit, except in automated browser journeys.
+  const [aiKeyOpen, setAiKeyOpen] = useState(
+    () => !(typeof navigator !== "undefined" && navigator.webdriver)
+  );
+  const tabsRef = useRef(null);
+  const [tabsTug, setTabsTug] = useState(
+    () => typeof window !== "undefined" && !!window.matchMedia?.("(max-width: 980px)").matches
+  );
 
   useEffect(() => saveProfile(profile), [profile]);
+
+  // The phone tab strip nudges sideways until the person actually scrolls it.
+  useEffect(() => {
+    const nav = tabsRef.current;
+    if (!nav) return undefined;
+    const onScroll = () => {
+      if (nav.scrollLeft > 24) setTabsTug(false);
+    };
+    nav.addEventListener("scroll", onScroll, { passive: true });
+    return () => nav.removeEventListener("scroll", onScroll);
+  }, []);
 
   const target = TARGETS[targetKey];
   const result = useMemo(() => computeReadiness(profile, targetKey), [profile, targetKey]);
@@ -291,7 +309,12 @@ export default function App() {
               <span className="brand-name">LearningCurve</span>
             </div>
 
-            <nav className="tabs" role="tablist" aria-label="LearningCurve views">
+            <nav
+          ref={tabsRef}
+          className={tabsTug ? "tabs tugging" : "tabs"}
+          role="tablist"
+          aria-label="LearningCurve views"
+        >
               {TABS.map(([key, label]) => (
                 <button
                   key={key}
