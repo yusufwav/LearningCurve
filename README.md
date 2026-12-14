@@ -26,6 +26,26 @@ separate numbers and are never silently blended.
 Frontend tabs: Overview, Intelligence, Admission, Academics, Resume, Career and
 Path, Resources, Interview, Faculty.
 
+## Screens
+
+| Overview | Skill map | India job explorer |
+|---|---|---|
+| ![Overview: readiness scorecard and component bars](docs/assets/overview.png) | ![Skill map: radar of current mastery against the target role](docs/assets/skill-map.png) | ![India job explorer: provinces and entry-level listings](docs/assets/job-explorer.png) |
+
+The screenshots are from the seeded demo student. Start with Intelligence, run
+the loop once, then follow the plan into practice. The numbers are demonstration
+values, not a real student's record.
+
+## How the pieces fit
+
+![System map: the browser, the API, the tool registry, the models and the two optional AI paths](docs/assets/system-map.png)
+
+The browser owns the profile and evidence. FastAPI is stateless: it reads a
+sanitised snapshot, routes a workflow through a fixed tool registry, checks the
+result and returns a plan. The two model paths are optional and separate: a
+server key may help choose tools or wording, while a browser key is used only
+for direct Interview and Resume marking.
+
 ## Quick start
 
 Requires Python 3.13 (the system 3.15 lacks ML wheels), Node 20 or newer.
@@ -50,9 +70,12 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-The app works without any model key. The planner uses deterministic rules and
-the interview judge uses the keyword checklist. A key only adds optional
-wording review.
+The app works without any model key. The planner falls back to deterministic
+rules and the interview judge to the keyword checklist. A server-side
+`OPENROUTER_API_KEY` can add model-assisted tool selection, resume wording and a
+coaching note. A browser BYOK key, entered in the AI key dialog, is used only
+for browser-direct Interview and Resume marking and is never sent to the
+LearningCurve backend.
 
 ## Configuration
 
@@ -146,7 +169,7 @@ Read `docs/MODEL_CARD.md` before quoting any number.
 - **The job sample mixes real listings with labelled demo scenarios.** The
   current snapshot has 133 rows: 120 real dated listings from Jobicy, Arbeitnow
   and Himalayas, plus 13 clearly labelled synthetic demo scenarios. Real rows:
-  0 India-based, 93 India-eligible remote, 30 international-only and 10 with
+  0 India-based, 80 India-eligible remote, 30 international-only and 10 with
   unconfirmed India eligibility. Himalayas is filtered to `country=IN`,
   `Entry-level` and `ai_training=hide`; the source documents the country filter
   as including worldwide-friendly roles open to India. Employment type is kept
