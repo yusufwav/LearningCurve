@@ -58,6 +58,14 @@ class TestOrchestrateBoundary(unittest.TestCase):
         big = {**PRIYA, "evidence": [{"type": "resume_claim"} for _ in range(app_module.MAX_EVIDENCE_RECORDS + 1)]}
         self.assertEqual(_post_json("/orchestrate", {"student": big, "goal": "career readiness"}).status_code, 422)
 
+    def test_data_scope_is_allowlisted(self):
+        from pydantic import ValidationError
+        for scope in ("real", "demo"):
+            req = app_module.OrchestrateRequest(student=PRIYA, goal="career readiness", data_scope=scope)
+            self.assertEqual(req.data_scope, scope)
+        with self.assertRaises(ValidationError):
+            app_module.OrchestrateRequest(student=PRIYA, goal="career readiness", data_scope="fake")
+
     def test_unknown_evidence_type_is_rejected(self):
         bad = {**PRIYA, "evidence": [{"type": "telepathy", "conceptId": "python"}]}
         self.assertEqual(_post_json("/orchestrate", {"student": bad, "goal": "career readiness"}).status_code, 422)

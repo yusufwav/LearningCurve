@@ -70,7 +70,7 @@ personal key goes browser-direct to the provider. See
 ## API
 
 - `GET /health`: feature availability, model metrics, job snapshot date, CORS origins.
-- `POST /orchestrate`: goal, student snapshot and hours in; planner, tool trace, verified output and proposed updates out. No caller key or model is accepted.
+- `POST /orchestrate`: goal, student snapshot, hours and `data_scope` (`real` or `demo`) in; planner, tool trace, verified output and proposed updates out. No caller key or model is accepted.
 - `GET /job-requirements?target=`: requirement classes with sources, freshness and an audit block (candidate, benchmark and exclusion counts).
 - `POST /predict`: synthetic-cohort at-risk probability with drivers.
 - `POST /predict-real`: UCI sem-1 dropout probability. Portuguese dataset, not validated for India, tri-state tuition/scholarship.
@@ -93,9 +93,9 @@ npm run build
 npm run lint
 ```
 
-Current state: 105 backend tests pass, the frontend suite passes, and the
+Current state: 107 backend tests pass, the frontend suite passes, and the
 production build and lint are clean. GitHub Actions runs all four on every push
-and pull request (`.github/workflows/ci.yml`), plus a browser journey.
+and pull request (`.github/workflows/ci.yml`), plus two browser journeys.
 
 ## Data and limitations
 

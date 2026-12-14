@@ -13,11 +13,13 @@ It is not a swarm of independent agents.
   "goal": "I want to become a machine learning engineer",
   "target": "sde",
   "available_hours_per_week": 6,
-  "resume_text": "optional"
+  "resume_text": "optional",
+  "data_scope": "demo"
 }
 ```
 
-`student.concepts` is required. The request body is capped at 500 KB and resume
+`student.concepts` is required. `data_scope` is `demo` (real rows plus labelled
+synthetic scenarios) or `real` (collected listings only, no synthetic fill). The request body is capped at 500 KB and resume
 text at 12,000 characters. `/orchestrate` is rate limited per client at 10 calls
 per minute in the current single-process implementation.
 

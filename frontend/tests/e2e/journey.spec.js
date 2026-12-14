@@ -33,3 +33,12 @@ test("a planned activity routes to its exact concept and changes the next run", 
   await expect(page.getByText(/Since your last run/)).toBeVisible({ timeout: 90000 });
   await expect(page.getByText(/evidence \+\d+/)).toBeVisible();
 });
+
+test("real-only mode discloses a thin sample instead of filling it", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Intelligence" }).click();
+  await page.getByRole("button", { name: "Real listings only" }).click();
+  await page.getByRole("button", { name: /Run the intelligence loop/ }).click();
+  await expect(page.getByText(/Real listings only\. No synthetic scenarios/)).toBeVisible({ timeout: 90000 });
+  await expect(page.getByText(/0 demo scenarios/)).toBeVisible();
+});

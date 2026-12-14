@@ -683,8 +683,8 @@ def tool_resume_claims(snapshot: dict, resume_text: str, api_key: str = "", mode
     }
 
 
-def tool_requirements(target: str) -> dict:
-    reqs = job_intel.requirements_for(target)
+def tool_requirements(target: str, include_synthetic: bool = True) -> dict:
+    reqs = job_intel.requirements_for(target, include_synthetic)
     reqs["freshness"] = job_intel.freshness_note(reqs)
     reqs["result_status"] = ("requirements_found"
                              if (reqs["required"] or reqs["preferred"] or reqs["frequent"]) else "no_results")
@@ -694,8 +694,8 @@ def tool_requirements(target: str) -> dict:
     return reqs
 
 
-def tool_gaps(snapshot: dict, target: str) -> dict:
-    match = job_intel.match_profile(target, snapshot["concepts"])
+def tool_gaps(snapshot: dict, target: str, include_synthetic: bool = True) -> dict:
+    match = job_intel.match_profile(target, snapshot["concepts"], include_synthetic)
     match["result_status"] = "gaps_found" if match["rows"] else "no_gaps"
     if match["result_status"] == "no_gaps":
         match["note"] = ("No requirements were available to compare, or every requirement is already met. "
@@ -703,8 +703,8 @@ def tool_gaps(snapshot: dict, target: str) -> dict:
     return match
 
 
-def tool_plan(snapshot: dict, target: str, hours: float) -> dict:
-    plan = job_intel.build_plan(target, snapshot["concepts"], hours)
+def tool_plan(snapshot: dict, target: str, hours: float, include_synthetic: bool = True) -> dict:
+    plan = job_intel.build_plan(target, snapshot["concepts"], hours, include_synthetic)
     plan["result_status"] = "steps_ready" if plan["steps"] else "nothing_to_plan"
     if plan["result_status"] == "nothing_to_plan":
         plan["note"] = "No unmet requirement survived matching, so there is no step to plan yet."
@@ -1049,7 +1049,8 @@ def _verifier(payload: dict, workflow: str = "career_readiness") -> dict:
 
 
 def run_orchestration(profile: dict, goal: str, target: str, hours: float,
-                      resume_text: str = "", api_key: str = "", model: str = "") -> dict:
+                      resume_text: str = "", api_key: str = "", model: str = "",
+                      data_scope: str = "demo") -> dict:
     """Plan, validate, execute, verify.
 
     The planner chooses a workflow and tool IDs. Every call goes through the
@@ -1059,6 +1060,7 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
     """
     started = time.perf_counter()
     target = detect_target(goal, target)
+    include_synthetic = data_scope != "real"
     plan = plan_workflow(goal, resume_text, api_key, model)
     workflow = plan["workflow"]
     trace: list[dict] = []
@@ -1069,6 +1071,7 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
         "target": target,
         "targetLabel": job_intel.BASELINE.get(target, job_intel.BASELINE["sde"])["label"],
         "mode": "deterministic",
+        "data_scope": "demo" if include_synthetic else "real",
         "planner": {
             "mode": plan["planner_mode"],
             "workflow": workflow,
@@ -1177,16 +1180,16 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
                        lambda o: f"Extracted {len(o['claims'])} claims "
                                  f"({o.get('method', 'lexicon')}); none treated as proof.")
         elif name == "search_career_requirements":
-            out = call(name, lambda: tool_requirements(target),
+            out = call(name, lambda: tool_requirements(target, include_synthetic),
                        lambda o: f"{o['listings_considered']} listings, {len(o['required'])} explicitly "
                                  f"required, {len(o['preferred'])} explicitly preferred, "
                                  f"{len(o['frequent'])} frequently mentioned.")
         elif name == "calculate_skill_gaps":
-            out = call(name, lambda: tool_gaps(snapshot, target),
+            out = call(name, lambda: tool_gaps(snapshot, target, include_synthetic),
                        lambda o: f"Evidence coverage {o['score']}/100; {o['counts']['strong']} strong, "
                                  f"{o['counts']['gap']} gaps, {o['counts']['unknown']} unknown.")
         elif name == "generate_learning_plan":
-            out = call(name, lambda: tool_plan(snapshot, target, hours),
+            out = call(name, lambda: tool_plan(snapshot, target, hours, include_synthetic),
                        lambda o: f"{len(o['steps'])} ordered steps, about {o['total_weeks']} weeks "
                                  f"at {o['hours_per_week']} h/week.")
         elif name == "create_practice_activity":

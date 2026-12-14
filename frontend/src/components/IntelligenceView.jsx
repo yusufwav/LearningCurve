@@ -32,6 +32,7 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
   const [goal, setGoal] = useState(PRESETS[0]);
   const [hours, setHours] = useState("6");
   const [resumeText, setResumeText] = useState("");
+  const [dataScope, setDataScope] = useState("demo");
   const [run, setRun] = useState({ state: "idle", result: null, error: "" });
   const [diff, setDiff] = useState(null);
   const [applyNote, setApplyNote] = useState("");
@@ -48,6 +49,7 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
         goal: goal.trim(),
         hours: Number(hours) || 6,
         resumeText,
+        dataScope,
       });
       const prior = (profile?.orchestratorRuns ?? []).at(-1) ?? null;
       setDiff(diffRuns(prior, profile));
@@ -117,6 +119,27 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
             </button>
           ))}
         </div>
+
+        <div className="intel-presets" role="group" aria-label="Data mode">
+          <button
+            type="button"
+            className={dataScope === "demo" ? "pill-btn active" : "pill-btn"}
+            onClick={() => setDataScope("demo")}
+          >
+            Demo scenarios
+          </button>
+          <button
+            type="button"
+            className={dataScope === "real" ? "pill-btn active" : "pill-btn"}
+            onClick={() => setDataScope("real")}
+          >
+            Real listings only
+          </button>
+        </div>
+        <p className="adm-note">
+          Demo adds clearly labelled synthetic scenarios when real data is thin. Real uses only
+          collected listings, so a thin family may return insufficient.
+        </p>
 
         <div className="intel-controls">
           <label className="adm-field">
@@ -320,9 +343,9 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
                 {" "}{requirements.freshness}
               </p>
               <p className="adm-note intel-demo-note">
-                This demonstration combines real public listings with clearly identified synthetic job
-                scenarios. Synthetic scenarios show the workflow without claiming available vacancies or
-                market demand. Results are illustrative patterns, not market statistics.
+                {requirements.data_scope === "real"
+                  ? "Real listings only. No synthetic scenarios are used in this run; a thin family returns insufficient instead of a relaxed sample."
+                  : "This demonstration combines real public listings with clearly identified synthetic job scenarios. Synthetic scenarios show the workflow without claiming available vacancies or market demand. Results are illustrative patterns, not market statistics."}
               </p>
               <p className="adm-note">
                 Sample: {requirements.scope}. {requirements.scope_note} {summaryCount(requirements.geography_counts)}

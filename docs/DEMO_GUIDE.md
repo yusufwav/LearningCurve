@@ -29,7 +29,10 @@ Never switch to `Your profile` during a judged demo; that path starts blank.
 
 1. Open **Intelligence**. Leave the goal preset, or type
    "I want to become an entry-level machine learning engineer. Am I ready?"
-2. Press **Run the intelligence loop**.
+2. Leave **Demo scenarios** selected for the full walkthrough, or switch to
+   **Real listings only** to show the honest thin/fallback answer. Demo adds
+   clearly labelled synthetic scenarios; real never does.
+3. Press **Run the intelligence loop**.
 3. Point at the planner block:
    - planner mode is `rule_based` unless a key is configured;
    - workflow is `career_readiness`;

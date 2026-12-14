@@ -347,7 +347,7 @@ def snapshot_freshness(snapshot: dict | None = None) -> dict:
     return {"age_days": age, "stale": bool(stale), "stale_reason": reason, "freshness_window_days": STALE_DAYS}
 
 
-def select_sample(target: str) -> tuple[list[dict], str, str, dict]:
+def select_sample(target: str, include_synthetic: bool = True) -> tuple[list[dict], str, str, dict]:
     """Pick an early-career role-family sample.
 
     Fresher and junior listings plus unclassified titles are included; `mid`,
@@ -358,6 +358,8 @@ def select_sample(target: str) -> tuple[list[dict], str, str, dict]:
     pool is too small the answer is `insufficient`, never a relaxed mix.
     """
     _, family_rows = _family_rows(target)
+    if not include_synthetic:
+        family_rows = [row for row in family_rows if not row.get("synthetic")]
     if target == "govt":
         return [], "not_applicable", "Government exam preparation; job listings do not apply", {
             "family_rows": 0, "early_career_rows": 0, "benchmark_rows": 0,
@@ -411,15 +413,15 @@ def select_sample(target: str) -> tuple[list[dict], str, str, dict]:
     return pool, kind, label, stats
 
 
-@lru_cache(maxsize=8)
-def requirements_for(target: str) -> dict:
+@lru_cache(maxsize=16)
+def requirements_for(target: str, include_synthetic: bool = True) -> dict:
     """Build source-backed requirement sets for one target from the snapshot.
 
     "Required" is only used when listing text explicitly says so. A skill that
     is merely common is labelled "frequent", never mandatory.
     """
     snapshot = load_snapshot()
-    pool, scope_kind, scope_label, stats = select_sample(target)
+    pool, scope_kind, scope_label, stats = select_sample(target, include_synthetic)
     spec = BASELINE.get(target) or BASELINE["sde"]
     goals = spec["goals"]
 
@@ -542,6 +544,8 @@ def requirements_for(target: str) -> dict:
     # Counts are reported over the whole role family, then the benchmark subset,
     # so exclusions are visible instead of hidden inside a single total.
     _, family_rows = _family_rows(target)
+    if not include_synthetic:
+        family_rows = [row for row in family_rows if not row.get("synthetic")]
     geo_counts = {geo: 0 for geo in GEOGRAPHIES}
     for row in family_rows:
         geo = row.get("geography") or "unknown"
@@ -605,6 +609,7 @@ def requirements_for(target: str) -> dict:
         "statistic_kind": "illustrative_pattern",
         "not_market_demand": True,
         "data_mode": snapshot.get("data_mode", "real"),
+        "data_scope": "demo" if include_synthetic else "real",
         "real_benchmark_listings": stats.get("real_rows", 0),
         "synthetic_benchmark_listings": stats.get("synthetic_rows", 0),
         "benchmark_seniority_mix": stats.get("seniority_mix", {}),
@@ -674,8 +679,8 @@ def _source_type(real: int, synthetic: int) -> str:
     return "mixed" if real and synthetic else "synthetic_demo" if synthetic else "listing"
 
 
-def match_profile(target: str, concepts: dict) -> dict:
-    reqs = requirements_for(target)
+def match_profile(target: str, concepts: dict, include_synthetic: bool = True) -> dict:
+    reqs = requirements_for(target, include_synthetic)
     merged: dict[str, dict] = {}
     order = {group: i for i, group in enumerate(GROUPS)}
     for group in GROUPS:
@@ -743,6 +748,7 @@ def match_profile(target: str, concepts: dict) -> dict:
         "scope_kind": reqs.get("scope_kind"),
         "sample_stats": reqs.get("sample_stats"),
         "data_mode": reqs.get("data_mode"),
+        "data_scope": reqs.get("data_scope"),
         "statistic_kind": reqs.get("statistic_kind"),
         "not_market_demand": reqs.get("not_market_demand"),
         "real_benchmark_listings": reqs.get("real_benchmark_listings"),
@@ -761,8 +767,9 @@ def _depth(concept_id: str, seen: set | None = None) -> int:
     return 1 + max((_depth(p, seen) for p in prereqs), default=-1) if prereqs else 0
 
 
-def build_plan(target: str, concepts: dict, hours_per_week: float = 6.0) -> dict:
-    match = match_profile(target, concepts)
+def build_plan(target: str, concepts: dict, hours_per_week: float = 6.0,
+               include_synthetic: bool = True) -> dict:
+    match = match_profile(target, concepts, include_synthetic)
     goals = {row["conceptId"]: row["goal"] for row in match["rows"]}
     required_ids = {
         row["conceptId"] for row in match["rows"]
@@ -864,6 +871,7 @@ def build_plan(target: str, concepts: dict, hours_per_week: float = 6.0) -> dict
         "total_weeks": sum(s["weeks"] for s in steps),
         "hours_per_week": hours_per_week,
         "data_mode": match.get("data_mode"),
+        "data_scope": match.get("data_scope"),
         "statistic_kind": match.get("statistic_kind"),
         "not_market_demand": match.get("not_market_demand"),
         "real_benchmark_listings": match.get("real_benchmark_listings"),

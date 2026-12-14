@@ -46,7 +46,7 @@ export function buildStudentSnapshot(profile, targetKey = "sde") {
   };
 }
 
-export async function runOrchestrator({ profile, targetKey, goal, hours, resumeText }) {
+export async function runOrchestrator({ profile, targetKey, goal, hours, resumeText, dataScope = "demo" }) {
   // The orchestrator never receives a BYOK key. Interview and resume AI calls
   // go browser-direct; this endpoint stays deterministic (or uses an operator
   // server key, which is disclosed in the UI).
@@ -56,6 +56,7 @@ export async function runOrchestrator({ profile, targetKey, goal, hours, resumeT
     target: targetKey,
     available_hours_per_week: Number(hours) || 6,
     resume_text: String(resumeText ?? "").slice(0, 12000),
+    data_scope: dataScope === "real" ? "real" : "demo",
   };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 60000);

@@ -298,6 +298,15 @@ class TestJobIntegrity(unittest.TestCase):
                     self.assertFalse(src.get("url"))
                     self.assertIsNone(src.get("apply_url"))
 
+    def test_real_scope_excludes_synthetic_rows(self):
+        demo = job_intel.requirements_for("ml-engineer", include_synthetic=True)
+        real = job_intel.requirements_for("ml-engineer", include_synthetic=False)
+        self.assertTrue(demo["synthetic_benchmark_listings"] > 0)
+        self.assertEqual(real["data_scope"], "real")
+        self.assertEqual(real["synthetic_benchmark_listings"], 0)
+        self.assertEqual(real["real_benchmark_listings"], real["benchmark_listings"])
+        self.assertIn(real["scope_kind"], {"insufficient", "international_fallback"})
+
     def test_old_snapshot_is_reclassified_from_stored_fields(self):
         old = {
             "retrieved_at": "2026-12-01T00:00:00+00:00",
@@ -833,7 +842,7 @@ class TestOrchestrator(unittest.TestCase):
 
     def test_malformed_mandatory_output_fails_verification(self):
         original = orchestrator.tool_requirements
-        orchestrator.tool_requirements = lambda target: {"scope": "x"}  # missing required groups
+        orchestrator.tool_requirements = lambda target, *a: {"scope": "x"}  # missing required groups
         try:
             result = self.run_goal(resume_text="")
         finally:

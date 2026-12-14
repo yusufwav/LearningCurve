@@ -189,12 +189,20 @@ class OrchestrateRequest(BaseModel):
     target: str = "sde"
     available_hours_per_week: float = Field(6, ge=0.5, le=40)
     resume_text: str = Field("", max_length=12000)
+    data_scope: str = "demo"
 
     @field_validator("target")
     @classmethod
     def _known_target(cls, value: str) -> str:
         if value not in SUPPORTED_TARGETS:
             raise ValueError(f"unsupported target '{value}'")
+        return value
+
+    @field_validator("data_scope")
+    @classmethod
+    def _known_scope(cls, value: str) -> str:
+        if value not in {"real", "demo"}:
+            raise ValueError("data_scope must be 'real' or 'demo'")
         return value
 
     @model_validator(mode="after")
@@ -225,6 +233,7 @@ def orchestrate(req: OrchestrateRequest, request: Request):
             resume_text=req.resume_text[:12000],
             api_key=key,
             model=ORCHESTRATOR_MODEL,
+            data_scope=req.data_scope,
         )
     except Exception as exc:  # never leak internals; the trace stays deterministic
         raise HTTPException(500, f"Orchestration failed safely: {type(exc).__name__}")
