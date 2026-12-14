@@ -8,7 +8,7 @@ slice audits. Target (primary): Dropout=1 vs Graduate=0; Enrolled excluded
 (still-in-progress label), with an enrolled-as-non-dropout sensitivity run.
 
 Run: .venv\\Scripts\\python.exe experiments\\uci_spike.py   (from backend/)
-Writes: artifacts/uci_metrics.json (model itself is NOT saved by the spike)
+Writes: artifacts/uci_metrics.json and artifacts/uci_model.joblib
 """
 import io
 import json

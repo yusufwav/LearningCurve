@@ -43,23 +43,38 @@ profile changes are returned for confirmation and are applied in the browser.
 ## Server key mode
 
 An operator can set `OPENROUTER_API_KEY` on the backend. If present,
-`/orchestrate` may use it for grounded resume excerpts and a short note. The
-response labels this as `ai-assisted`; all scoring and ordering stay
-deterministic. The key is read from the environment, not from the request and
-not from the browser.
+`/orchestrate` may use it to select registry tool IDs and to review resume
+wording. A plan is validated server-side and any failure falls back to rules. The
+key is read from the environment, never logged, and never returned to the
+browser. The request model still accepts an optional `api_key` field for API
+clients, but the current UI never sends one.
+
+## PDF extraction
+
+`POST /extract-resume` accepts PDF only, parses it in memory with pypdf, and
+returns text plus a character count. It does not store the file or the text, does
+not infer skills, and does not call a provider. The browser receives the text and
+the student decides whether to keep it.
 
 ## Logging
 
 - The application does not log request bodies, API keys, resume text or profile
   snapshots.
 - Uvicorn access logs record method, path and status only.
-- Error responses return an exception class name, not internals.
+- Error responses return an exception class name, not internals or stack traces.
 - The in-memory rate limiter is prototype-level: it is per process and resets on
   restart. It is not shared protection across instances.
 
 ## Network limits
 
-- CORS allows only the local Vite dev and preview origins.
-- Request bodies are size-limited (`/orchestrate` rejects snapshots over 500 KB).
-- Provider calls have timeouts and deterministic fallbacks.
+- CORS is an explicit allowlist from `FRONTEND_ORIGINS`. The default is the local
+  Vite dev and preview origins. A literal `*` is honoured only when an operator
+  sets it deliberately.
+- Request bodies are size-limited (`/orchestrate` rejects snapshots over 500 KB)
+  and resume text is truncated to 12,000 characters.
+- Provider calls have timeouts (20 seconds for planning) and deterministic
+  fallbacks.
 - The job snapshot is a dated file of public listings, not a live scrape.
+- There is no authentication. The API is intended for local or controlled demo
+  deployment, not for untrusted public traffic without a gateway and shared rate
+  limiting.

@@ -1,0 +1,85 @@
+# Model card
+
+Three models ship with LearningCurve. None is a validated predictor for Indian
+students. Each has a different dataset, target and scope, and the UI labels the
+scope wherever a number appears.
+
+## 1. Synthetic academic-risk model
+
+- **File**: `backend/train_model.py` into `backend/artifacts/model.joblib`.
+- **Route**: `POST /predict`.
+- **Data**: 3,000-row synthetic longitudinal cohort generated in the training
+  script, calibrated to Indian aggregate patterns. Disclosed as synthetic.
+- **Target**: future at-risk status from prior signals. Features are prior
+  semester percentage, attendance, weekly study hours, quiz average, on-time
+  assignment ratio, mean skill mastery and active backlogs.
+- **Holdout**: AUC 0.880, accuracy 0.828 on a 20 percent split.
+- **Use**: demonstrate the full feature pipeline and give a labelled risk band
+  with drivers. The cohort file also powers percentile context and the faculty
+  heatmap.
+- **Limit**: synthetic data cannot establish real-world accuracy. It is not an
+  institutional early-warning system and must not be used for admissions,
+  discipline or scholarship decisions.
+
+## 2. UCI dropout-risk model
+
+- **File**: `backend/experiments/uci_spike.py` into `backend/artifacts/uci_model.joblib`.
+- **Route**: `POST /predict-real`.
+- **Data**: UCI "Predict Students' Dropout and Academic Success", 4,424 students
+  in Portuguese higher education. The primary task keeps 3,630 students and
+  excludes the in-progress `Enrolled` class.
+- **Prediction point**: end of semester 1, using admission and sem-1 features
+  only. Semester-2 features are used only for a leakage check.
+- **Target**: dropout versus graduate.
+- **Primary holdout**: AUC 0.920, accuracy 0.858, dropout recall 0.792, Brier
+  0.102. Cross-validation AUC 0.899 plus or minus 0.012.
+- **Sensitivity**: treating `Enrolled` as non-dropout gives AUC 0.877.
+- **Leakage check**: adding sem-2 features raises AUC to 0.950. Those features
+  are not shipped because they are unavailable at the sem-1 prediction point.
+- **Inputs**: admission grade and previous qualification grade on the UCI 0 to
+  20 scale, sem-1 enrolled/approved/evaluated units, sem-1 grade, units without
+  evaluations, age, tuition status and scholarship status.
+- **Missing data**: unanswered tuition or scholarship stays null. Out-of-range
+  input returns a validation error, never a coerced value. A CGPA is never
+  multiplied or converted into a UCI grade.
+- **Fairness audit**: gender and course slices are exposed for audit only and are
+  excluded from features. Small course slices have wide uncertainty.
+- **Limit**: Portuguese grading, curriculum and student population. It is not
+  validated for Indian students, Indian universities or Indian admission rules.
+  The route states this in its response.
+
+## 3. Placement-probability model
+
+- **File**: `backend/train_placement.py` into `backend/artifacts/placement_model.joblib`.
+- **Route**: `POST /placement`, plus `POST /counterfactual`.
+- **Data**: Indian engineering campus-placement data, downloaded at runtime and
+  not bundled. Raw file: 2,966 rows. Only 1,137 unique feature combinations
+  remain after deduplication.
+- **Features**: internships, CGPA, backlog history and stream. Gender, age and
+  hostel are excluded.
+- **Target**: placed or not placed.
+- **Holdout after deduplication**: AUC 0.872, accuracy 0.728. A naive split
+  leaks duplicates and reports about 0.92, which is not honest.
+- **Use**: a demonstration estimate with a visible band and what-if controls.
+- **Limit**: CGPA dominates importance at about 0.60. A single institution's
+  historical placement data does not generalise to all Indian campuses, and a
+  probability is not a decision. The UI does not present it as a hiring outcome.
+
+## Shared rules
+
+- **Score separation**. Mastery, confidence, readiness index, job coverage,
+  placement probability and dropout probability are distinct fields. No UI or
+  API path blends them into one hidden score.
+- **Evidence classes**. `self_reported`, `resume_claim`, `platform_assessed`,
+  `project_evidence`, `credential_verified`, `mentor_verified` and
+  `employer_requirement`. Only platform, project, credential and mentor evidence
+  can raise mastery-confidence. A resume claim never moves mastery.
+- **Missing is unknown**. A missing measurement is not zero ability.
+- **No demographic scoring**. Demographic fields are audit-only and never model
+  features.
+- **Readiness gates**. The CGPA below 6, two-or-more-backlog and communication
+  below 40 caps are product policy assumptions, not learned parameters. They are
+  labelled in the UI and can be revisited.
+- **Heuristic durations**. Plan week estimates assume about 15 mastery points per
+  focused week at six hours per week. They are planning aids, not measured
+  learning rates.

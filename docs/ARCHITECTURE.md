@@ -1,93 +1,182 @@
-# LearningCurve architecture (foundation)
+# Architecture
 
-The house slab, plus the Intelligence orchestrator built on it. Delivered
-features are listed in the README and the Progress log; this file describes the
-shared contracts they rely on.
+LearningCurve is a React single-page app plus a stateless FastAPI service. The
+browser owns the student profile; the backend owns scoring tools, dated market
+data and ML models. There is no account system and no server-side profile store.
 
-## Tree
+## Request flow
+
+```
+localStorage profile
+      |
+      | sanitized snapshot, goal, hours, optional resume text
+      v
+POST /orchestrate
+      |
+      +-- planner: rules, or LLM selection validated against the registry
+      +-- executor: tools in dependency order, with timeouts and a 30s budget
+      +-- verifier: mandatory tools, typed outputs, sources, score semantics
+      |
+      v
+tool trace, gaps, plan, requirements, claims, proposals, verification
+      |
+      | student confirms proposed evidence
+      v
+updated profile in localStorage
+```
+
+The backend never receives the full local history by default, only the fields a
+snapshot tool needs. A run is reproducible from the snapshot and the job sample;
+the only non-deterministic parts are optional provider calls.
+
+## Frontend
 
 ```
 frontend/src/
   lib/
-    data.js      CONCEPTS (10 nodes, tiers, prerequisites), TARGETS (4 roles: weights + concept targets), PERSONAS (Priya/Arjun seeds)
-    profile.js   Profile shape, localStorage persistence, getConcept / applyConceptResult (immutable concept writes)
-    scoring.js   computeReadiness(profile, targetKey) — pure, gated weighted-geometric index
+    data.js          CONCEPTS, TARGETS, PERSONAS, prerequisites
+    profile.js       profile shape, storage, evidence ledger, immutable writes
+    scoring.js       gated weighted-geometric readiness
+    diagnostic.js    admissions diagnostic scoring
+    practice.js      practice selection and result application
+    interview.js     question choice, checklist scoring, answer application
+    resumeSkills.js  claim extraction and claim-versus-evidence comparison
+    jobs.js          listing filters, fit, geography helpers
+    features.js      model feature construction from the profile
+    orchestrator.js  API call, run summaries, run diff
+    aiJudge.js       optional browser-direct BYOK marking
+    faculty.js       synthetic support signals and simulation
   components/
-    SkillGraph.jsx          tier columns, mastery bars, target ticks, gap flags
-    ComponentScorecard.jsx  component bars + confidence + gate notices + drivers
-    ViewPlaceholder.jsx     shell for not-yet-built feature views (inputs/outputs/wiring hooks)
-  App.jsx        shell only: persona switcher, target selector, tabs, backend health chip
-backend/         FastAPI ML/XGBoost service (existing; foundation does not call /predict yet)
-docs/            this file
+    one view per tab: Overview, Intelligence, Admission, Academics, Resume,
+    Career and Path, Resources, Interview, Faculty
+  App.jsx            shell, tabs, persona/demo switching, health chip
 ```
 
-## Profile shape (single source of truth)
+Tabs are presentation. Shared logic lives in `lib/` and is covered by
+`frontend/tests/scoring.test.mjs` with `npm test`.
+
+## Profile and storage
 
 ```js
 {
-  personaId, name, stream, year, cgpa, arrears, attendance,
+  personaId, name, mode: "demo" | "real",
+  stream, year, cgpa, arrears, attendance, studyHoursWeek,
   concepts: { [id]: { mastery 0-100, attempts, trend, confidence 0-1, source } },
-  components: { admissionPrior, academic, validatedSkills, documents, interview, experience }
-    each { score|null, confidence },
-  documents: { [docId]: 'verified'|'pending'|'missing'|'expired' }
+  components: {
+    admissionPrior, academic, validatedSkills, documents, interview, experience
+  }, // each { score|null, confidence }
+  documents: { [docId]: "verified" | "pending" | "missing" | "expired" },
+  evidence: [{ id, conceptId, type, source, excerpt, score, confidence, at }],
+  activityLog, testWins, orchestratorRuns
 }
 ```
 
-Every feature reads/writes this shape. Personal profiles use `learningcurve-profile-v1` (legacy `skillsetu-profile-v1` read as fallback); synthetic demo students use the separate key `learningcurve-demo-v1`, and the two namespaces are never merged. Concept writes go through `applyConceptResult` so trend/attempts/confidence stay consistent. BYOK keys stay in the browser (`learningcurve-byok-v1`) and AI marker calls go browser-direct to the configured provider; see `docs/SECURITY_AND_PRIVACY.md`.
+- Personal profile: `learningcurve-profile-v1` (legacy `skillsetu-profile-v1`
+  is read as a fallback).
+- Demo profile: `learningcurve-demo-v1`. The two namespaces are never merged; a
+  demo run cannot write into a personal profile.
+- BYOK provider config: `learningcurve-byok-v1`, browser only.
+- Unknown fields are dropped and values clamped on load. A corrupt payload must
+  not poison stored state.
 
-## Scoring contract
+## Evidence model
 
-`computeReadiness(profile, targetKey) -> { index, targetLabel, components[], gatesApplied[], drivers[], confidence }`
+| Type | Can raise mastery | Meaning |
+|---|---|---|
+| `platform_assessed` | yes | A completed platform activity, with a score |
+| `project_evidence` | yes | A reviewed artefact |
+| `credential_verified` | yes, confidence | A checked credential; raises confidence rather than mastery |
+| `mentor_verified` | yes | A mentor confirmed the skill |
+| `self_reported` | no | Student statement |
+| `resume_claim` | no | Quoted claim, awaiting validation |
+| `employer_requirement` | never on a student | A market requirement, rejected from the student ledger |
 
-- Components combined by **weighted geometric mean** over available (non-null) evidence; weights renormalise, missing ≠ zero.
-- Role weights come from `TARGETS[targetKey].weights`.
-- **Gates** (exported in `GATES`): arrears ≥ 2 or CGPA < 6.0 caps index at 55; communication < 40 caps client-facing targets at 65. Binding gates are listed with messages — a strong interview score cannot buy past an eligibility floor, mirroring real placement screening.
-- Pure function: same profile + target always yields the same result. Testable in isolation.
+A claim adds a record and changes the evidence count. Only assessed, project,
+credential and mentor evidence can move mastery or confidence. Editing an
+evidence note cannot change its type or score. Removing an evidence record does
+not rewrite mastery history.
 
-## Intelligence orchestrator (registry planner)
+## Score separation
 
-`POST /orchestrate` is stateless. The browser sends a sanitized snapshot; the
-backend plans, executes and verifies, then returns proposed changes for the
-student to confirm.
+- **Mastery**: 0 to 100 per concept, from assessed work.
+- **Confidence**: 0 to 1, how much evidence stands behind a value.
+- **Readiness index**: gated weighted-geometric coverage for one target.
+- **Job coverage**: how much of a requirement set is met, with label classes.
+- **Placement probability**: a model output, never labelled readiness.
+- **Dropout probability**: a separate model output, never labelled readiness.
 
-- **Registry.** `backend/orchestrator.py` defines eight tools, each with a
-  description, inputs, output schema, permission class (`read` or
-  `propose_write`), dependencies and timeout. `ALLOWED_TOOLS` is derived from
-  this table, so a tool cannot be planned without being registered.
-- **Planner modes.** `llm_planned` (provider chose tool IDs from the registry),
-  `rule_based` (no key), `rule_based_fallback` (the provider failed or returned
-  an invalid plan). The UI prints the mode; a fallback is never labelled
-  AI-planned.
-- **Validation before execution.** Unknown tool IDs, duplicates, missing
-  mandatory tools, tools outside the chosen workflow, resume analysis without
-  resume text, and broken dependency order are rejected. A rejected plan runs
-  nothing; the rule-based plan takes over.
-- **Workflows.** `career_readiness` (snapshot, requirements, gaps, plan;
-  optional resume, practice, claim proposal), `admission_readiness` (snapshot
-  and academic profile check only, no eligibility verdict), `interview_prep`
-  (snapshot, requirements, gaps, practice), `resume_review` (snapshot, quoted
-  claims, optional proposal), `general_readiness` (snapshot, optional
-  requirements) for ambiguous goals.
-- **Limits.** At most 8 calls, a 30s total budget and per-tool timeouts. A
-  failed dependency is recorded as a skipped step; it is never silently
-  replaced.
-- **Writes.** No tool writes profile state. Resume claims are returned as
-  proposals with `requires_confirmation: true`; the browser applies them only
-  after the student clicks.
-- **Verifier.** Checks are scoped to the selected workflow, so an admission run
-  is not failed for lacking a career plan, and a career run still fails if its
-  mandatory tools or scores are missing.
+No function blends these into a hidden composite. A missing value stays `null` or
+`unknown`; it is not replaced with zero.
 
-## How the 7 SVC features plug in later
+## Readiness gates
 
-1. **AI Admission Assistant** — diagnostic quiz + prior marks write initial `concepts.*` and `components.admissionPrior`. Output is a readiness index, never admit/reject. Stream-fit compares diagnostic subscores to per-stream priors.
-2. **Smart Student Management** — faculty view aggregates many profiles (heatmap + at-risk queue); interventions write back into a student's path. Aggregate-only, privacy-safe.
-3. **Student Performance Prediction** — quiz/exam results call `applyConceptResult`; existing backend Model 1 (`POST /predict`, XGBoost) returns risk band + drivers into the `academic` component.
-4. **AI Resume Analyzer** — resume extraction (`POST /extract-resume`) produces claimed skills/documents; cross-check vs evidence-backed mastery writes `validatedSkills` + `documents`, flags claim inflation.
-5. **Career Recommendation Engine** — selects `TARGETS` overlay; gaps = target − current per concept; suggestions ranked later by Model 2 counterfactual Δ (placement probability), not adjectives.
-6. **Personalized Learning Path Generator** — orders gap concepts by prerequisites, then re-plans after every result written via `applyConceptResult`; ranked by predicted gain per effort-week.
-7. **AI Interview Preparation** — question banks target weak high-weight concepts for the selected role; rubric subscores write `interview` component and concept updates. Web Speech with typed fallback; banks hardcoded so the demo never depends on network/keys.
+`computeReadiness` applies two product policies, exported in `GATES`:
 
-## Foundation NON-goals
+- CGPA below 6.0, or two or more active backlogs, caps the index at 55.
+- Communication mastery below 40 caps client-facing targets at 65.
 
-No quiz/resume/interview logic, no ML calls (health chip only), no auth, no routing library, no new dependencies, no backend changes. If a feature needs state that doesn't fit the profile shape above, the shape gets extended deliberately — not forked per feature.
+These are assumptions, labelled in the UI, not learned parameters. The geometric
+mean renormalises over available components, so a missing component does not count
+as failure.
+
+## Backend
+
+```
+backend/
+  app.py            FastAPI routes, Pydantic validation, CORS, rate limit
+  orchestrator.py   tool registry, planner, executor, verifier
+  job_intel.py      job snapshot, requirement classes, gaps, plans, practice
+  train_model.py    synthetic academic-risk model
+  train_placement.py placement model
+  experiments/      UCI spike, placement spike, job capture
+  data/             dated job snapshot
+  tests/            unittest suite
+```
+
+Routes:
+
+| Route | Purpose |
+|---|---|
+| `GET /health` | Feature availability, model metrics, snapshot date, CORS origins |
+| `POST /orchestrate` | Plan and run tools, verify, return proposals |
+| `GET /job-requirements` | Requirement classes and freshness for a target |
+| `POST /predict` | Synthetic at-risk probability and drivers |
+| `POST /predict-real` | UCI sem-1 dropout probability |
+| `POST /placement` | Placement probability |
+| `POST /counterfactual` | What-if placement changes |
+| `GET /cohort-summary` | Synthetic cohort aggregates |
+| `GET /fairness-summary` | UCI holdout slices, audit only |
+| `GET /jobs` | Dated listing snapshot |
+| `POST /extract-resume` | PDF text only; no skill inference server-side |
+
+CORS is an explicit allowlist from `FRONTEND_ORIGINS`; localhost Vite ports are
+the default. `/orchestrate` rejects snapshots over 500 KB, requires
+`student.concepts`, and applies an in-memory 10-per-minute limiter per client.
+Pydantic rejects out-of-range model inputs with 422 rather than clamping them.
+
+## Job intelligence boundary
+
+The snapshot carries source, URL, retrieval date, geography bucket
+(`india_based`, `india_eligible_remote`, `international_only`), seniority and
+family. Requirement classes are:
+
+- **required**: the listing states it as mandatory;
+- **preferred**: the listing states it as a plus;
+- **frequent**: repeated across listings but not proven mandatory;
+- **baseline**: a platform assumption, not a market claim.
+
+Remote is not automatically India-eligible. Senior listings are not used to
+benchmark freshers. When the India pool is too small, the response says it used a
+labelled fallback instead of presenting an international sample as Indian demand.
+
+## Privacy boundary
+
+- The profile never leaves the browser except as a sanitized orchestration
+  snapshot.
+- PDF text is extracted and returned; the server does not store it.
+- Server logs do not include resume text, profile fields or keys.
+- The current UI never sends a BYOK key to the backend. Interview marking with a
+  personal key goes browser-direct to the provider.
+- No analytics, cookies or third-party scripts are included.
+
+See `docs/SECURITY_AND_PRIVACY.md` and `docs/AI_ORCHESTRATION.md` for details.
