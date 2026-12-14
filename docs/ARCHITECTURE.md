@@ -43,7 +43,8 @@ frontend/src/
     resumeSkills.js  claim extraction and claim-versus-evidence comparison
     jobs.js          listing filters, fit, geography helpers
     features.js      model feature construction from the profile
-    orchestrator.js  API call, run summaries, run diff
+    orchestrator.js  API call, run summaries, run diff, canonical plan selector
+    careerPath.js    placement what-if scenarios only (no plan building)
     aiJudge.js       optional browser-direct BYOK marking
     faculty.js       synthetic support signals and simulation
   components/
@@ -67,9 +68,16 @@ Tabs are presentation. Shared logic lives in `lib/` and is covered by
   }, // each { score|null, confidence }
   documents: { [docId]: "verified" | "pending" | "missing" | "expired" },
   evidence: [{ id, conceptId, type, source, excerpt, score, confidence, at }],
-  activityLog, testWins, orchestratorRuns
+  activityLog, testWins,
+  orchestratorRuns: [{ id, goal, target, score, evidenceCount, createdAt, concepts, confidence,
+                       plan: { steps, goals, total_weeks, hours_per_week, notes } }]
 }
 ```
+
+An `orchestratorRuns` entry keeps the concepts, confidence and canonical plan it
+was created from, so a later activity can be compared with an earlier run. The
+stored plan is re-bounded on load: numbers are clamped, deep links are rebuilt
+from the concept id, and only `http(s)` source URLs survive.
 
 - Personal profile: `learningcurve-profile-v1` (legacy `skillsetu-profile-v1`
   is read as a fallback).
@@ -103,10 +111,22 @@ not rewrite mastery history.
 - **Readiness index**: gated weighted-geometric coverage for one target.
 - **Job coverage**: how much of a requirement set is met, with label classes.
 - **Placement probability**: a model output, never labelled readiness.
-- **Dropout probability**: a separate model output, never labelled readiness.
+- **Dropout probability**: a separate model output, never labelled readiness. The
+  UCI result is written only to the research panel and never to
+  `components.academic`, so it cannot move the readiness index.
 
 No function blends these into a hidden composite. A missing value stays `null` or
 `unknown`; it is not replaced with zero.
+
+## Plan ownership
+
+`job_intel.build_plan` produces every study plan. An Intelligence run stores the
+sanitized plan with its snapshot. The Career & Path tab reads the newest stored
+plan for the selected target and renders it verbatim: same steps, same order,
+same week estimates. If a covered concept has changed since the run it warns that
+the plan may be stale; if no plan exists for the target it asks for a run rather
+than computing one. `frontend/src/lib/careerPath.js` holds only the placement
+what-if scenarios.
 
 ## Readiness gates
 

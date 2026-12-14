@@ -138,6 +138,22 @@ It checks that:
 Missing data is `unknown`, never zero. A legitimate empty set must be explicit,
 for example "no gaps at the current targets".
 
+## Canonical plan ownership
+
+`job_intel.build_plan` is the only plan producer. The browser stores the plan
+returned by a run inside that run entry (`orchestratorRuns[].plan`) after a
+sanitizing pass that re-bounds every number, rebuilds deep links and keeps only
+`http(s)` source URLs. The Career & Path tab reads that stored plan through a
+single selector:
+
+- it renders the newest plan whose target matches the selected target;
+- if the plan covers a concept whose mastery has changed since the run, it says
+  the plan may be out of date and offers a re-run;
+- if there is no plan for the target, it asks for a run instead of computing one.
+
+No client code recomputes plan order, weeks or links. Intelligence and Career &
+Path therefore cannot disagree about the steps.
+
 ## Fallback and errors
 
 Provider failure, malformed JSON, an invalid plan, or a missing key all fall back

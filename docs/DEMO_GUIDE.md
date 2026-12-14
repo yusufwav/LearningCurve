@@ -87,15 +87,19 @@ Run these in the same panel:
 In **Interview**, show the rubric before answering: the exact ideas, the pace and
 filler note for spoken answers, and the sentence that practice feedback is not a
 hiring prediction. Answer briefly and show the quoted answer, coverage, topic
-check and feedback separated from the rubric.
+check and feedback separated from the rubric. A very short or self-contradicting
+answer is capped, and if an AI marker is on, its mark is anchored to the checklist
+ceiling rather than replacing it.
 
 ## Part 5: academic and placement models (1 minute)
 
 - **Admission** or the real-data panel: enter UCI-scale values directly. A grade
   above 20 is rejected, and the field is never filled by converting a 10-point
   CGPA. The response says the model is Portuguese and not validated for India.
-- **Career and Path**: show the placement band and what-if controls, and say the
-  honest deduped AUC is 0.87 rather than the leaky 0.92.
+- **Career and Path**: the study path is the exact plan the Intelligence run
+  produced. If the selected target has no plan yet, the tab asks for a run and
+  never computes its own order. Show the placement band and what-if controls, and
+  say the honest deduped AUC is 0.87 rather than the leaky 0.92.
 
 ## Part 6: faculty view is a simulation (30 seconds)
 
@@ -116,9 +120,14 @@ shows which requirements are missing and which are merely frequent. A low score 
 not a judgement of the student.
 
 **"Did an LLM decide this?"**
-No. Scores, gaps, order and verification are deterministic. An LLM may choose
-tool IDs from the registry or review resume wording, and every plan is validated
-server-side. The UI always prints the planner mode.
+No. The intent classifier fixes the workflow, and scores, gaps, order and
+verification are deterministic. An LLM may choose tool IDs inside that workflow or
+review resume wording, and every plan is validated server-side; a wrong workflow
+is rejected and falls back to rules. The UI always prints the planner mode.
+
+**"Is CI real?"**
+Yes. `.github/workflows/ci.yml` runs the backend tests, frontend tests, lint and
+the production build on every push and pull request.
 
 **"What happens without a key?"**
 Everything still works. The planner is rule-based and the interview checklist

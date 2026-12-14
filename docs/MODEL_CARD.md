@@ -47,6 +47,9 @@ scope wherever a number appears.
 - **Limit**: Portuguese grading, curriculum and student population. It is not
   validated for Indian students, Indian universities or Indian admission rules.
   The route states this in its response.
+- **Isolation**: the result is a research check shown in the Academics research
+  panel. It does not write any readiness component, mastery or confidence value.
+  A test asserts the readiness index is identical before and after a UCI result.
 
 ## 3. Placement-probability model
 
@@ -61,6 +64,9 @@ scope wherever a number appears.
 - **Holdout after deduplication**: AUC 0.872, accuracy 0.728. A naive split
   leaks duplicates and reports about 0.92, which is not honest.
 - **Use**: a demonstration estimate with a visible band and what-if controls.
+- **Inputs are required, not invented**: if CGPA, internships, backlog history or
+  stream is absent or unrecognised, the client does not call the model and lists
+  the missing fields. No cohort default is substituted.
 - **Limit**: CGPA dominates importance at about 0.60. A single institution's
   historical placement data does not generalise to all Indian campuses, and a
   probability is not a decision. The UI does not present it as a hiring outcome.
@@ -83,3 +89,9 @@ scope wherever a number appears.
 - **Heuristic durations**. Plan week estimates assume about 15 mastery points per
   focused week at six hours per week. They are planning aids, not measured
   learning rates.
+- **One plan**. Study plans come only from the backend builder and are stored with
+  the run that produced them. The client never regenerates order or duration.
+- **Interview scoring is checklist-first**. Coverage, topic relevance, a minimum
+  answer length and an explicit self-contradiction check are deterministic. An
+  optional AI judge may add at most 20 points of wording credit and can never
+  rescue an off-topic answer, so it never overrides the rubric silently.

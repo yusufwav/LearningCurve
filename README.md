@@ -15,10 +15,10 @@ separate numbers and are never silently blended.
 |---|---|---|
 | Intelligence planner | Registry of 8 tools, intent workflows, optional LLM selection validated server-side, rule-based fallback, verifier | Working |
 | Job intelligence | India-first collector with geography, seniority and freshness labels; explicit required/preferred/frequent classes | Working, India sample thin (see limits) |
-| Skill gaps and plan | Prerequisite-aware steps with objective, expected output, completion check, deep link and listing sources | Working |
+| Skill gaps and plan | One canonical plan built by the backend with objective, expected output, completion check, deep link and listing sources; Intelligence and Career & Path show the same plan | Working |
 | Practice and evidence | Diagnostic, practice and interview answers write mastery plus platform-assessed evidence; resume claims never move mastery | Working |
 | Interview prep | Rubric shown before answering; answer, rubric, feedback and delivery kept separate; deterministic checklist works without a key | Working |
-| Academic risk | Synthetic-cohort XGBoost model, plus a separately labelled UCI sem-1 model for the real-data demo | Working |
+| Academic risk | Synthetic-cohort XGBoost model, plus a separately labelled UCI sem-1 model. The UCI result stays a research check and never changes the readiness score | Working |
 | Placement estimate | Deduped Indian engineering dataset, actionable features only | Working |
 | Faculty view | Labelled intervention simulator on synthetic students; never reads the active profile | Working |
 | Resume analysis | Claims extracted, compared with evidence, proposed only after confirmation | Working |
@@ -92,8 +92,9 @@ npm run build
 npm run lint
 ```
 
-Current state: 50 backend tests pass, frontend suite passes, production build
-and lint are clean.
+Current state: 54 backend tests pass, the frontend suite passes, and the
+production build and lint are clean. GitHub Actions runs all four on every push
+and pull request (`.github/workflows/ci.yml`).
 
 ## Data and limitations
 
@@ -113,6 +114,13 @@ Read `docs/MODEL_CARD.md` before quoting any number.
   disclosed synthetic cohort. It is not a validated institutional predictor.
 - **Placement AUC is deduped.** The raw file duplicates feature rows; the honest
   deduped result is 0.87 AUC, not the inflated 0.92 from a leaky split.
+- **Placement never invents inputs.** If CGPA, internships, backlog history or
+  stream is missing or unrecognised, the placement model is not called and the
+  missing fields are listed instead. The result is labelled a historical sample
+  estimate, not a hiring probability.
+- **The interview score has deterministic gates.** Answers under twelve words
+  and explicit self-contradictions are capped, and an optional AI judge mark is
+  anchored to the checklist ceiling so it can never silently override the rubric.
 - **Readiness gates are product assumptions.** The CGPA, backlog and
   communication caps are policy choices, not learned facts, and are labelled as
   such in the UI.
