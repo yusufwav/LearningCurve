@@ -183,6 +183,9 @@ def extract_mentions(text: str) -> list[dict]:
 
 SENIORITY_RANK = {"fresher": 0, "junior": 1, "mid": 2, "unknown": 3, "senior": 4}
 ENTRY_LEVEL_SENIORITY = {"fresher", "junior"}
+# The demo benchmark includes unclassified titles but keeps that status separate,
+# so it is an expanded early-career comparison, not a verified entry-level one.
+EARLY_CAREER_SENIORITY = {"fresher", "junior", "unknown"}
 
 # Geography is about eligibility, not work arrangement. `remote` says how the
 # work is done; it never proves an India-based applicant may apply.
@@ -241,6 +244,10 @@ def is_entry_level(row: dict) -> bool:
     return row.get("seniority") in ENTRY_LEVEL_SENIORITY
 
 
+def is_early_career(row: dict) -> bool:
+    return row.get("seniority") in EARLY_CAREER_SENIORITY
+
+
 
 def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", str(text or "")).strip()
@@ -281,6 +288,12 @@ def _migrate_snapshot(snapshot: dict) -> dict:
                 row["seniority_evidence"] = ""
             if not row.get("work_arrangement"):
                 row["work_arrangement"] = "unknown"
+            if not row.get("employment_type"):
+                row["employment_type"] = "unknown"
+            if "synthetic" not in row:
+                row["synthetic"] = False
+            if "apply_url" not in row:
+                row["apply_url"] = row.get("url") or None
     snapshot["schema_version"] = SNAPSHOT_SCHEMA
     snapshot["geography_note"] = (
         "Reclassified from stored source fields under schema v2. Regional labels "
@@ -335,28 +348,29 @@ def snapshot_freshness(snapshot: dict | None = None) -> dict:
 
 
 def select_sample(target: str) -> tuple[list[dict], str, str, dict]:
-    """Pick an entry-level (fresher/junior) role-family sample.
+    """Pick an early-career role-family sample.
 
-    India first, then an explicitly labelled international fallback. Only
-    `fresher` and `junior` listings enter the benchmark: `mid`, `senior` and
-    `unknown` are counted and excluded, never quietly mixed in to reach a
-    minimum sample size. When the entry-level pool is too small the answer is
-    `insufficient` with the counts, not a relaxed pool.
+    Fresher and junior listings plus unclassified titles are included; `mid`,
+    `senior` and lead/manager roles are excluded. Unclassified rows keep their
+    `unknown` seniority and are reported separately, so the result is an
+    expanded early-career comparison, not a verified entry-level benchmark.
+    India first, then an explicitly labelled international fallback. When the
+    pool is too small the answer is `insufficient`, never a relaxed mix.
     """
     _, family_rows = _family_rows(target)
     if target == "govt":
         return [], "not_applicable", "Government exam preparation; job listings do not apply", {
-            "family_rows": 0, "entry_level_rows": 0, "benchmark_rows": 0,
-            "excluded_seniority": {"mid": 0, "senior": 0, "unknown": 0},
+            "family_rows": 0, "early_career_rows": 0, "benchmark_rows": 0,
+            "seniority_mix": {"fresher": 0, "junior": 0, "unknown": 0},
+            "excluded_seniority": {"mid": 0, "senior": 0},
+            "real_rows": 0, "synthetic_rows": 0,
             "excluded_geography_unconfirmed": 0,
         }
-    entry_level = [row for row in family_rows if is_entry_level(row)]
-    india = [row for row in entry_level
+    early = [row for row in family_rows if is_early_career(row)]
+    india = [row for row in early
              if row.get("geography") in ("india_based", "india_eligible_remote")]
     india_based = sum(1 for row in india if row.get("geography") == "india_based")
-    # International-only remote roles with explicit entry-level seniority are a
-    # labelled fallback. Unconfirmed-eligibility rows are never used for India demand.
-    international_remote = [row for row in entry_level
+    international_remote = [row for row in early
                             if row.get("geography") == "international_only"
                             and row.get("work_arrangement") == "remote"]
     if len(india) >= 3:
@@ -365,22 +379,29 @@ def select_sample(target: str) -> tuple[list[dict], str, str, dict]:
                  else f"{india_based} India-based and {len(india) - india_based} India-eligible remote roles")
     elif len(international_remote) >= 3:
         pool, kind = international_remote, "international_fallback"
-        label = "International remote roles (fallback: no India entry-level sample)"
+        label = "International remote roles (fallback: no India early-career sample)"
     else:
         pool, kind = [], "insufficient"
-        label = "No reliable entry-level (fresher/junior) role-family sample in the dated snapshot"
+        label = "No reliable early-career role-family sample in the dated snapshot"
 
-    excluded_seniority = {
-        name: sum(1 for row in family_rows if row.get("seniority") == name)
-        for name in ("mid", "senior", "unknown")
+    seniority_mix = {
+        name: sum(1 for row in pool if row.get("seniority") == name)
+        for name in ("fresher", "junior", "unknown")
     }
     stats = {
         "family_rows": len(family_rows),
-        "entry_level_rows": len(entry_level),
+        "early_career_rows": len(early),
         "benchmark_rows": len(pool),
-        "excluded_seniority": excluded_seniority,
+        "seniority_mix": seniority_mix,
+        "unclassified_rows": seniority_mix["unknown"],
+        "excluded_seniority": {
+            name: sum(1 for row in family_rows if row.get("seniority") == name)
+            for name in ("mid", "senior")
+        },
+        "real_rows": sum(1 for row in pool if not row.get("synthetic")),
+        "synthetic_rows": sum(1 for row in pool if row.get("synthetic")),
         "excluded_geography_unconfirmed": sum(
-            1 for row in entry_level
+            1 for row in early
             if row.get("geography") in ("remote_eligibility_unknown", "unknown")
         ),
         "india_rows": len(india),
@@ -414,9 +435,18 @@ def requirements_for(target: str) -> dict:
                 "mentions": 0,
                 "required": 0,
                 "preferred": 0,
+                "real": 0,
+                "synthetic": 0,
+                "unknown_seniority": 0,
                 "sources": [],
             })
             bucket["mentions"] += 1
+            if row.get("synthetic"):
+                bucket["synthetic"] += 1
+            else:
+                bucket["real"] += 1
+            if row.get("seniority") == "unknown":
+                bucket["unknown_seniority"] += 1
             if kind == "explicit_required":
                 bucket["required"] += 1
             elif kind == "explicit_preferred":
@@ -426,10 +456,14 @@ def requirements_for(target: str) -> dict:
                     "title": row.get("title", ""),
                     "company": row.get("company", ""),
                     "url": row.get("url", ""),
+                    "apply_url": row.get("apply_url"),
+                    "synthetic": bool(row.get("synthetic")),
+                    "scenario_note": row.get("scenario_note", ""),
                     "location": row.get("location", ""),
                     "source": row.get("source", ""),
                     "geography": row.get("geography", ""),
                     "seniority": row.get("seniority", ""),
+                    "employment_type": row.get("employment_type", ""),
                     "snippet": _snippet(text, mention["start"], mention["end"]),
                     "classification": kind,
                 })
@@ -439,34 +473,52 @@ def requirements_for(target: str) -> dict:
     req_min = max(1, math.ceil(0.15 * n))
     for concept_id, item in hits.items():
         share = round(item["mentions"] / n, 3)
+        source_type = ("mixed" if item["real"] and item["synthetic"]
+                       else "synthetic_demo" if item["synthetic"] else "listing")
+        unknown_share = item["unknown_seniority"] / max(1, item["mentions"])
+        penalty = round(1 - 0.25 * unknown_share, 3)
+        provenance = {
+            "sourceType": source_type,
+            "realListings": item["real"],
+            "syntheticListings": item["synthetic"],
+            "unknownSeniority": item["unknown_seniority"],
+            "illustrative": item["synthetic"] > 0,
+            "confidenceBasis": ("reduced for unclassified seniority" if item["unknown_seniority"] else "source seniority"),
+        }
         row = {
             "conceptId": concept_id,
             "label": item["label"],
             "share": share,
             "mentions": item["mentions"],
+            "required": item["required"],
+            "preferred": item["preferred"],
             "listings": len(pool),
             "goal": goals.get(concept_id, 75),
             "sources": item["sources"],
-            "sourceType": "listing",
+            **provenance,
         }
         if item["required"] >= req_min:
             row.update(requirement="required", classification="explicit_required",
-                       confidence=round(min(0.95, 0.55 + 0.4 * share), 2),
-                       evidence=f"{item['required']} listing(s) explicitly mark it required or must-have.")
+                       confidence=round(min(0.95, 0.55 + 0.4 * share) * penalty, 2),
+                       evidence=f"{item['required']} listing(s) explicitly mark it required or must-have "
+                                f"({item['real']} real, {item['synthetic']} demo).")
             required.append(row)
         elif item["preferred"] >= 1:
             row.update(requirement="preferred", classification="explicit_preferred",
-                       confidence=0.6,
-                       evidence=f"{item['preferred']} listing(s) explicitly mark it preferred or a plus.")
+                       confidence=round(0.6 * penalty, 2),
+                       evidence=f"{item['preferred']} listing(s) explicitly mark it preferred or a plus "
+                                f"({item['real']} real, {item['synthetic']} demo).")
             preferred.append(row)
         elif share >= 0.35:
             row.update(requirement="frequent", classification="frequently_mentioned",
-                       confidence=round(0.35 + 0.4 * share, 2),
-                       evidence=f"Mentioned in {item['mentions']} of {n} listings; no explicit requirement wording.")
+                       confidence=round((0.35 + 0.4 * share) * penalty, 2),
+                       evidence=f"Mentioned in {item['mentions']} of {n} listings "
+                                f"({item['real']} real, {item['synthetic']} demo); no explicit requirement wording.")
             frequent.append(row)
         elif item["mentions"] >= 2:
-            row.update(requirement="mentioned", classification="mentioned", confidence=0.3,
-                       evidence=f"Mentioned in {item['mentions']} listings; too rare to rank.")
+            row.update(requirement="mentioned", classification="mentioned", confidence=round(0.3 * penalty, 2),
+                       evidence=f"Mentioned in {item['mentions']} listings ({item['real']} real, "
+                                f"{item['synthetic']} demo); too rare to rank.")
             mentioned.append(row)
 
     for group, cap in ((required, 7), (preferred, 4), (frequent, 5), (mentioned, 8)):
@@ -500,21 +552,28 @@ def requirements_for(target: str) -> dict:
 
     freshness = snapshot_freshness(snapshot)
     india_based = geo_counts.get("india_based", 0)
+    employment_counts = {}
+    for row in pool:
+        kind = row.get("employment_type") or "unknown"
+        employment_counts[kind] = employment_counts.get(kind, 0) + 1
     notes = [
         "Labels come from listing wording: required/must-have is distinct from preferred, and keyword frequency alone is 'frequently mentioned'.",
-        "Only fresher and junior listings enter the entry-level benchmark; mid, senior and unknown seniority are counted and excluded.",
+        "The benchmark is an expanded early-career sample: fresher, junior and unclassified titles. Mid, senior and lead roles are excluded, and unclassified rows keep their status and lower confidence.",
         "Remote is a work arrangement, not proof that an India-based applicant is eligible.",
+        "This is an illustrative pattern, not a market-demand statistic.",
     ]
     if india_based == 0:
-        notes.append("This dated sample contains 0 India-based listings; India-eligible or unconfirmed remote roles are shown separately. "
-                     "Treat it as remote requirement vocabulary, not proof of India-based entry-level demand.")
+        notes.append("This dated sample contains 0 India-based listings; India-eligible or unconfirmed remote roles are shown separately.")
     if scope_kind == "international_fallback":
-        notes.append("No India entry-level role-family sample was large enough, so requirements come from international remote "
-                     "entry-level roles and are labelled as a fallback, not India-specific demand.")
+        notes.append("No India early-career role-family sample was large enough, so requirements come from international remote "
+                     "early-career roles and are labelled as a fallback, not India-specific demand.")
     if scope_kind == "not_applicable":
         notes.append("This target is an exam track, not a job listing sample; only platform baselines apply.")
     if scope_kind == "insufficient":
-        notes.append("No reliable entry-level (fresher/junior) role-family sample was available; only platform baselines remain.")
+        notes.append("No reliable early-career role-family sample was available; only platform baselines remain.")
+    if stats.get("synthetic_rows"):
+        notes.append(f"{stats['synthetic_rows']} of {len(pool)} benchmark rows are labelled synthetic demo scenarios; "
+                     "they illustrate the workflow and are not vacancies or market evidence.")
     if freshness["stale"]:
         notes.append(f"{freshness['stale_reason']} Treat any listing vocabulary as a labelled historical fallback, not current hiring demand.")
     if len(pool) < 5:
@@ -523,8 +582,12 @@ def requirements_for(target: str) -> dict:
     audit = {
         "candidate_listings": len(family_rows),
         "benchmark_listings": len(pool),
+        "real_benchmark_listings": stats.get("real_rows", 0),
+        "synthetic_benchmark_listings": stats.get("synthetic_rows", 0),
+        "seniority_mix": stats.get("seniority_mix", {}),
         "geography_counts": geo_counts,
         "seniority_counts": seniority_counts,
+        "employment_type_counts": employment_counts,
         "excluded_seniority": stats.get("excluded_seniority", {}),
         "excluded_geography_unconfirmed": stats.get("excluded_geography_unconfirmed", 0),
         "age_days": freshness["age_days"],
@@ -539,6 +602,13 @@ def requirements_for(target: str) -> dict:
         "target": target,
         "label": spec["label"],
         "market": "India",
+        "statistic_kind": "illustrative_pattern",
+        "not_market_demand": True,
+        "data_mode": snapshot.get("data_mode", "real"),
+        "real_benchmark_listings": stats.get("real_rows", 0),
+        "synthetic_benchmark_listings": stats.get("synthetic_rows", 0),
+        "benchmark_seniority_mix": stats.get("seniority_mix", {}),
+        "synthetic_note": snapshot.get("synthetic_note", ""),
         "scope": scope_label,
         "scope_kind": scope_kind,
         "scope_note": " ".join(notes),
@@ -555,7 +625,7 @@ def requirements_for(target: str) -> dict:
         "stale": freshness["stale"],
         "stale_reason": freshness["stale_reason"],
         "freshness_window_days": freshness["freshness_window_days"],
-        "method": "Deterministic, sentence-aware lexicon extraction over dated listing text. Every requirement links to its source listing.",
+        "method": "Deterministic, sentence-aware lexicon extraction over dated listing text. Every requirement names its source; real rows link out, synthetic rows are labelled demo scenarios.",
         "required": required,
         "preferred": preferred,
         "frequent": frequent,
@@ -600,6 +670,10 @@ def _evidence_status(concept: dict, goal: int) -> tuple[str, str]:
     return "gap", f"Mastery {mastery}/100, an early priority, not a verdict."
 
 
+def _source_type(real: int, synthetic: int) -> str:
+    return "mixed" if real and synthetic else "synthetic_demo" if synthetic else "listing"
+
+
 def match_profile(target: str, concepts: dict) -> dict:
     reqs = requirements_for(target)
     merged: dict[str, dict] = {}
@@ -614,6 +688,10 @@ def match_profile(target: str, concepts: dict) -> dict:
                     s for s in req.get("sources", []) if s not in (existing.get("sources") or [])
                 ][:3]
                 existing["goal"] = max(existing["goal"], goal)
+                existing["realListings"] = existing.get("realListings", 0) + req.get("realListings", 0)
+                existing["syntheticListings"] = existing.get("syntheticListings", 0) + req.get("syntheticListings", 0)
+                existing["sourceType"] = _source_type(existing["realListings"], existing["syntheticListings"])
+                existing["illustrative"] = existing.get("illustrative", False) or req.get("illustrative", False)
                 continue
             merged[req["conceptId"]] = {
                 "conceptId": req["conceptId"],
@@ -622,6 +700,10 @@ def match_profile(target: str, concepts: dict) -> dict:
                 "goal": goal,
                 "sources": list(req.get("sources", [])),
                 "sourceType": req.get("sourceType"),
+                "realListings": req.get("realListings", 0),
+                "syntheticListings": req.get("syntheticListings", 0),
+                "illustrative": req.get("illustrative", False),
+                "confidence": req.get("confidence"),
                 "_weight": weight,
             }
     rows, counts = [], {"strong": 0, "partial": 0, "gap": 0, "unknown": 0}
@@ -645,6 +727,10 @@ def match_profile(target: str, concepts: dict) -> dict:
             "why": why,
             "sources": base["sources"][:3],
             "sourceType": base["sourceType"],
+            "realListings": base.get("realListings", 0),
+            "syntheticListings": base.get("syntheticListings", 0),
+            "illustrative": base.get("illustrative", False),
+            "sourceConfidence": base.get("confidence"),
         })
     rows.sort(key=lambda r: ({"gap": 0, "unknown": 1, "partial": 2, "strong": 3}[r["status"]],
                              order[r["requirement"]], r["label"]))
@@ -656,6 +742,11 @@ def match_profile(target: str, concepts: dict) -> dict:
         "scope": reqs.get("scope"),
         "scope_kind": reqs.get("scope_kind"),
         "sample_stats": reqs.get("sample_stats"),
+        "data_mode": reqs.get("data_mode"),
+        "statistic_kind": reqs.get("statistic_kind"),
+        "not_market_demand": reqs.get("not_market_demand"),
+        "real_benchmark_listings": reqs.get("real_benchmark_listings"),
+        "synthetic_benchmark_listings": reqs.get("synthetic_benchmark_listings"),
         "note": "This is evidence coverage against stated requirements, not a probability of being hired. "
                 "Missing evidence is shown as unknown, never as inability.",
     }
@@ -703,6 +794,10 @@ def build_plan(target: str, concepts: dict, hours_per_week: float = 6.0) -> dict
             "gap": gap,
             "status": row["status"],
             "requirement": row["requirement"],
+            "sourceType": row.get("sourceType"),
+            "realListings": row.get("realListings", 0),
+            "syntheticListings": row.get("syntheticListings", 0),
+            "illustrative": row.get("illustrative", False),
             "weeks": weeks,
             "action": action,
             "tab": tab,
@@ -742,6 +837,10 @@ def build_plan(target: str, concepts: dict, hours_per_week: float = 6.0) -> dict
             "gap": max(0, 70 - mastery),
             "status": "gap" if mastery < 40 else "partial",
             "requirement": "prerequisite",
+            "sourceType": "prerequisite",
+            "realListings": 0,
+            "syntheticListings": 0,
+            "illustrative": False,
             "weeks": max(1, math.ceil(max(0, 70 - mastery) / (15 * (max(0.5, min(20.0, float(hours_per_week or 6))) / 6.0)))),
             "action": action,
             "tab": tab,
@@ -764,6 +863,11 @@ def build_plan(target: str, concepts: dict, hours_per_week: float = 6.0) -> dict
         "steps": steps,
         "total_weeks": sum(s["weeks"] for s in steps),
         "hours_per_week": hours_per_week,
+        "data_mode": match.get("data_mode"),
+        "statistic_kind": match.get("statistic_kind"),
+        "not_market_demand": match.get("not_market_demand"),
+        "real_benchmark_listings": match.get("real_benchmark_listings"),
+        "synthetic_benchmark_listings": match.get("synthetic_benchmark_listings"),
         "estimate_note": "Time estimates are rough planning aids (about 15 mastery points per focused week at 6 h/week), "
                          "not promises. They should be recalibrated with real completion data.",
         "replan_note": "Re-run after each assessment or new evidence. Only evidence-backed changes should move a step.",

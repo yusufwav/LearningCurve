@@ -8,9 +8,12 @@ Sources (all free, no key, attribution kept):
   - Jobicy remote jobs API (https://jobicy.com/api/v2/remote-jobs)
   - Arbeitnow job board API (https://www.arbeitnow.com/api/job-board-api)
   - Himalayas search API (https://himalayas.app/jobs/api/search), filtered to
-    country=IN and Entry-level. Its country filter states that a result is open
-    to applicants in India, including worldwide-friendly roles, so eligibility
-    comes from the source query rather than a region label.
+    country=IN, Entry-level and ai_training=hide. Its country filter states that
+    a result is open to applicants in India, including worldwide-friendly roles,
+    so eligibility comes from the source query rather than a region label. The
+    AI-training filter removes data annotation, AI tutoring, model evaluation
+    and RLHF gig work. Employment type is stored so internships, full-time and
+    contractor roles stay distinguishable.
 
 Independence rule: India-specific queries run first and each geography bucket
 has its own quota. Broad international results can never truncate the India
@@ -43,6 +46,103 @@ QUOTAS = {
     "remote_eligibility_unknown": 10,
 }
 MAX_TOTAL = 120
+SYNTHETIC_PER_FAMILY = 12
+EARLY_CAREER_SENIORITY = {"fresher", "junior", "unknown"}
+
+# Labelled demo scenarios. These are not vacancies, employers or market claims;
+# they exist to demonstrate matching, gaps and plans when the real sample is thin.
+SYNTHETIC_TEMPLATES = {
+    "sde": [
+        ("Junior Software Engineer (Demo)", "Demo Systems Lab",
+         "Python is required. SQL is preferred. Candidates build REST APIs, write tests and review code.",
+         "Full Time", "fresher"),
+        ("Graduate Backend Developer (Demo)", "Sample Stack Co",
+         "Python is required. Database design is preferred. Data structures are frequently mentioned in the team brief.",
+         "Full Time", "junior"),
+        ("Software Engineer Trainee (Demo)", "Example Software Works",
+         "Python or Java is required. REST APIs are preferred. Communication is frequently expected.",
+         "Intern", "fresher"),
+    ],
+    "data-analyst": [
+        ("Junior Data Analyst (Demo)", "Illustrative Analytics",
+         "SQL is required. Python is preferred. Dashboards and stakeholder communication are frequently mentioned.",
+         "Full Time", "fresher"),
+        ("Data Analyst Trainee (Demo)", "Demo Insights Co",
+         "SQL is required. Excel is preferred. Data cleaning and reporting are frequently expected.",
+         "Intern", "fresher"),
+        ("Graduate Reporting Analyst (Demo)", "Sample Metrics Lab",
+         "SQL is required. Python is preferred. Business intelligence and presentation skills are frequently mentioned.",
+         "Full Time", "junior"),
+    ],
+    "ml-engineer": [
+        ("Junior Machine Learning Engineer (Demo)", "Example ML Works",
+         "Python is required. Machine learning is required. SQL is preferred. Model validation and evaluation are frequently mentioned.",
+         "Full Time", "fresher"),
+        ("AI/ML Trainee (Demo)", "Demo Model Lab",
+         "Python is required. Machine learning is preferred. Statistics and data preparation are frequently expected.",
+         "Intern", "fresher"),
+        ("Graduate Applied Scientist (Demo)", "Sample AI Studio",
+         "Python is required. Machine learning is required. Regression, classification and validation are frequently mentioned.",
+         "Full Time", "junior"),
+    ],
+    "it-services": [
+        ("Graduate Support Engineer (Demo)", "Demo Support Co",
+         "SQL is required. Communication is preferred. Troubleshooting and ticket handling are frequently expected.",
+         "Full Time", "fresher"),
+        ("Junior QA Engineer (Demo)", "Placeholder QA Lab",
+         "Python is required. Testing is preferred. Attention to detail and clear bug reports are frequently mentioned.",
+         "Full Time", "junior"),
+        ("IT Services Trainee (Demo)", "Example Service Desk",
+         "SQL is required. Communication is preferred. Stakeholder updates and documentation are frequently expected.",
+         "Intern", "fresher"),
+    ],
+}
+
+
+def family_of(title):
+    for name, pattern in job_intel.FAMILY_PATTERNS.items():
+        if re.search(pattern, title or "", re.I):
+            return name
+    return ""
+
+
+def synthetic_listings(listings, retrieved):
+    """Fill each family to the demo target with clearly labelled scenarios."""
+    counts = {family: 0 for family in SYNTHETIC_TEMPLATES}
+    for row in listings:
+        if (row.get("seniority") in EARLY_CAREER_SENIORITY
+                and row.get("geography") in ("india_based", "india_eligible_remote")):
+            family = family_of(row.get("title", ""))
+            if family in counts:
+                counts[family] += 1
+    out = []
+    for family, templates in SYNTHETIC_TEMPLATES.items():
+        needed = max(0, SYNTHETIC_PER_FAMILY - counts[family])
+        for i in range(needed):
+            title, company, description, employment, seniority = templates[i % len(templates)]
+            suffix = f" - Scenario {i + 1}"
+            out.append({
+                "id": f"synthetic-{family}-{i + 1}",
+                "title": title + suffix,
+                "company": company,
+                "location": "India (remote demo scenario)",
+                "work_arrangement": "remote",
+                "geography": "india_eligible_remote",
+                "geography_evidence": "synthetic demo scenario; India-eligible by construction",
+                "seniority": seniority,
+                "seniority_evidence": "synthetic demo scenario",
+                "employment_type": employment,
+                "url": "",
+                "apply_url": None,
+                "description": description,
+                "tags": ["demo", family],
+                "date_posted": retrieved[:10],
+                "source": "Synthetic demo listing",
+                "source_query": "demo-scenario",
+                "synthetic": True,
+                "scenario_note": "Illustrative scenario for the LearningCurve demo. Not a vacancy or market claim.",
+            })
+    return out
 
 KEEP = re.compile(
     r"engineer|developer|data |data$|analyst|scientist|machine learning|\bml\b|\bai\b|"
@@ -122,7 +222,10 @@ def geography_evidence(location, remote, source, eligible_countries=""):
     return job_intel.classify_geography(location, arrangement, source, eligible_countries)[1]
 
 
-HIMALAYAS_SEARCH = "https://himalayas.app/jobs/api/search?country=IN&seniority=Entry-level&page={page}"
+HIMALAYAS_SEARCH = (
+    "https://himalayas.app/jobs/api/search"
+    "?country=IN&seniority=Entry-level&ai_training=hide&page={page}"
+)
 HIMALAYAS_MAX_PAGES = 50
 BROAD_REGION = re.compile(r"worldwide|anywhere|global|asia|apac", re.I)
 SENIORITY_VALUES = ("entry", "junior", "mid", "senior", "manager", "director", "executive")
@@ -278,14 +381,38 @@ def himalayas(max_pages=HIMALAYAS_MAX_PAGES):
                 "url": j.get("applicationLink") or j.get("guid", ""),
                 "description": clean(j.get("description") or j.get("excerpt"), 5000),
                 "tags": [clean(t, 40) for t in (j.get("categories") or [])][:8],
+                "employment_type": clean(j.get("employmentType"), 40),
                 "date_posted": date_posted,
                 "source": "Himalayas",
-                "source_query": f"country=IN&seniority=Entry-level&page-{page}",
+                "source_query": f"country=IN&seniority=Entry-level&ai_training=hide&page-{page}",
             })
-        if len(jobs) < 20:
-            break
+        # Himalayas can return a short page before the last page; only an empty
+        # page means the result set is finished.
         time.sleep(0.2)
     return out
+
+
+def diverse_pick(items, quota):
+    """Round-robin across role families so one family cannot crowd out another."""
+    groups = {}
+    for row in items:
+        title = row.get("title", "")
+        family = next(
+            (name for name, pattern in job_intel.FAMILY_PATTERNS.items()
+             if re.search(pattern, title, re.I)),
+            "other",
+        )
+        groups.setdefault(family, []).append(row)
+    picked = []
+    while len(picked) < quota:
+        added = False
+        for family in sorted(groups):
+            if groups[family] and len(picked) < quota:
+                picked.append(groups[family].pop(0))
+                added = True
+        if not added:
+            break
+    return picked
 
 
 def main():
@@ -339,7 +466,9 @@ def main():
 
     listings = []
     for name, quota in QUOTAS.items():
-        listings.extend(buckets.get(name, [])[:quota])
+        items = buckets.get(name, [])
+        chosen = diverse_pick(items, quota) if name in ("india_based", "india_eligible_remote") else items[:quota]
+        listings.extend(chosen)
     # Spare capacity may fill from non-India buckets only, still capped overall.
     if len(listings) < MAX_TOTAL:
         for name in ("international_only", "india_eligible_remote"):
@@ -349,17 +478,27 @@ def main():
             extra = [r for r in buckets.get(name, []) if r not in listings][:room]
             listings.extend(extra)
     listings = listings[:MAX_TOTAL]
+    # Fill thin families with labelled demo scenarios, never mixed into real counts.
+    synthetic = synthetic_listings(listings, retrieved)
+    listings.extend(synthetic)
+    real_count = sum(1 for row in listings if not row.get("synthetic"))
+    synthetic_count = sum(1 for row in listings if row.get("synthetic"))
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "schema_version": job_intel.SNAPSHOT_SCHEMA,
         "retrieved_at": retrieved,
         "market": "India",
-        "attribution": "Jobicy (https://jobicy.com), Arbeitnow (https://www.arbeitnow.com) and "
-                       "Himalayas (https://himalayas.app). Listings link back to the original posting; "
-                       "this file is a dated demo snapshot.",
+        "data_mode": "mixed" if synthetic_count and real_count else ("demo_scenario" if synthetic_count else "real"),
+        "real_count": real_count,
+        "synthetic_count": synthetic_count,
+        "synthetic_note": ("Synthetic demo scenarios are illustrative only. They are not vacancies, "
+                           "employers or evidence of market demand, and they carry no application link."),
+        "attribution": "Real listings: Jobicy (https://jobicy.com), Arbeitnow (https://www.arbeitnow.com) and "
+                       "Himalayas (https://himalayas.app). Each real listing links back to the original posting. "
+                       "Synthetic demo scenarios are labelled and have no application link.",
         "licence_note": "Listing text is quoted only for requirement extraction in this demo; "
-                        "always apply on the original source.",
+                        "always apply on the original source. Synthetic scenarios are illustrative, not vacancies.",
         "count": len(listings),
         "quotas": QUOTAS,
         "errors": errors,
@@ -367,7 +506,7 @@ def main():
     }
     OUT.write_text(json.dumps(payload, indent=1, ensure_ascii=False), encoding="utf-8")
     counts = {name: sum(1 for r in listings if r["geography"] == name) for name in QUOTAS}
-    print(f"wrote {len(listings)} listings to {OUT}")
+    print(f"wrote {len(listings)} listings to {OUT} ({real_count} real, {synthetic_count} synthetic)")
     print("geography:", counts, "errors:", errors)
 
 

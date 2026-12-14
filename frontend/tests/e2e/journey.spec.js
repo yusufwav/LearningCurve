@@ -9,6 +9,7 @@ test("a planned activity routes to its exact concept and changes the next run", 
   await page.getByRole("tab", { name: "Intelligence" }).click();
   await page.getByRole("button", { name: /Run the intelligence loop/ }).click();
   await expect(page.getByText("Your next steps")).toBeVisible({ timeout: 90000 });
+  await expect(page.getByText(/Synthetic scenarios show the workflow/)).toBeVisible();
 
   const stepCard = page.locator(".plan-step").filter({ has: page.getByRole("button", { name: /Practise in Academics/ }) }).first();
   const conceptLabel = (await stepCard.locator("strong").first().textContent()).trim();

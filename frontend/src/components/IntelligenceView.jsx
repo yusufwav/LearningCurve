@@ -314,22 +314,39 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
             <div className="intel-req">
               <h3 className="fit-title">Where the requirements come from</h3>
               <p className="adm-note">
-                {requirements.listings_considered} real listings from a dated snapshot ({formatDate(Date.parse(requirements.retrieved_at))}).
-                {" "}{requirements.freshness} {requirements.scope_note}
+                {requirements.benchmark_listings ?? requirements.listings_considered} benchmark listings for this target
+                ({requirements.real_benchmark_listings ?? 0} real, {requirements.synthetic_benchmark_listings ?? 0} demo scenarios)
+                from a dated snapshot ({formatDate(Date.parse(requirements.retrieved_at))}).
+                {" "}{requirements.freshness}
+              </p>
+              <p className="adm-note intel-demo-note">
+                This demonstration combines real public listings with clearly identified synthetic job
+                scenarios. Synthetic scenarios show the workflow without claiming available vacancies or
+                market demand. Results are illustrative patterns, not market statistics.
               </p>
               <p className="adm-note">
-                Sample: {requirements.scope}. {summaryCount(requirements.geography_counts)}
+                Sample: {requirements.scope}. {requirements.scope_note} {summaryCount(requirements.geography_counts)}
                 {" "}{summaryCount(requirements.seniority_counts, "seniority")}
+                {" "}{summaryCount(requirements.audit?.employment_type_counts, "employment type")}
               </p>
               <div className="req-chips">
                 {(requirements.required ?? []).map((req) => (
-                  <span key={req.conceptId} className="intel-chip essential">{req.label} · required</span>
+                  <span key={req.conceptId} className="intel-chip essential" title={req.evidence}>
+                    {req.label} · required in {req.required} of {req.listings}
+                    {req.syntheticListings > 0 ? ` · demo ${req.syntheticListings}` : ""}
+                  </span>
                 ))}
                 {(requirements.preferred ?? []).map((req) => (
-                  <span key={req.conceptId} className="intel-chip">{req.label} · preferred</span>
+                  <span key={req.conceptId} className="intel-chip" title={req.evidence}>
+                    {req.label} · preferred in {req.preferred} of {req.listings}
+                    {req.syntheticListings > 0 ? ` · demo ${req.syntheticListings}` : ""}
+                  </span>
                 ))}
                 {(requirements.frequent ?? []).map((req) => (
-                  <span key={req.conceptId} className="intel-chip frequent">{req.label} · frequent</span>
+                  <span key={req.conceptId} className="intel-chip frequent" title={req.evidence}>
+                    {req.label} · mentioned in {req.mentions} of {req.listings}
+                    {req.syntheticListings > 0 ? ` · demo ${req.syntheticListings}` : ""}
+                  </span>
                 ))}
               </div>
               {(requirements.baseline ?? []).length > 0 && (
@@ -349,7 +366,9 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
                   <div className="gap-main">
                     <span className="gap-label">{gap.label}</span>
                     <span className={`gap-status ${gap.status}`}>{STATUS_LABEL[gap.status] ?? gap.status}</span>
-                    <span className="gap-req">{gap.requirement}</span>
+                    <span className="gap-req">
+                      {gap.requirement}{gap.illustrative ? " · demo scenario" : ""}
+                    </span>
                   </div>
                   <p className="gap-why">
                     {gap.mastery} → {gap.goal} goal. {gap.why}
@@ -359,10 +378,15 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
                       <summary>Source listings</summary>
                       <ul>
                         {gap.sources.map((src) => (
-                          <li key={src.url}>
-                            <a href={src.url} target="_blank" rel="noreferrer">
-                              {src.title}
-                            </a>
+                          <li key={src.url || `${gap.conceptId}-${src.title}`}>
+                            {src.synthetic ? (
+                              <>
+                                <strong>{src.title}</strong> · Demo scenario
+                                {src.scenario_note ? `: ${src.scenario_note}` : ""}
+                              </>
+                            ) : (
+                              <a href={src.url} target="_blank" rel="noreferrer">{src.title}</a>
+                            )}
                             {src.company ? ` · ${src.company}` : ""}
                           </li>
                         ))}
@@ -388,7 +412,8 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
                         <span className="plan-weeks">~{step.weeks} week{step.weeks === 1 ? "" : "s"}</span>
                       </div>
                       <p className="adm-note">
-                        {step.mastery} → {step.goal} · {step.requirement} · {step.why}
+                        {step.mastery} → {step.goal} · {step.requirement}
+                        {step.illustrative ? " · demo scenario" : ""} · {step.why}
                       </p>
                       <p className="plan-action">{step.action}</p>
                       <p className="adm-note">{step.objective}</p>
@@ -399,8 +424,15 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
                         {(step.sources ?? []).length > 0 && (
                           <ul className="plan-sources">
                             {step.sources.map((src) => (
-                              <li key={src.url}>
-                                <a href={src.url} target="_blank" rel="noreferrer">{src.title}</a>
+                              <li key={src.url || `${step.conceptId}-${src.title}`}>
+                                {src.synthetic ? (
+                                  <>
+                                    <strong>{src.title}</strong> · Demo scenario
+                                    {src.scenario_note ? `: ${src.scenario_note}` : ""}
+                                  </>
+                                ) : (
+                                  <a href={src.url} target="_blank" rel="noreferrer">{src.title}</a>
+                                )}
                                 {src.company ? ` · ${src.company}` : ""}
                               </li>
                             ))}

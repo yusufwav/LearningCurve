@@ -487,9 +487,14 @@ def _valid_url(url: Any) -> bool:
 
 
 def _valid_source(src: Any) -> bool:
+    if not isinstance(src, dict):
+        return False
+    if src.get("synthetic") is True:
+        # A demo scenario has no outbound URL and no application link.
+        return (isinstance(src.get("title"), str) and bool(src["title"].strip())
+                and not src.get("url") and not src.get("apply_url"))
     return (
-        isinstance(src, dict)
-        and _valid_url(src.get("url"))
+        _valid_url(src.get("url"))
         and isinstance(src.get("title"), str)
         and bool(src["title"].strip())
     )
@@ -832,6 +837,13 @@ def _verifier(payload: dict, workflow: str = "career_readiness") -> dict:
             scope_note = reqs.get("scope_note")
             add("requirements state their market scope", isinstance(scope_note, str) and len(scope_note) >= 20)
             add("requirements state which sample was used", isinstance(reqs.get("scope"), str) and bool(reqs["scope"].strip()))
+            add("requirements are labelled illustrative, not market demand",
+                reqs.get("statistic_kind") == "illustrative_pattern" and reqs.get("not_market_demand") is True)
+            real_n = reqs.get("real_benchmark_listings")
+            synth_n = reqs.get("synthetic_benchmark_listings")
+            add("benchmark real and synthetic counts reconcile",
+                _is_int(real_n) and _is_int(synth_n)
+                and real_n + synth_n == reqs.get("listings_considered"))
             listing_reqs = [r for g in ("required", "preferred", "frequent")
                             for r in (reqs.get(g) or []) if isinstance(r, dict)]
             if not listing_reqs:
@@ -846,12 +858,18 @@ def _verifier(payload: dict, workflow: str = "career_readiness") -> dict:
                 add(f"requirement {label} keeps its label class",
                     row.get("classification") == expected_label.get(group),
                     "error", f"classification={row.get('classification')}")
-                if row.get("sourceType") == "listing":
+                if row.get("sourceType") in ("listing", "synthetic_demo", "mixed"):
                     sources = row.get("sources")
                     add(f"requirement {label} has source listings", isinstance(sources, list) and len(sources) > 0)
                     if isinstance(sources, list):
                         for i, src in enumerate(sources):
                             add(f"requirement {label} source {i + 1} is valid", _valid_source(src))
+                        has_synthetic = any(isinstance(src, dict) and src.get("synthetic") is True for src in sources)
+                        has_real = any(isinstance(src, dict) and src.get("synthetic") is not True for src in sources)
+                        add(f"requirement {label} keeps its synthetic label",
+                            not (has_synthetic and row.get("sourceType") == "listing")
+                            and not (has_real and row.get("sourceType") == "synthetic_demo"),
+                            "error", f"sourceType={row.get('sourceType')}")
             for row in (reqs.get("baseline") or []):
                 if isinstance(row, dict):
                     add(f"baseline {row.get('conceptId')} is labelled an assumption",
@@ -880,12 +898,17 @@ def _verifier(payload: dict, workflow: str = "career_readiness") -> dict:
                 req_group = row.get("requirement")
                 add(f"gap {label} names its requirement group",
                     req_group in {"required", "preferred", "frequent", "baseline"})
-                if row.get("sourceType") == "listing" and req_group in {"required", "preferred", "frequent"}:
+                if row.get("sourceType") in ("listing", "synthetic_demo", "mixed") and req_group in {"required", "preferred", "frequent"}:
                     sources = row.get("sources")
                     add(f"gap {label} keeps its source listings", isinstance(sources, list) and len(sources) > 0)
                     if isinstance(sources, list):
                         for src in sources:
-                            add(f"gap {label} source URL is valid", _valid_source(src))
+                            add(f"gap {label} source is valid", _valid_source(src))
+                        has_synthetic = any(isinstance(src, dict) and src.get("synthetic") is True for src in sources)
+                        has_real = any(isinstance(src, dict) and src.get("synthetic") is not True for src in sources)
+                        add(f"gap {label} keeps its synthetic label",
+                            not (has_synthetic and row.get("sourceType") == "listing")
+                            and not (has_real and row.get("sourceType") == "synthetic_demo"))
 
         if not isinstance(match, dict) or not _is_num(match.get("score")):
             add("match score is present (never defaulted)", False)

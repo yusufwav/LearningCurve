@@ -133,6 +133,10 @@ It checks that:
 - every mandatory tool succeeded, and failed optional tools become warnings;
 - snapshot concepts are present and mastery is an explicit 0 to 100 number;
 - requirement groups have valid sources, and an empty result says so;
+- synthetic requirements keep their `synthetic_demo` or `mixed` label, carry no
+  outbound URL or application link, and are reported as illustrative rather than
+  market demand;
+- benchmark real and synthetic counts reconcile with the listings considered;
 - gap states come from the allowed set and use no missing-score coercion;
 - plan steps have a real activity link, objective, output, completion check and
   valid source URLs;

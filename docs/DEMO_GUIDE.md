@@ -38,18 +38,20 @@ Never switch to `Your profile` during a judged demo; that path starts blank.
    - skipped tools state a reason, for example "no resume text supplied".
 4. Point at the verification line: `passed` with zero warnings on the seeded run.
 5. Show the job sample panel: `retrieved_at`, source attribution, geography and
-   seniority counts. Say the snapshot has 0 India-based and 80 India-eligible
-   remote roles; Himalayas is queried with `country=IN` and `Entry-level`, which
-   the source documents as including worldwide-friendly roles open to India. The
-   ML Engineer entry-level pool is 4 roles, so it is a small labelled sample, not
-   a market survey.
+   seniority counts. Say the snapshot mixes 120 real listings with 13 clearly
+   labelled demo scenarios. The ML Engineer early-career pool is 13 (2 real + 11
+   demo); SDE is 22 real, Data Analyst 23 real, IT Services 12 (10 real + 2 demo).
+   The banner says synthetic scenarios show the workflow without claiming
+   vacancies or market demand.
 6. Show requirements separated into explicit required, explicit preferred,
-   frequently mentioned and platform baseline. The ML sample yields 1 required
-   and 3 frequently mentioned skills, and the rest stay labelled baselines.
-   Explain that frequency alone never proves a requirement, and that remote is an
-   arrangement, not proof of India eligibility.
+   frequently mentioned and platform baseline. Each chip shows the count and the
+   demo share, for example "Python · required in 13 of 13 · demo 11". Explain
+   that frequency alone never proves a requirement, that remote is an arrangement,
+   and that the sample is illustrative, not market statistics.
 7. Show the plan step. It has an objective, expected output, completion check,
-   listing sources and an activity link. Week estimates are labelled heuristics.
+   listing sources and an activity link. Steps backed by demo scenarios are
+   labelled "demo scenario", and synthetic sources are non-clickable. Week
+   estimates are labelled heuristics.
 
 The seeded answer is deliberately low. That is honest: Priya has two projects, no
 internship and modest mastery, and the model does not benchmark her against senior
@@ -115,10 +117,11 @@ active student profile is not read.
 ## Questions to expect
 
 **"Is the job data real?"**
-Yes, 120 dated listings from Jobicy, Arbeitnow and Himalayas with URLs. The India
-sample is small but real: 0 India-based, 80 India-eligible remote, and an
-entry-level ML pool of 4 roles. Counts are labelled small samples, not a market
-survey. Remote does not by itself mean India-eligible.
+It is a mix, and the interface says so. The snapshot has 120 real dated listings
+from Jobicy, Arbeitnow and Himalayas plus 13 clearly labelled synthetic demo
+scenarios. Real rows carry URLs; demo rows have no application link and are
+marked "Synthetic demo listing". Counts are illustrative patterns, not market
+statistics. Remote does not by itself mean India-eligible.
 
 **"Why is her readiness score so low?"**
 The score is gated coverage against fresher-appropriate requirements. The panel

@@ -88,9 +88,16 @@ scope wherever a number appears.
   labels (`Worldwide`, `Global`, `Anywhere`, `Asia`, `APAC`) are not India
   eligibility; only an explicit India location or India eligible-country list
   confirms it, and anything else stays unconfirmed.
-- **Entry-level means fresher or junior**. Mid, senior and unknown seniority are
-  counted and excluded from a fresher benchmark; an undersized pool returns
+- **Early career means fresher, junior or unclassified**. Mid, senior and
+  lead/manager roles are excluded. Unclassified rows keep their `unknown` status
+  and get lower requirement confidence, so this is an expanded early-career
+  comparison, not a verified entry-level benchmark. An undersized pool returns
   `insufficient` instead of a relaxed sample.
+- **Synthetic job scenarios are labelled, not market data**. They carry
+  `synthetic: true`, `source: "Synthetic demo listing"`, no outbound URL and no
+  application link. The label follows them into requirements, gaps, plans and
+  source references. Synthetic and real counts are reported separately, and a
+  demo target of twelve rows per family is illustrative, not representative.
 - **No demographic scoring**. Demographic fields are audit-only and never model
   features.
 - **Readiness gates**. The CGPA below 6, two-or-more-backlog and communication

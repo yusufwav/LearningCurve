@@ -172,6 +172,7 @@ export default function CareerView({ profile, target, targetKey, result, onNavig
                     </div>
                     <p className="path-meta">
                       Gap {step.gap} · about {step.weeks} week{step.weeks === 1 ? "" : "s"} · {step.requirement}
+                      {step.illustrative ? " · demo scenario" : ""}
                     </p>
                     <p className="path-action">{step.action}</p>
                     <p className="adm-note">{step.why}</p>
@@ -183,8 +184,15 @@ export default function CareerView({ profile, target, targetKey, result, onNavig
                       {step.sources.length > 0 && (
                         <ul className="plan-sources">
                           {step.sources.map((src) => (
-                            <li key={src.url}>
-                              <a href={src.url} target="_blank" rel="noreferrer">{src.title}</a>
+                            <li key={src.url || `${step.conceptId}-${src.title}`}>
+                              {src.synthetic ? (
+                                <>
+                                  <strong>{src.title}</strong> · Demo scenario
+                                  {src.scenario_note ? `: ${src.scenario_note}` : ""}
+                                </>
+                              ) : (
+                                <a href={src.url} target="_blank" rel="noreferrer">{src.title}</a>
+                              )}
                               {src.company ? ` · ${src.company}` : ""}
                             </li>
                           ))}

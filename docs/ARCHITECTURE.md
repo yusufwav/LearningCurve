@@ -180,9 +180,10 @@ non-finite model inputs with 422 rather than clamping them.
 
 The snapshot carries source, URL, retrieval date, work arrangement, geography
 (`india_based`, `india_eligible_remote`, `international_only`,
-`remote_eligibility_unknown`, `unknown`), seniority with its evidence cue, and
-family. Older snapshots are reclassified from stored source fields under a
-versioned schema. Requirement classes are:
+`remote_eligibility_unknown`, `unknown`), seniority with its evidence cue,
+employment type, family, and a `synthetic` flag. Older snapshots are
+reclassified from stored source fields under a versioned schema. Requirement
+classes are:
 
 - **required**: the listing clause states it as mandatory;
 - **preferred**: the listing clause states it as a plus;
@@ -192,10 +193,21 @@ versioned schema. Requirement classes are:
 Requirement classification is sentence and clause aware, so a negated statement
 (`not required`) and a neighbouring clause cannot label a skill. Remote is a work
 arrangement, never proof of India eligibility; broad regional labels stay
-unconfirmed. Only fresher and junior listings benchmark a fresher, and when the
-India pool is too small the response returns `insufficient` with its counts
-rather than a relaxed fallback. Each response also carries the audit counts,
-retrieval time and a stale flag.
+unconfirmed.
+
+The demo benchmark is an expanded early-career comparison: fresher, junior and
+unclassified titles. Unclassified rows keep their status and get lower
+requirement confidence; mid, senior and lead/manager roles are excluded. Twelve
+rows per family is a demo target, not a representative sample.
+
+Synthetic scenarios are labelled at the row level and the label survives into
+requirement rows (`sourceType: synthetic_demo` or `mixed`), gaps, plan steps and
+source references. They have no outbound URL or application link, and
+`/job-requirements` reports `real_benchmark_listings`,
+`synthetic_benchmark_listings`, `statistic_kind: "illustrative_pattern"` and
+`not_market_demand: true`. When the India pool is too small the response returns
+`insufficient` rather than a relaxed fallback. Each response also carries the
+audit counts, retrieval time and a stale flag.
 
 ## Privacy boundary
 

@@ -46,14 +46,23 @@ class TestJobIntel(unittest.TestCase):
         snapshot = job_intel.load_snapshot()
         self.assertGreaterEqual(snapshot.get("count", 0), 20)
         self.assertTrue(snapshot.get("retrieved_at"))
-        self.assertTrue(all(row.get("url") for row in snapshot.get("listings", [])))
+        real = [row for row in snapshot.get("listings", []) if not row.get("synthetic")]
+        synthetic = [row for row in snapshot.get("listings", []) if row.get("synthetic")]
+        self.assertTrue(real)
+        self.assertTrue(all(row.get("url") for row in real))
+        self.assertTrue(all(not row.get("url") and row.get("apply_url") is None for row in synthetic))
+        self.assertTrue(all(row.get("source") == "Synthetic demo listing" for row in synthetic))
 
     def test_listing_requirements_keep_sources(self):
         for group in ("required", "preferred", "frequent"):
             for row in self.reqs[group]:
-                self.assertEqual(row["sourceType"], "listing")
+                self.assertIn(row["sourceType"], {"listing", "synthetic_demo", "mixed"})
                 self.assertGreater(len(row["sources"]), 0)
-                self.assertTrue(all(src.get("url") for src in row["sources"]))
+                for src in row["sources"]:
+                    if src.get("synthetic"):
+                        self.assertFalse(src.get("url"))
+                    else:
+                        self.assertTrue(src.get("url"))
 
     def test_requirement_labels_distinguish_explicit_from_frequent(self):
         expected = {"required": "explicit_required",
@@ -208,7 +217,7 @@ class TestJobIntegrity(unittest.TestCase):
                 blob = f"{row.get('location','')} {row.get('geography_evidence','')}"
                 self.assertIn("india", blob.lower())
 
-    def test_entry_level_pool_excludes_unknown_and_mid(self):
+    def test_early_career_pool_includes_unknown_but_not_mid(self):
         rows = [
             {"seniority": "fresher", "geography": "india_based", "work_arrangement": "onsite", "title": "SWE Intern"},
             {"seniority": "fresher", "geography": "india_based", "work_arrangement": "onsite", "title": "Graduate SWE"},
@@ -220,22 +229,23 @@ class TestJobIntegrity(unittest.TestCase):
         with mock.patch.object(job_intel, "_family_rows", return_value=(rows, rows)):
             pool, kind, _, stats = job_intel.select_sample("sde")
         self.assertEqual(kind, "india")
-        self.assertEqual({row["seniority"] for row in pool}, {"fresher", "junior"})
-        self.assertEqual(stats["excluded_seniority"]["unknown"], 1)
+        self.assertEqual({row["seniority"] for row in pool}, {"fresher", "junior", "unknown"})
+        self.assertEqual(stats["seniority_mix"]["unknown"], 1)
         self.assertEqual(stats["excluded_seniority"]["mid"], 1)
         self.assertEqual(stats["excluded_seniority"]["senior"], 1)
 
-    def test_insufficient_is_not_relaxed_to_unknown_roles(self):
+    def test_insufficient_is_not_relaxed_without_early_career_rows(self):
         rows = [
             {"seniority": "unknown", "geography": "india_based", "work_arrangement": "onsite", "title": "SWE"},
-            {"seniority": "mid", "geography": "india_based", "work_arrangement": "onsite", "title": "SWE II"},
             {"seniority": "unknown", "geography": "india_based", "work_arrangement": "remote", "title": "SWE"},
+            {"seniority": "mid", "geography": "india_based", "work_arrangement": "onsite", "title": "SWE II"},
+            {"seniority": "senior", "geography": "india_based", "work_arrangement": "onsite", "title": "Senior SWE"},
         ]
         with mock.patch.object(job_intel, "_family_rows", return_value=(rows, rows)):
             pool, kind, _, stats = job_intel.select_sample("sde")
         self.assertEqual(kind, "insufficient")
         self.assertEqual(pool, [])
-        self.assertGreaterEqual(stats["excluded_seniority"]["unknown"], 1)
+        self.assertEqual(stats["early_career_rows"], 2)
 
     def test_stale_snapshot_is_flagged(self):
         old = job_intel.snapshot_freshness({"retrieved_at": "2020-01-01T00:00:00+00:00"})
@@ -269,6 +279,24 @@ class TestJobIntegrity(unittest.TestCase):
         self.assertEqual(kinds("Python is a bonus, but SQL is mandatory"),
                          {"python": "explicit_preferred", "sql": "explicit_required"})
         self.assertEqual(kinds("We write Python every day").get("python"), "mentioned")
+
+    def test_synthetic_and_real_counts_stay_separate(self):
+        reqs = job_intel.requirements_for("ml-engineer")
+        self.assertEqual(reqs["statistic_kind"], "illustrative_pattern")
+        self.assertTrue(reqs["not_market_demand"])
+        self.assertEqual(reqs["real_benchmark_listings"] + reqs["synthetic_benchmark_listings"],
+                         reqs["benchmark_listings"])
+        self.assertGreater(reqs["synthetic_benchmark_listings"], 0)
+        rows = reqs["required"] + reqs["preferred"] + reqs["frequent"]
+        synthetic_rows = [row for row in rows if row.get("syntheticListings")]
+        self.assertTrue(synthetic_rows)
+        for row in synthetic_rows:
+            self.assertIn(row["sourceType"], {"synthetic_demo", "mixed"})
+            self.assertTrue(row["illustrative"])
+            for src in row["sources"]:
+                if src.get("synthetic"):
+                    self.assertFalse(src.get("url"))
+                    self.assertIsNone(src.get("apply_url"))
 
     def test_old_snapshot_is_reclassified_from_stored_fields(self):
         old = {
@@ -660,6 +688,11 @@ class TestOrchestrator(unittest.TestCase):
                 "retrieved_at": "2026-12-13T10:00:00+00:00",
                 "scope": "India-based and India-eligible remote roles",
                 "scope_note": "India-based entry-level sample; no matching listings in this dated snapshot.",
+                "statistic_kind": "illustrative_pattern",
+                "not_market_demand": True,
+                "listings_considered": 0,
+                "real_benchmark_listings": 0,
+                "synthetic_benchmark_listings": 0,
                 "result_status": "no_results",
             },
             "gaps": [],
@@ -920,6 +953,27 @@ class TestOrchestrator(unittest.TestCase):
             orchestrator.llm_chat = original
         self.assertNotIn("sk-secret-should-not-leak", json.dumps(result))
         self.assertNotIn("Python and SQL experience", json.dumps(result["tool_trace"]))
+
+    def test_synthetic_source_rules(self):
+        self.assertTrue(orchestrator._valid_source(
+            {"title": "Demo scenario", "synthetic": True, "url": "", "apply_url": None}))
+        self.assertFalse(orchestrator._valid_source(
+            {"title": "Demo scenario", "url": "", "apply_url": None}))
+        self.assertFalse(orchestrator._valid_source(
+            {"title": "Demo scenario", "synthetic": True, "url": "https://example.com/x"}))
+
+    def test_verifier_rejects_synthetic_row_labelled_as_real_listing(self):
+        payload = self.base_payload()
+        payload["requirements"]["required"].append({
+            "conceptId": "python", "label": "Python", "requirement": "required",
+            "classification": "explicit_required", "sourceType": "listing",
+            "sources": [{"title": "Demo scenario", "synthetic": True, "url": "", "apply_url": None,
+                         "company": "Demo", "snippet": "Python is required."}],
+        })
+        verification = orchestrator._verifier(payload)
+        self.assertEqual(verification["status"], "failed")
+        self.assertTrue(any("keeps its synthetic label" in c["check"] and not c["passed"]
+                            for c in verification["checks"]))
 
 
 if __name__ == "__main__":
