@@ -652,7 +652,8 @@ class TestOrchestrator(unittest.TestCase):
             "gaps": [],
             "gap_status": "no_gaps",
             "match": {"score": 0, "counts": {"strong": 0, "partial": 0, "gap": 0, "unknown": 0}},
-            "plan": {"steps": [], "total_weeks": 0, "hours_per_week": 6},
+            "plan": {"steps": [], "total_weeks": 0, "hours_per_week": 6,
+                     "note": "No unmet requirement survived matching, so there is no step to plan yet."},
             "plan_status": "nothing_to_plan",
             "proposed_profile_updates": [],
             "evidence_references": [],
@@ -805,6 +806,69 @@ class TestOrchestrator(unittest.TestCase):
         self.assertEqual(result["verification"]["status"], "failed")
         skipped = [s for s in result["tool_trace"] if s["status"] in ("skipped", "timeout")]
         self.assertGreater(len(skipped), 0)
+
+    # ---- R3.4 canonical plan contract -------------------------------------
+
+    def test_plan_step_fields_reconcile_with_gap_rows(self):
+        payload = self.base_payload()
+        gaps = {g["conceptId"]: g for g in payload["gaps"]}
+        for step in payload["plan"]["steps"]:
+            if step["requirement"] == "prerequisite":
+                continue
+            gap_row = gaps[step["conceptId"]]
+            self.assertEqual(step["mastery"], gap_row["mastery"])
+            self.assertEqual(step["goal"], gap_row["goal"])
+            self.assertEqual(step["gap"], gap_row["goal"] - gap_row["mastery"])
+            self.assertEqual(step["status"], gap_row["status"])
+            self.assertEqual(step["requirement"], gap_row["requirement"])
+
+    def test_plan_total_matches_step_weeks(self):
+        payload = self.base_payload()
+        plan = payload["plan"]
+        self.assertEqual(plan["total_weeks"], sum(s["weeks"] for s in plan["steps"]))
+        self.assertGreater(plan["hours_per_week"], 0)
+
+    def test_prerequisite_steps_are_labelled_prerequisites(self):
+        plan = job_intel.build_plan("ml-engineer", orchestrator.normalise_concepts(PRIYA), 6)
+        for step in plan["steps"]:
+            if step["requirement"] == "prerequisite":
+                self.assertEqual(step["why"], "Unlocks a listed requirement through the prerequisite chain.")
+                self.assertEqual(step["sources"], [])
+
+    def test_verifier_rejects_deep_link_mismatch(self):
+        payload = self.base_payload()
+        payload["plan"]["steps"][0]["deepLink"] = "academics?concept=made-up-skill"
+        verification = orchestrator._verifier(payload)
+        self.assertEqual(verification["status"], "failed")
+
+    def test_verifier_rejects_total_weeks_mismatch(self):
+        payload = self.base_payload()
+        payload["plan"]["total_weeks"] += 5
+        verification = orchestrator._verifier(payload)
+        self.assertEqual(verification["status"], "failed")
+        self.assertTrue(any("totals match its steps" in c["check"] for c in verification["errors"]))
+
+    def test_verifier_rejects_plan_step_that_disagrees_with_its_gap(self):
+        payload = self.base_payload()
+        payload["plan"]["steps"][0]["gap"] += 7
+        verification = orchestrator._verifier(payload)
+        self.assertEqual(verification["status"], "failed")
+        self.assertTrue(any("matches its gap row" in c["check"] for c in verification["errors"]))
+
+    def test_verifier_rejects_invalid_plan_source_url(self):
+        payload = self.base_payload()
+        payload["plan"]["steps"][0]["sources"] = [{"title": "x", "url": "javascript:alert(1)"}]
+        verification = orchestrator._verifier(payload)
+        self.assertEqual(verification["status"], "failed")
+        self.assertTrue(any("source URLs are valid" in c["check"] for c in verification["errors"]))
+
+    def test_verifier_rejects_empty_plan_without_reason(self):
+        payload = self.base_payload()
+        payload["plan"] = {"steps": [], "total_weeks": 0, "hours_per_week": 6}
+        payload["plan_status"] = "nothing_to_plan"
+        verification = orchestrator._verifier(payload)
+        self.assertEqual(verification["status"], "failed")
+        self.assertTrue(any("empty plan explains itself" in c["check"] for c in verification["errors"]))
 
 
 if __name__ == "__main__":

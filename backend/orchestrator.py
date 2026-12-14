@@ -906,8 +906,11 @@ def _verifier(payload: dict, workflow: str = "career_readiness") -> dict:
             elif not steps:
                 add("empty plan is explicit", payload.get("plan_status") == "nothing_to_plan", "error",
                     f"plan_status={payload.get('plan_status')}")
+                add("empty plan explains itself",
+                    isinstance(plan.get("note"), str) and len(plan.get("note", "")) >= 10)
             else:
                 orders = []
+                gaps_by_id = {g.get("conceptId"): g for g in gaps or [] if isinstance(g, dict)}
                 for step in steps:
                     if not isinstance(step, dict):
                         add("plan step is an object", False)
@@ -926,7 +929,7 @@ def _verifier(payload: dict, workflow: str = "career_readiness") -> dict:
                         isinstance(step.get("completion_check"), str) and len(step["completion_check"]) >= 10)
                     deep = step.get("deepLink")
                     add(f"plan step {label} deep-links to its activity",
-                        isinstance(deep, str) and deep.startswith(f"{step.get('tab')}?concept={label}"))
+                        isinstance(deep, str) and deep == f"{step.get('tab')}?concept={label}")
                     add(f"plan step {label} lists sources as a list",
                         isinstance(step.get("sources"), list))
                     if isinstance(step.get("sources"), list):
@@ -938,8 +941,21 @@ def _verifier(payload: dict, workflow: str = "career_readiness") -> dict:
                         requirement in {"required", "preferred", "frequent", "baseline", "prerequisite"})
                     if requirement != "prerequisite" and label not in gap_ids:
                         add(f"plan step {label} maps to a reported gap", False)
+                    if requirement != "prerequisite" and label in gaps_by_id:
+                        gap_row = gaps_by_id[label]
+                        add(f"plan step {label} matches its gap row",
+                            step.get("mastery") == gap_row.get("mastery")
+                            and step.get("goal") == gap_row.get("goal")
+                            and step.get("gap") == (gap_row.get("goal", 0) - gap_row.get("mastery", 0))
+                            and step.get("status") == gap_row.get("status")
+                            and step.get("requirement") == gap_row.get("requirement"))
                     orders.append(step.get("order"))
                 add("plan orders are unique", len(orders) == len(set(orders)))
+                add("plan totals match its steps",
+                    _is_num(plan.get("total_weeks"))
+                    and plan["total_weeks"] == sum(s.get("weeks", 0) for s in steps if isinstance(s, dict)))
+                add("plan states its hours assumption",
+                    _is_num(plan.get("hours_per_week")) and plan["hours_per_week"] > 0)
         else:
             add("plan object present", False)
 
