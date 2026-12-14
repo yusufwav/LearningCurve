@@ -8,3 +8,4 @@ numpy
 joblib
 python-multipart
 pypdf
+httpx2  # required by starlette's TestClient for the API-boundary tests
