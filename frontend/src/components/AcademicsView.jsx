@@ -5,7 +5,6 @@ import { applyPractice, practiceQuestionsFor, weakestConceptForTarget } from "..
 import { scoreDiagnostic } from "../lib/diagnostic.js";
 import {
   UCI_DATASET_NOTE,
-  academicComponentFromRisk,
   buildRealModel1Features,
   buildRealModel1Provenance,
 } from "../lib/features.js";
@@ -126,10 +125,7 @@ export default function AcademicsView({ profile, setProfile, target, initialConc
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      setProfile((prev) => ({
-        ...prev,
-        components: { ...prev.components, academic: academicComponentFromRisk(data.dropout_probability) },
-      }));
+      // Research result only. It must not enter readiness, mastery or confidence.
       setRisk({ state: "done", data, provenance: buildRealModel1Provenance(mergedProfile) });
     } catch {
       setRisk({ state: "error", data: null });

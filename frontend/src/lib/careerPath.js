@@ -73,7 +73,9 @@ export function generateCareerPath(profile, target) {
  * Each is one honest, actionable change to the current profile features.
  */
 export function placementScenarios(profile) {
-  const base = buildPlacementFeatures(profile);
+  const built = buildPlacementFeatures(profile);
+  if (!built.ok) return { ok: false, missing: built.missing, base: null, scenarios: [] };
+  const base = built.features;
   const scenarios = [
     {
       id: "internship",
@@ -99,5 +101,5 @@ export function placementScenarios(profile) {
       changes: { cgpa: next },
     });
   }
-  return { base, scenarios };
+  return { ok: true, missing: [], base, scenarios };
 }

@@ -10,10 +10,15 @@ const bandWords = (band) =>
 
 export default function CareerView({ profile, target, result, onNavigate, onPracticeConcept }) {
   const path = useMemo(() => generateCareerPath(profile, target), [profile, target]);
+  const placementInputs = useMemo(() => placementScenarios(profile), [profile]);
   const [placement, setPlacement] = useState({ state: "idle", data: null, base: null, scenarios: [] });
 
   const checkPlacement = async () => {
-    const { base, scenarios } = placementScenarios(profile);
+    if (!placementInputs.ok) {
+      setPlacement({ state: "missing", data: null, base: null, scenarios: [], missing: placementInputs.missing });
+      return;
+    }
+    const { base, scenarios } = placementInputs;
     setPlacement({ state: "loading", data: null, base, scenarios: [] });
     try {
       const res = await fetch(`${API}/placement`, {
@@ -149,17 +154,35 @@ export default function CareerView({ profile, target, result, onNavigate, onPrac
       )}
 
       <div className="risk-panel">
-        <h3 className="fit-title" style={{ marginTop: 0 }}>Placement chance &amp; what-if steps</h3>
+        <h3 className="fit-title" style={{ marginTop: 0 }}>Placement estimate from a historical sample</h3>
         <p className="adm-sub">
           Trained on 1,137 real placement records. Uses CGPA, internships, backlog history and
-          stream. Never gender, caste or income.
+          stream. Never gender, caste or income. This is a dataset-level estimate for similar past
+          students, not a probability that you personally will be hired.
         </p>
+        {!placementInputs.ok && (
+          <p className="adm-note" role="status">
+            Add these before we can call the model: <strong>{placementInputs.missing.join(", ")}</strong>.
+            No value is filled in for you.
+          </p>
+        )}
         <div className="quiz-nav" style={{ marginTop: 16 }}>
           <span className="adm-note">Needs the backend on, the study path above works either way.</span>
-          <button type="button" className="btn-primary" onClick={checkPlacement} disabled={placement.state === "loading"}>
-            {placement.state === "loading" ? "Asking the model…" : "Check my placement chance"}
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={checkPlacement}
+            disabled={placement.state === "loading" || !placementInputs.ok}
+          >
+            {placement.state === "loading" ? "Asking the model…" : "Check the historical estimate"}
           </button>
         </div>
+
+        {placement.state === "missing" && (
+          <p className="risk-error" role="alert">
+            The model was not called. Missing or unrecognised: {placement.missing?.join(", ")}.
+          </p>
+        )}
 
         {placement.state === "error" && (
           <p className="risk-error">

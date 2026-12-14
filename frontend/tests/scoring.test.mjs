@@ -4,7 +4,7 @@ import { computeReadiness } from "../src/lib/scoring.js";
 import { DEMO_STORAGE_KEY, PROFILE_STORAGE_KEY, addEvidence, applyConceptResult, deriveDocumentsComponent, deriveExperienceComponent, evidenceFor, getConcept, loadProfile, recordTestWin, removeEvidence, sanitizeProfile, saveProfile, storageKeyFor, updateEvidence } from "../src/lib/profile.js";
 import { DIAGNOSTIC_BANK } from "../src/lib/diagnosticBank.js";
 import { INTERVIEW_BANK } from "../src/lib/interviewBank.js";
-import { academicComponentFromRisk, buildModel1Features, buildPlacementFeatures, buildRealModel1Features, buildRealModel1Provenance, streamForPlacement } from "../src/lib/features.js";
+import { buildModel1Features, buildPlacementFeatures, buildRealModel1Features, buildRealModel1Provenance, streamForPlacement } from "../src/lib/features.js";
 import { applyDiagnostic, scoreDiagnostic, selectDiagnosticQuestions } from "../src/lib/diagnostic.js";
 import { applyPractice, practiceQuestionsFor, weakestConceptForTarget } from "../src/lib/practice.js";
 import { diffRuns } from "../src/lib/orchestrator.js";
@@ -171,10 +171,18 @@ const m1 = buildModel1Features(priya);
 check("Model1 features: Priya map", m1.prev_percent === 64 && m1.attendance === 58 && m1.study_hours_week === 5 && m1.quiz_avg === 51 && m1.on_time_ratio === 0.62 && m1.mastery_avg === 47 && m1.backlogs === 1);
 const m1Defaults = buildModel1Features({ concepts: {} });
 check("Model1 features: missing inputs -> cohort defaults", m1Defaults.prev_percent === 68 && m1Defaults.attendance === 75 && m1Defaults.study_hours_week === 6 && m1Defaults.on_time_ratio === 0.65 && m1Defaults.backlogs === 0);
-check("academicComponentFromRisk(0.92) -> 8/0.8", (() => { const c = academicComponentFromRisk(0.92); return c.score === 8 && c.confidence === 0.8; })());
-check("academicComponentFromRisk(null) -> no evidence", academicComponentFromRisk(null).score === null);
-check("streamForPlacement mappings", streamForPlacement({ stream: "BTech CSE" }) === "Computer Science" && streamForPlacement({ stream: "Information Technology" }) === "Information Technology" && streamForPlacement({ stream: "Electronics & Communication" }) === "Electronics And Communication" && streamForPlacement({ stream: "garbage" }) === "Computer Science");
-check("placement features: Priya/Arjun", (() => { const a = buildPlacementFeatures(priya); const b = buildPlacementFeatures(arjun); return a.cgpa === 6.4 && a.internships === 0 && a.historyOfBacklogs === true && b.internships === 1 && b.historyOfBacklogs === false; })());
+check("UCI result cannot enter readiness", (() => {
+  const before = computeReadiness(priya, TARGETS.sde).index;
+  const withResearch = computeReadiness({ ...structuredClone(priya), uciResult: { dropout_probability: 0.9 } }, TARGETS.sde).index;
+  return before === withResearch;
+})());
+check("streamForPlacement mappings", streamForPlacement({ stream: "BTech CSE" }) === "Computer Science" && streamForPlacement({ stream: "Information Technology" }) === "Information Technology" && streamForPlacement({ stream: "Electronics & Communication" }) === "Electronics And Communication" && streamForPlacement({ stream: "garbage" }) === null && streamForPlacement({ stream: "Unknown" }) === null);
+check("placement features: Priya/Arjun are explicit", (() => { const a = buildPlacementFeatures(priya); const b = buildPlacementFeatures(arjun); return a.ok && b.ok && a.features.cgpa === 6.4 && a.features.internships === 0 && a.features.historyOfBacklogs === true && b.features.internships === 1 && b.features.historyOfBacklogs === false; })());
+check("placement features: missing inputs stay missing", (() => {
+  const p = { stream: "Unknown", cgpa: null, arrears: null, experienceCounts: { internships: null } };
+  const built = buildPlacementFeatures(p);
+  return !built.ok && built.features === null && built.missing.join(",").includes("CGPA") && built.missing.includes("stream") && built.missing.includes("internship count") && built.missing.includes("active backlog count");
+})());
 
 // Real-data mapper (UCI sem-1 schema, /predict-real)
 const realPriya = buildRealModel1Features(priya);
@@ -262,8 +270,12 @@ check("careerPath: Priya/SDE foundations first, DSA heads core layer", priyaPath
 check("careerPath: ML Basics last (needs Python+SQL), SQL after DBMS", priyaPath.steps.at(-1).conceptId === "ml-basics" && priyaPath.steps.findIndex((s) => s.conceptId === "sql") > priyaPath.steps.findIndex((s) => s.conceptId === "dbms"));
 check("careerPath: steps carry gap/effort/action; ready list separate", priyaPath.steps.every((s) => s.gap > 0 && s.effortWeeks >= 1 && s.action.length > 0) && priyaPath.totalWeeks > 0 && Array.isArray(priyaPath.ready));
 check("careerPath: Arjun/SDE near-ready (DSA/SQL/Backend gaps only)", (() => { const p = generateCareerPath(arjun, TARGETS.sde); return p.steps.map((s) => s.conceptId).join(",") === "dsa,backend-apis,sql" && p.ready.length === 7; })());
-check("placementScenarios: Priya gets internship+arrears+cgpa what-ifs", (() => { const s = placementScenarios(priya); return s.base.internships === 0 && s.scenarios.map((x) => x.id).join(",") === "internship,clear-arrears,cgpa" && s.scenarios[2].changes.cgpa === 6.9; })());
-check("placementScenarios: Arjun skips arrears scenario", placementScenarios(arjun).scenarios.map((x) => x.id).join(",") === "internship,cgpa");
+check("placementScenarios: Priya gets internship+arrears+cgpa what-ifs", (() => { const s = placementScenarios(priya); return s.ok && s.base.internships === 0 && s.scenarios.map((x) => x.id).join(",") === "internship,clear-arrears,cgpa" && s.scenarios[2].changes.cgpa === 6.9; })());
+check("placementScenarios: Arjun skips arrears scenario", placementScenarios(arjun).ok && placementScenarios(arjun).scenarios.map((x) => x.id).join(",") === "internship,cgpa");
+check("placementScenarios: no scenarios or call when inputs are missing", (() => {
+  const s = placementScenarios({ cgpa: null, stream: "Unknown", arrears: null, experienceCounts: {} });
+  return !s.ok && s.base === null && s.scenarios.length === 0 && s.missing.length >= 3;
+})());
 
 // Faculty logic
 const fairness = summariseFairnessSlices([

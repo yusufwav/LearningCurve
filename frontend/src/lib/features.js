@@ -8,6 +8,11 @@ const finiteOr = (v, fallback) => {
   const n = Number(v);
   return Number.isFinite(n) ? n : fallback;
 };
+const finiteOrNull = (v) => {
+  if (v === null || v === undefined || (typeof v === "string" && v.trim() === "")) return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
 const round0 = (v) => Math.round(v);
 
 /**
@@ -40,33 +45,44 @@ function clamp01to100(v) {
   return Math.min(100, Math.max(0, v));
 }
 
-/** Map a Model 1 risk probability to the academic component score. */
-export function academicComponentFromRisk(probability) {
-  const p = finiteOr(probability, NaN);
-  if (!Number.isFinite(p)) return { score: null, confidence: 0 };
-  const clamped = Math.min(1, Math.max(0, p));
-  return { score: round0((1 - clamped) * 100), confidence: 0.8 };
-}
-
-/** Map free-text profile.stream to a placement-dataset stream label. */
+/** Map free-text profile.stream to a placement-dataset stream label, or null. */
 export function streamForPlacement(profile) {
-  const s = String(profile?.stream ?? "").toLowerCase();
+  const s = String(profile?.stream ?? "").toLowerCase().trim();
+  if (!s || s === "unknown") return null;
   if (s.includes("computer") || s.includes("cse") || /(^|\b)cs(\b|[^a-z])/.test(s)) return "Computer Science";
   if (s.includes("information") || s.includes("it") || s.includes("software")) return "Information Technology";
   if (s.includes("electronic") || s.includes("ece") || s.includes("etc")) return "Electronics And Communication";
   if (s.includes("mechanical") || s.includes("mech")) return "Mechanical";
   if (s.includes("electrical") || s.includes("eee")) return "Electrical";
   if (s.includes("civil")) return "Civil";
-  return "Computer Science"; // hackathon context: CS default, documented
+  return null;
 }
 
-/** Build the Model 2 (/placement) payload from a profile. Actionable features only. */
+/**
+ * Build the Model 2 (/placement) payload from a profile. Actionable features
+ * only. Missing or unrecognised values stay missing: the caller must not call
+ * the model with invented defaults.
+ */
 export function buildPlacementFeatures(profile) {
+  const missing = [];
+  const cgpa = finiteOrNull(profile?.cgpa);
+  if (cgpa === null || cgpa < 0 || cgpa > 10) missing.push("CGPA on the 0 to 10 scale");
+  const internships = finiteOrNull(profile?.experienceCounts?.internships);
+  if (internships === null || internships < 0) missing.push("internship count");
+  const arrears = finiteOrNull(profile?.arrears);
+  if (arrears === null || arrears < 0) missing.push("active backlog count");
+  const stream = streamForPlacement(profile);
+  if (!stream) missing.push("stream");
+  if (missing.length) return { ok: false, missing, features: null };
   return {
-    cgpa: Math.min(10, Math.max(0, finiteOr(profile?.cgpa, 7))),
-    internships: Math.max(0, Math.floor(finiteOr(profile?.experienceCounts?.internships, 0))),
-    historyOfBacklogs: finiteOr(profile?.arrears, 0) > 0,
-    stream: streamForPlacement(profile),
+    ok: true,
+    missing: [],
+    features: {
+      cgpa,
+      internships: Math.floor(internships),
+      historyOfBacklogs: arrears > 0,
+      stream,
+    },
   };
 }
 
