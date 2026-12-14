@@ -1,13 +1,13 @@
 // Edge-case suite for lib/profile.js + lib/scoring.js. Run: npm test (in frontend/)
 import { PERSONAS } from "../src/lib/data.js";
 import { computeReadiness } from "../src/lib/scoring.js";
-import { DEMO_STORAGE_KEY, PROFILE_STORAGE_KEY, addEvidence, applyConceptResult, deriveDocumentsComponent, deriveExperienceComponent, evidenceFor, getConcept, loadProfile, recordTestWin, removeEvidence, sanitizeProfile, saveProfile, storageKeyFor, updateEvidence } from "../src/lib/profile.js";
+import { DEMO_STORAGE_KEY, PROFILE_STORAGE_KEY, addEvidence, applyConceptResult, deriveDocumentsComponent, deriveExperienceComponent, evidenceFor, getConcept, loadProfile, recordTestWin, removeEvidence, sanitizePlan, sanitizeProfile, saveProfile, storageKeyFor, updateEvidence } from "../src/lib/profile.js";
 import { DIAGNOSTIC_BANK } from "../src/lib/diagnosticBank.js";
 import { INTERVIEW_BANK } from "../src/lib/interviewBank.js";
 import { buildModel1Features, buildPlacementFeatures, buildRealModel1Features, buildRealModel1Provenance, streamForPlacement } from "../src/lib/features.js";
 import { applyDiagnostic, scoreDiagnostic, selectDiagnosticQuestions } from "../src/lib/diagnostic.js";
 import { applyPractice, practiceQuestionsFor, weakestConceptForTarget } from "../src/lib/practice.js";
-import { diffRuns } from "../src/lib/orchestrator.js";
+import { diffRuns, latestPlanFor, planIsStale } from "../src/lib/orchestrator.js";
 import { CONCEPTS, TARGETS } from "../src/lib/data.js";
 import { compareClaims, extractClaimedSkills } from "../src/lib/resumeSkills.js";
 import { applyInterviewAnswer, normalizeNumberWords, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget as interviewWeakest } from "../src/lib/interview.js";
@@ -17,7 +17,7 @@ import { buildYearGrid, CONCEPT_RESOURCES, isoDay, lastNDaysActivity, mergeSeede
 import { CERTS_BY_TARGET, certsForTarget, readinessForCert } from "../src/lib/certifications.js";
 import { MILESTONES, evaluateMilestones, layoutMilestones } from "../src/lib/knowledgeGraph.js";
 import { computeDeliveryMetrics, describeDelivery } from "../src/lib/voiceMetrics.js";
-import { generateCareerPath, placementScenarios } from "../src/lib/careerPath.js";
+import { placementScenarios } from "../src/lib/careerPath.js";
 import { proposeIntervention, simulateFollowUp, summariseFairnessSlices, supportNotes, supportSignal, weakestProfileConcepts } from "../src/lib/faculty.js";
 import { REGIONS as JOB_REGIONS, SYNTHETIC_JOBS, fitForJob, inferJobSkills, jobDotPosition, projectGeo, regionForLocation } from "../src/lib/jobs.js";
 import { INDIA_OUTLINE_PATH, INDIA_VIEWBOX, INDIA_ZONE_BBOX, INDIA_ZONE_PATHS } from "../src/lib/indiaZones.js";
@@ -264,12 +264,57 @@ check("voice: expressive + natural pauses scores higher than monotone", expressi
 check("voice: empty frames -> null delivery", computeDeliveryMetrics([]).deliveryScore === null);
 check("describeDelivery: monotone+long pause named plainly", /monotone/.test(describeDelivery({ deliveryScore: 40, longestPauseSec: 3.5, pitchVariability: 0.03, silenceRatio: 0.1, loudnessCv: 0.5 })?.summary ?? ""));
 
-// Career & Path logic
-const priyaPath = generateCareerPath(priya, TARGETS.sde);
-check("careerPath: Priya/SDE foundations first, DSA heads core layer", priyaPath.steps[0].depth === 0 && priyaPath.steps.findIndex((s) => s.conceptId === "dsa") === 3 && priyaPath.steps[3].gap === 47);
-check("careerPath: ML Basics last (needs Python+SQL), SQL after DBMS", priyaPath.steps.at(-1).conceptId === "ml-basics" && priyaPath.steps.findIndex((s) => s.conceptId === "sql") > priyaPath.steps.findIndex((s) => s.conceptId === "dbms"));
-check("careerPath: steps carry gap/effort/action; ready list separate", priyaPath.steps.every((s) => s.gap > 0 && s.effortWeeks >= 1 && s.action.length > 0) && priyaPath.totalWeeks > 0 && Array.isArray(priyaPath.ready));
-check("careerPath: Arjun/SDE near-ready (DSA/SQL/Backend gaps only)", (() => { const p = generateCareerPath(arjun, TARGETS.sde); return p.steps.map((s) => s.conceptId).join(",") === "dsa,backend-apis,sql" && p.ready.length === 7; })());
+// Canonical plan storage and selection
+const pythonNow = getConcept(priya, "python").mastery;
+const storedPlan = sanitizePlan({
+  steps: [{
+    conceptId: "python", label: "Python", mastery: pythonNow, goal: 85, gap: 85 - pythonNow,
+    status: "gap", requirement: "required", weeks: 5, action: "Practise Python.",
+    tab: "academics", objective: "Raise Python.", sources: [],
+  }],
+  goals: { python: 85 },
+  total_weeks: 5,
+  hours_per_week: 6,
+  estimate_note: "rough",
+  replan_note: "rerun",
+});
+const planRun = {
+  id: "run-plan",
+  target: "sde",
+  concepts: { python: pythonNow },
+  plan: storedPlan,
+};
+const profileWithPlan = { ...structuredClone(priya), orchestratorRuns: [planRun] };
+check("sanitizePlan: bounds values, drops unsafe URL, rebuilds deep link", (() => {
+  const dirty = sanitizePlan({
+    steps: [{
+      conceptId: "python", label: "P", mastery: 999, goal: -5, weeks: 999, tab: "evil",
+      sources: [{ url: "javascript:alert(1)" }, { url: "https://ok.example/x", title: "ok" }],
+    }],
+    goals: { python: 85, "bad id": 50 },
+    hours_per_week: 999,
+  });
+  return dirty.steps[0].mastery === 100 && dirty.steps[0].goal === 0
+    && dirty.steps[0].weeks === 104 && dirty.steps[0].tab === "academics"
+    && dirty.steps[0].deepLink === "academics?concept=python"
+    && dirty.steps[0].sources.length === 1
+    && dirty.total_weeks === 104
+    && dirty.hours_per_week === 40
+    && Object.keys(dirty.goals).join(",") === "python";
+})());
+check("latestPlanFor: returns the newest plan for the target", (() => {
+  const found = latestPlanFor(profileWithPlan, "sde");
+  return found?.plan.steps.length === 1 && found.run.id === "run-plan" && found.stale === false;
+})());
+check("latestPlanFor: no plan for another target", latestPlanFor(profileWithPlan, "data-analyst") === null);
+check("latestPlanFor: without a target returns the newest plan anywhere", latestPlanFor(profileWithPlan)?.run.id === "run-plan");
+check("planIsStale: only concepts covered by the plan matter", (() => {
+  const moved = structuredClone(profileWithPlan);
+  moved.concepts.dsa = { ...getConcept(moved, "dsa"), mastery: Math.min(100, getConcept(moved, "dsa").mastery + 10) };
+  const unrelated = planIsStale(moved.orchestratorRuns[0], moved);
+  moved.concepts.python = { ...getConcept(moved, "python"), mastery: pythonNow + 10 };
+  return unrelated === false && planIsStale(moved.orchestratorRuns[0], moved) === true;
+})());
 check("placementScenarios: Priya gets internship+arrears+cgpa what-ifs", (() => { const s = placementScenarios(priya); return s.ok && s.base.internships === 0 && s.scenarios.map((x) => x.id).join(",") === "internship,clear-arrears,cgpa" && s.scenarios[2].changes.cgpa === 6.9; })());
 check("placementScenarios: Arjun skips arrears scenario", placementScenarios(arjun).ok && placementScenarios(arjun).scenarios.map((x) => x.id).join(",") === "internship,cgpa");
 check("placementScenarios: no scenarios or call when inputs are missing", (() => {

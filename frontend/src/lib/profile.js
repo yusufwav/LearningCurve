@@ -268,6 +268,76 @@ const DOCUMENT_STATUSES = new Set(["verified", "pending", "missing", "expired"])
  * numerics are finite/clamped and whose enums are whitelisted. Missing
  * cgpa/arrears stay null ("no evidence") rather than becoming 0/failing.
  */
+/**
+ * Sanitize the canonical study plan stored with an Intelligence run.
+ * The backend is the plan producer, but localStorage can be edited, so every
+ * field is re-bounded here and URLs are restricted to http(s).
+ */
+export function sanitizePlan(raw) {
+  if (!raw || typeof raw !== "object" || !Array.isArray(raw.steps)) return null;
+  const text = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
+  const intIn = (v, lo, hi, fallback = lo) => {
+    const n = finiteOrNull(v);
+    return n === null ? fallback : Math.round(clamp(n, lo, hi));
+  };
+  const steps = raw.steps
+    .filter((s) => s && typeof s === "object" && typeof s.conceptId === "string" && s.conceptId)
+    .slice(0, 30)
+    .map((s, i) => {
+      const conceptId = s.conceptId.slice(0, 40);
+      const mastery = intIn(s.mastery, 0, 100);
+      const goal = intIn(s.goal, 0, 100);
+      const tab = s.tab === "interview" ? "interview" : "academics";
+      const sources = Array.isArray(s.sources)
+        ? s.sources
+            .filter((src) => src && typeof src === "object" && typeof src.url === "string" && /^https?:\/\/[^\s]+$/.test(src.url))
+            .slice(0, 3)
+            .map((src) => ({
+              title: text(src.title, 160) || "Listing",
+              company: text(src.company, 100),
+              url: src.url.slice(0, 500),
+            }))
+        : [];
+      return {
+        conceptId,
+        label: text(s.label, 80) || conceptId,
+        mastery,
+        goal,
+        gap: Math.max(0, goal - mastery),
+        status: text(s.status, 20),
+        requirement: text(s.requirement, 40),
+        weeks: intIn(s.weeks, 1, 104, 1),
+        action: text(s.action, 300),
+        tab,
+        deepLink: `${tab}?concept=${encodeURIComponent(conceptId)}`,
+        objective: text(s.objective, 300),
+        expected_output: text(s.expected_output, 400),
+        completion_check: text(s.completion_check, 400),
+        sources,
+        why: text(s.why, 300),
+        depth: intIn(s.depth, 0, 10, 0),
+        order: i + 1,
+      };
+    });
+  const goals = {};
+  if (raw.goals && typeof raw.goals === "object") {
+    for (const [id, value] of Object.entries(raw.goals).slice(0, 40)) {
+      if (typeof id === "string" && /^[a-z0-9-]{1,40}$/.test(id)) goals[id] = intIn(value, 0, 100);
+    }
+  }
+  return {
+    steps,
+    goals,
+    total_weeks: steps.reduce((sum, s) => sum + s.weeks, 0),
+    hours_per_week: (() => {
+      const n = finiteOrNull(raw.hours_per_week);
+      return n === null ? 6 : Math.round(clamp(n, 0.5, 40) * 10) / 10;
+    })(),
+    estimate_note: text(raw.estimate_note, 400),
+    replan_note: text(raw.replan_note, 400),
+  };
+}
+
 export function sanitizeProfile(raw) {
   if (!raw || typeof raw !== "object") return null;
   if (!raw.concepts || typeof raw.concepts !== "object") return null;
@@ -390,6 +460,7 @@ export function sanitizeProfile(raw) {
             createdAt: (() => { const n = finiteOrNull(r.createdAt); return n === null ? null : Math.floor(n); })(),
             concepts,
             confidence,
+            plan: sanitizePlan(r.plan),
           };
         })
         .slice(-8)

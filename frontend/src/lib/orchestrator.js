@@ -3,7 +3,7 @@
 // validated plan + trace. No state is written without explicit confirmation.
 import { API_BASE } from "./apiBase.js";
 import { CONCEPTS } from "./data.js";
-import { addEvidence, getConcept } from "./profile.js";
+import { addEvidence, getConcept, sanitizePlan } from "./profile.js";
 
 const CONCEPT_LABELS = Object.fromEntries(CONCEPTS.map((c) => [c.id, c.label]));
 
@@ -105,7 +105,39 @@ export function buildRunSummary(result, profile) {
     createdAt: Date.now(),
     concepts,
     confidence,
+    plan: sanitizePlan(result?.plan),
   };
+}
+
+/**
+ * The latest validated backend plan, optionally for a specific target. This is
+ * the only plan the Career & Path tab may render; it never recomputes ordering
+ * locally.
+ */
+export function latestPlanFor(profile, targetKey) {
+  const runs = Array.isArray(profile?.orchestratorRuns) ? profile.orchestratorRuns : [];
+  for (let i = runs.length - 1; i >= 0; i -= 1) {
+    const run = runs[i];
+    if (run?.plan && (targetKey == null || run.target === targetKey)) {
+      return { run, plan: run.plan, stale: planIsStale(run, profile) };
+    }
+  }
+  return null;
+}
+
+/** True when any concept covered by the plan moved since the run snapshot. */
+export function planIsStale(run, profile) {
+  const plan = run?.plan;
+  if (!plan) return false;
+  const ids = new Set([
+    ...(plan.steps ?? []).map((s) => s.conceptId),
+    ...Object.keys(plan.goals ?? {}),
+  ]);
+  for (const id of ids) {
+    const atRun = run.concepts?.[id];
+    if (typeof atRun === "number" && getConcept(profile, id).mastery !== atRun) return true;
+  }
+  return false;
 }
 
 export function diffRuns(previous, profile) {

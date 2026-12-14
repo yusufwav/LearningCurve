@@ -428,6 +428,7 @@ export default function App() {
             <CareerView
               profile={profile}
               target={target}
+              targetKey={targetKey}
               result={result}
               onNavigate={setTab}
               onPracticeConcept={(conceptId) => {

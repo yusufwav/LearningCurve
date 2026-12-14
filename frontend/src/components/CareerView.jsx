@@ -1,5 +1,8 @@
 import { useMemo, useState } from "react";
-import { generateCareerPath, placementScenarios } from "../lib/careerPath.js";
+import { placementScenarios } from "../lib/careerPath.js";
+import { CONCEPT_MAP, TARGETS } from "../lib/data.js";
+import { getConcept } from "../lib/profile.js";
+import { latestPlanFor } from "../lib/orchestrator.js";
 import { API_BASE } from "../lib/apiBase.js";
 import JobsMap from "./JobsMap.jsx";
 
@@ -8,8 +11,23 @@ const API = API_BASE;
 const bandWords = (band) =>
   band === "likely" ? "Looking likely" : band === "possible" ? "Possible, worth pushing" : "An uphill one for now";
 
-export default function CareerView({ profile, target, result, onNavigate, onPracticeConcept }) {
-  const path = useMemo(() => generateCareerPath(profile, target), [profile, target]);
+export default function CareerView({ profile, target, targetKey, result, onNavigate, onPracticeConcept }) {
+  const anyPlan = useMemo(() => latestPlanFor(profile), [profile]);
+  const canonical = anyPlan && anyPlan.run.target === targetKey ? anyPlan : null;
+  const otherTargetPlan = !canonical && anyPlan ? anyPlan : null;
+  const ready = useMemo(
+    () =>
+      Object.entries(target?.conceptTargets ?? {})
+        .map(([conceptId, goal]) => ({
+          conceptId,
+          label: CONCEPT_MAP[conceptId]?.label ?? conceptId,
+          mastery: getConcept(profile, conceptId).mastery,
+          goal,
+        }))
+        .filter((r) => r.mastery >= r.goal)
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [profile, target]
+  );
   const placementInputs = useMemo(() => placementScenarios(profile), [profile]);
   const [placement, setPlacement] = useState({ state: "idle", data: null, base: null, scenarios: [] });
 
@@ -93,63 +111,104 @@ export default function CareerView({ profile, target, result, onNavigate, onPrac
 
       <h3 className="fit-title career-section-title">
         Your path to {target.label}
-        {path.steps.length > 0 && (
+        {canonical?.plan.steps.length > 0 && (
           <span className="career-total">
-            {" "}· {path.steps.length} steps · about {path.totalWeeks} weeks of focused practice
+            {" "}· {canonical.plan.steps.length} steps · about {canonical.plan.total_weeks} weeks of focused practice
           </span>
         )}
       </h3>
-      {path.steps.length === 0 ? (
-        <p className="result-line">
-          Every {target.label} topic is already at its goal. Keep things warm with light practice
-          so nothing slips, and enjoy the view from up here.
-        </p>
+
+      {!canonical ? (
+        <div className="risk-panel" style={{ marginBottom: 18 }}>
+          <p className="result-line" style={{ marginTop: 0 }}>
+            No validated plan for this target yet. Intelligence builds the order from live listings,
+            your gaps and your latest evidence; this tab only shows that plan.
+          </p>
+          {otherTargetPlan && (
+            <p className="adm-note">
+              Your latest plan is for {TARGETS[otherTargetPlan.run.target]?.label ?? otherTargetPlan.run.target},
+              not {target.label}. Switch the target above, or run Intelligence again for this one.
+            </p>
+          )}
+          <button type="button" className="btn-primary" onClick={() => onNavigate?.("intelligence")}>
+            Build my plan in Intelligence
+          </button>
+        </div>
       ) : (
-        <ol className="path-list">
-          {path.steps.map((step, i) => (
-            <li key={step.conceptId} className="path-step">
-              <span className="path-num" aria-hidden="true">{i + 1}</span>
-              <div className="path-main">
-                <div className="imp-row path-row">
-                  <span className="imp-label">{step.label}</span>
-                  <div
-                    className="imp-track"
-                    role="img"
-                    aria-label={`${step.label}: now ${step.mastery} out of 100, goal ${step.goal}`}
-                  >
-                    <i className="imp-white" style={{ width: `${step.mastery}%` }} />
-                    <i className="goal-tick" style={{ left: `${step.goal}%` }} aria-hidden="true" />
-                  </div>
-                  <span className="imp-nums">{step.mastery} → {step.goal}</span>
-                </div>
-                <p className="path-meta">
-                  Gap {step.gap} · about {step.effortWeeks} week{step.effortWeeks === 1 ? "" : "s"}
-                  {step.prerequisites.length > 0 && (
-                    <>
-                      {" "}· after{" "}
-                      {step.prerequisites
-                        .map((p) => `${p.label} (${p.mastery}/${p.goal}${p.ready ? ", ready" : ""})`)
-                        .join(", ")}
-                    </>
-                  )}
-                </p>
-                <p className="path-action">{step.action}</p>
-              </div>
-              <button
-                type="button"
-                className="btn-ghost path-btn"
-                onClick={() => onNavigate?.(step.tab)}
-              >
-                {step.tab === "interview" ? "Practise speaking" : "Practise now"}
+        <>
+          {canonical.stale && (
+            <p className="adm-note" role="status">
+              Your profile changed after this plan was generated, so the order may be out of date.
+              Re-run Intelligence to compare and refresh it.{" "}
+              <button type="button" className="text-link" onClick={() => onNavigate?.("intelligence")}>
+                Re-run now
               </button>
-            </li>
-          ))}
-        </ol>
+            </p>
+          )}
+          {canonical.plan.steps.length === 0 ? (
+            <p className="result-line">
+              Every {target.label} topic is already at its goal in this plan. Keep things warm with
+              light practice so nothing slips, then re-run to confirm.
+            </p>
+          ) : (
+            <ol className="path-list">
+              {canonical.plan.steps.map((step) => (
+                <li key={step.conceptId} className="path-step">
+                  <span className="path-num" aria-hidden="true">{step.order}</span>
+                  <div className="path-main">
+                    <div className="imp-row path-row">
+                      <span className="imp-label">{step.label}</span>
+                      <div
+                        className="imp-track"
+                        role="img"
+                        aria-label={`${step.label}: now ${step.mastery} out of 100, goal ${step.goal}`}
+                      >
+                        <i className="imp-white" style={{ width: `${step.mastery}%` }} />
+                        <i className="goal-tick" style={{ left: `${step.goal}%` }} aria-hidden="true" />
+                      </div>
+                      <span className="imp-nums">{step.mastery} → {step.goal}</span>
+                    </div>
+                    <p className="path-meta">
+                      Gap {step.gap} · about {step.weeks} week{step.weeks === 1 ? "" : "s"} · {step.requirement}
+                    </p>
+                    <p className="path-action">{step.action}</p>
+                    <p className="adm-note">{step.why}</p>
+                    <details className="plan-detail">
+                      <summary>Objective, expected output and completion check</summary>
+                      <p className="adm-note">{step.objective}</p>
+                      <p className="adm-note">{step.expected_output}</p>
+                      <p className="adm-note">{step.completion_check}</p>
+                      {step.sources.length > 0 && (
+                        <ul className="plan-sources">
+                          {step.sources.map((src) => (
+                            <li key={src.url}>
+                              <a href={src.url} target="_blank" rel="noreferrer">{src.title}</a>
+                              {src.company ? ` · ${src.company}` : ""}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </details>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-ghost path-btn"
+                    onClick={() => (step.tab === "interview"
+                      ? onNavigate?.("interview")
+                      : onPracticeConcept?.(step.conceptId))}
+                  >
+                    {step.tab === "interview" ? "Practise speaking" : "Practise now"}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+        </>
       )}
 
-      {path.ready.length > 0 && (
+      {ready.length > 0 && (
         <p className="adm-note career-ready">
-          Already at goal: {path.ready.map((r) => `${r.label} (${r.mastery}/${r.goal})`).join(" · ")}
+          Already at goal: {ready.map((r) => `${r.label} (${r.mastery}/${r.goal})`).join(" · ")}
         </p>
       )}
 
