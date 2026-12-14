@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CONCEPTS } from "../lib/data.js";
 import { getConcept, recordTestWin } from "../lib/profile.js";
-import { anchorJudgeScore, applyInterviewAnswer, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget } from "../lib/interview.js";
+import { anchorJudgeScore, applyHardCaps, applyInterviewAnswer, resolveInterviewConcept, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget } from "../lib/interview.js";
 import { computeDeliveryMetrics, describeDelivery } from "../lib/voiceMetrics.js";
 import { clearByokConfig, DECISION_PRESETS, judgeAnswer, loadByokConfig, saveByokConfig } from "../lib/aiJudge.js";
 import DayInLife from "./DayInLife.jsx";
@@ -26,13 +26,13 @@ function estimatePitch(buf, sampleRate) {
   return bestCorr >= 0.35 && bestLag > 0 ? sr / bestLag : null;
 }
 
-export default function InterviewView({ profile, setProfile, target, targetKey }) {
+export default function InterviewView({ profile, setProfile, target, targetKey, initialConcept = null }) {
   const defaultConcept = useMemo(
     () => weakestConceptForTarget(profile, target),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
-  const [conceptId, setConceptId] = useState(defaultConcept);
+  const [conceptId, setConceptId] = useState(() => resolveInterviewConcept(initialConcept, defaultConcept));
   const [askedIds, setAskedIds] = useState([]);
   const [question, setQuestion] = useState(() => selectInterviewQuestion(defaultConcept, []));
   const [answerText, setAnswerText] = useState("");
@@ -232,7 +232,7 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
       deliveryNow?.deliveryScore != null && mode === "speech"
         ? Math.round((contentScore + deliveryNow.deliveryScore) / 2)
         : contentScore;
-    let scored = { ...base, score: blendWithDelivery(base.score) };
+    let scored = { ...base, score: applyHardCaps(base, blendWithDelivery(base.score)) };
     let judge = null;
     let judgeError = null;
     const cfg = loadByokConfig();
@@ -243,7 +243,7 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
         const anchored = anchorJudgeScore(base, judge.score);
         scored = {
           ...base,
-          score: blendWithDelivery(anchored),
+          score: applyHardCaps(base, blendWithDelivery(anchored)),
           aiScore: judge.score,
           aiAnchoredScore: anchored,
           aiFeedback: judge.feedback,

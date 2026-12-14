@@ -10,7 +10,7 @@ import { applyPractice, practiceQuestionsFor, weakestConceptForTarget } from "..
 import { buildRunSummary, diffRuns, latestPlanFor, planIsStale } from "../src/lib/orchestrator.js";
 import { CONCEPTS, TARGETS } from "../src/lib/data.js";
 import { compareClaims, extractClaimedSkills } from "../src/lib/resumeSkills.js";
-import { anchorJudgeScore, applyInterviewAnswer, normalizeNumberWords, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget as interviewWeakest } from "../src/lib/interview.js";
+import { anchorJudgeScore, applyHardCaps, applyInterviewAnswer, normalizeNumberWords, resolveInterviewConcept, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget as interviewWeakest } from "../src/lib/interview.js";
 import { DECISION_PRESETS, decisionsUrl, isDeciderModel, isReasoningModel, parseInterviewDecision, parseDecisionResume, parseJudgeJson, parseResumeJson } from "../src/lib/aiJudge.js";
 import { DAY_SCENARIOS, ROLE_BLURBS, scoreDayTask } from "../src/lib/dayInLife.js";
 import { buildYearGrid, CONCEPT_RESOURCES, isoDay, lastNDaysActivity, mergeSeededHistory, nextHourLabel, reminderSuggestion, todaysSuggestion } from "../src/lib/daily.js";
@@ -386,6 +386,16 @@ check("AI judge score is anchored to the checklist ceiling", (() => {
     && anchorJudgeScore({ score: 20, offTopic: true }, 100) === 20
     && anchorJudgeScore({ score: 90 }, 40) === 40
     && anchorJudgeScore({ score: 70 }, Number.NaN) === 70;
+})());
+check("hard caps run after every blend", (() => {
+  return applyHardCaps({ score: 20, offTopic: true }, 100) === 24
+    && applyHardCaps({ score: 20, tooShort: true, wordCount: 6 }, 100) === 25
+    && applyHardCaps({ score: 50, contradictory: true }, 100) === 30
+    && applyHardCaps({ score: 60 }, 72) === 72;
+})());
+check("interview routing keeps an exact known concept", (() => {
+  return resolveInterviewConcept("communication", "python") === "communication"
+    && resolveInterviewConcept("not-a-concept", "python") === "python";
 })());
 const framesWith = (silentFrames) => [
   ...Array.from({ length: 50 }, (_, i) => ({ rms: 0.12, pitch: 180 + (i % 5) * 10 })),

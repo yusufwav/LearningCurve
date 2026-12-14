@@ -77,11 +77,7 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
   };
 
   const practiceTarget = (step) => {
-    if (step.tab === "interview") {
-      onNavigate?.("interview");
-      return;
-    }
-    onPracticeConcept?.(step.conceptId);
+    onPracticeConcept?.(step.conceptId, step.tab);
   };
 
   const result = run.result;

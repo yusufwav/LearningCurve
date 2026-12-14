@@ -4,6 +4,11 @@ import { CONCEPTS } from "./data.js";
 import { INTERVIEW_BANK } from "./interviewBank.js";
 import { applyConceptResult, getConcept } from "./profile.js";
 
+/** Resolve a requested interview topic, falling back when it is unknown. */
+export function resolveInterviewConcept(candidate, fallback) {
+  return CONCEPTS.some((c) => c.id === candidate) ? candidate : fallback;
+}
+
 /** Concept with the largest goal gap for the target (interview default topic). */
 export function weakestConceptForTarget(profile, target) {
   let bestId = CONCEPTS[0].id;
@@ -225,6 +230,23 @@ export function scoreInterviewAnswer(answerText, question, { durationSec = 0, mo
     tooShort,
     contradictory,
   };
+}
+
+/**
+ * Apply deterministic hard caps after every blend (delivery or AI). A cap must
+ * never be undone by a high delivery score or an AI mark.
+ */
+export function applyHardCaps(base, blendedScore) {
+  const raw = Number(blendedScore);
+  const start = Number.isFinite(raw) ? raw : Number(base?.score) || 0;
+  let score = Math.max(0, Math.min(100, Math.round(start)));
+  if (base?.offTopic) score = Math.min(score, 24);
+  if (base?.contradictory) score = Math.min(score, 30);
+  if (base?.tooShort) {
+    const words = Number(base.wordCount) || 0;
+    score = Math.min(score, Math.round((words / MIN_WORDS) * 50));
+  }
+  return score;
 }
 
 /**

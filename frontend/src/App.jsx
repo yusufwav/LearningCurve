@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import "./App.css";
 import { CONCEPTS, PERSONAS, TARGETS } from "./lib/data.js";
 import { blankConcept, loadProfile, saveProfile } from "./lib/profile.js";
@@ -7,19 +7,21 @@ import AsciiBackground from "./components/AsciiBackground.jsx";
 import SkillGraph from "./components/SkillGraph.jsx";
 import ComponentScorecard from "./components/ComponentScorecard.jsx";
 import ViewPlaceholder from "./components/ViewPlaceholder.jsx";
-import AdmissionView from "./components/AdmissionView.jsx";
-import AcademicsView from "./components/AcademicsView.jsx";
-import ResumeView from "./components/ResumeView.jsx";
-import InterviewView from "./components/InterviewView.jsx";
-import CareerView from "./components/CareerView.jsx";
-import FacultyView from "./components/FacultyView.jsx";
 import DailyLearning, { ReminderToast } from "./components/DailyLearning.jsx";
 import { loadByokConfig } from "./lib/aiJudge.js";
-import CertsView from "./components/CertsView.jsx";
-import MilestoneGraph from "./components/MilestoneGraph.jsx";
-import ResourcesView from "./components/ResourcesView.jsx";
-import IntelligenceView from "./components/IntelligenceView.jsx";
 import { API_BASE } from "./lib/apiBase.js";
+
+// Each tab is split into its own chunk. The shell and overview stay eager.
+const AdmissionView = lazy(() => import("./components/AdmissionView.jsx"));
+const AcademicsView = lazy(() => import("./components/AcademicsView.jsx"));
+const ResumeView = lazy(() => import("./components/ResumeView.jsx"));
+const InterviewView = lazy(() => import("./components/InterviewView.jsx"));
+const CareerView = lazy(() => import("./components/CareerView.jsx"));
+const FacultyView = lazy(() => import("./components/FacultyView.jsx"));
+const IntelligenceView = lazy(() => import("./components/IntelligenceView.jsx"));
+const CertsView = lazy(() => import("./components/CertsView.jsx"));
+const MilestoneGraph = lazy(() => import("./components/MilestoneGraph.jsx"));
+const ResourcesView = lazy(() => import("./components/ResourcesView.jsx"));
 
 const TABS = [
   ["overview", "Overview"],
@@ -211,6 +213,16 @@ export default function App() {
   const [targetKey, setTargetKey] = useState("sde");
   const [tab, setTab] = useState("overview");
   const [academicsFocus, setAcademicsFocus] = useState({ conceptId: null, nonce: 0 });
+  const [interviewFocus, setInterviewFocus] = useState({ conceptId: null, nonce: 0 });
+  const openPractice = (conceptId, kind = "academics") => {
+    if (kind === "interview") {
+      setInterviewFocus({ conceptId: conceptId ?? null, nonce: Date.now() });
+      setTab("interview");
+      return;
+    }
+    setAcademicsFocus({ conceptId: conceptId ?? null, nonce: Date.now() });
+    setTab("academics");
+  };
   const [backendOnline, setBackendOnline] = useState(false);
 
   useEffect(() => saveProfile(profile), [profile]);
@@ -385,6 +397,7 @@ export default function App() {
             </div>
           </section>
 
+          <Suspense fallback={<p className="adm-note" role="status">Loading this view...</p>}>
           {tab === "overview" ? (
             <>
               <ReminderToast profile={profile} target={target} />
@@ -400,10 +413,7 @@ export default function App() {
               setProfile={setProfile}
               targetKey={targetKey}
               onNavigate={setTab}
-              onPracticeConcept={(conceptId) => {
-                setAcademicsFocus({ conceptId, nonce: Date.now() });
-                setTab("academics");
-              }}
+              onPracticeConcept={openPractice}
             />
           ) : tab === "admission" ? (
             <AdmissionView
@@ -423,7 +433,14 @@ export default function App() {
           ) : tab === "resume" ? (
             <ResumeView profile={profile} setProfile={setProfile} />
           ) : tab === "interview" ? (
-            <InterviewView profile={profile} setProfile={setProfile} target={target} targetKey={targetKey} />
+            <InterviewView
+              key={interviewFocus.nonce}
+              profile={profile}
+              setProfile={setProfile}
+              target={target}
+              targetKey={targetKey}
+              initialConcept={interviewFocus.conceptId}
+            />
           ) : tab === "career" ? (
             <CareerView
               profile={profile}
@@ -431,10 +448,7 @@ export default function App() {
               targetKey={targetKey}
               result={result}
               onNavigate={setTab}
-              onPracticeConcept={(conceptId) => {
-                setAcademicsFocus({ conceptId, nonce: Date.now() });
-                setTab("academics");
-              }}
+              onPracticeConcept={openPractice}
             />
           ) : tab === "resources" ? (
             <>
@@ -451,6 +465,7 @@ export default function App() {
           ) : (
             <ViewPlaceholder {...PLACEHOLDERS[tab]} />
           )}
+          </Suspense>
 
           <footer className="site-footer">
             <span>LearningCurve 2026 · Yusuf Mohammed Seedat · Taking it one step at a time.</span>

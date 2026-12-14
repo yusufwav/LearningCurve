@@ -440,7 +440,7 @@ export default function AcademicsView({ profile, setProfile, target, initialConc
               </div>
               <p className="risk-note">
                 A first-semester pattern check from the UCI research dataset. {UCI_DATASET_NOTE}
-                {" "}Your studies score on the journey card has been updated.
+                {" "}This result is informational only. It does not change your readiness score, mastery or evidence.
               </p>
             </div>
             <div className="risk-drivers">

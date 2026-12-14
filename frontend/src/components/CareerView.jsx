@@ -12,9 +12,11 @@ const bandWords = (band) =>
   band === "likely" ? "Looking likely" : band === "possible" ? "Possible, worth pushing" : "An uphill one for now";
 
 export default function CareerView({ profile, target, targetKey, result, onNavigate, onPracticeConcept }) {
-  const anyPlan = useMemo(() => latestPlanFor(profile), [profile]);
-  const canonical = anyPlan && anyPlan.run.target === targetKey ? anyPlan : null;
-  const otherTargetPlan = !canonical && anyPlan ? anyPlan : null;
+  const canonical = useMemo(() => latestPlanFor(profile, targetKey), [profile, targetKey]);
+  const otherTargetPlan = useMemo(
+    () => (canonical ? null : latestPlanFor(profile)),
+    [canonical, profile]
+  );
   const ready = useMemo(
     () =>
       Object.entries(target?.conceptTargets ?? {})
@@ -193,9 +195,7 @@ export default function CareerView({ profile, target, targetKey, result, onNavig
                   <button
                     type="button"
                     className="btn-ghost path-btn"
-                    onClick={() => (step.tab === "interview"
-                      ? onNavigate?.("interview")
-                      : onPracticeConcept?.(step.conceptId))}
+                    onClick={() => onPracticeConcept?.(step.conceptId, step.tab)}
                   >
                     {step.tab === "interview" ? "Practise speaking" : "Practise now"}
                   </button>
