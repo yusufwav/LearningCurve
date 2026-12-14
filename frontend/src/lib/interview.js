@@ -127,6 +127,43 @@ const TOPIC_TERMS = {
   "ml-basics": ["model", "training", "dataset", "predict", "classification", "regression", "features", "algorithm", "accuracy", "supervised", "overfitting", "validation"],
 };
 
+// A typed/spoken answer shorter than this cannot demonstrate coverage, however
+// many rubric words it happens to contain (keyword stuffing).
+const MIN_WORDS = 12;
+// Explicit self-contradiction: a "both X and also not X" phrasing about a topic
+// term. Narrow on purpose, so a nuanced "not always, but usually" answer is not
+// punished.
+const CONTRADICTION_CUE = /\b(?:and also|but also|yet also|while also)\b/;
+const NEGATION_CUE = /\b(?:not|never|no|isn't|aren't|doesn't|does not|cannot|can't)\b/;
+
+function escapeRegExp(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function hasContradiction(lower, terms) {
+  if (!CONTRADICTION_CUE.test(lower) || !NEGATION_CUE.test(lower)) return false;
+  return terms.some((t) => {
+    const esc = escapeRegExp(t.toLowerCase());
+    const negNear = new RegExp(
+      `\\b(?:not|never|no|isn't|aren't|doesn't|does not|cannot|can't)\\b\\s+(?:\\w+\\s+){0,2}${esc}\\b`
+    );
+    return negNear.test(lower);
+  });
+}
+
+/**
+ * Anchor an AI-judge mark to the deterministic checklist ceiling. The model may
+ * improve wording credit by at most 20 points, and it can never rescue an
+ * off-topic answer. This keeps the AI from silently overriding the rubric.
+ */
+export function anchorJudgeScore(base, judgeScore) {
+  const fallback = Number.isFinite(Number(base?.score)) ? Number(base.score) : 0;
+  const j = Number(judgeScore);
+  if (!Number.isFinite(j)) return fallback;
+  const ceiling = base?.offTopic ? Math.min(24, fallback) : Math.min(100, fallback + 20);
+  return Math.max(0, Math.min(Math.round(j), ceiling));
+}
+
 /**
  * Score a spoken/typed answer against the question's keyword rubric.
  * mode "speech" also factors pace (words per minute); typed answers are
@@ -166,6 +203,12 @@ export function scoreInterviewAnswer(answerText, question, { durationSec = 0, mo
   const offTopic = topicHits < 4;
   if (offTopic) score = Math.min(score, 24);
   else if (topicRatio < 0.18) score = Math.round(score * 0.75);
+  // Short answers and explicit self-contradictions cannot score high, even when
+  // they contain every rubric word.
+  const tooShort = words > 0 && words < MIN_WORDS;
+  if (tooShort) score = Math.min(score, Math.round((words / MIN_WORDS) * 50));
+  const contradictory = hasContradiction(lower, topicTerms);
+  if (contradictory) score = Math.min(score, 30);
 
   return {
     score,
@@ -179,6 +222,8 @@ export function scoreInterviewAnswer(answerText, question, { durationSec = 0, mo
     topicTotal: topicTerms.length,
     topicRatioPct: Math.round(topicRatio * 100),
     offTopic,
+    tooShort,
+    contradictory,
   };
 }
 

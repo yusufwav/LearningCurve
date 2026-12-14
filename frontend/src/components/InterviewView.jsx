@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CONCEPTS } from "../lib/data.js";
 import { getConcept, recordTestWin } from "../lib/profile.js";
-import { applyInterviewAnswer, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget } from "../lib/interview.js";
+import { anchorJudgeScore, applyInterviewAnswer, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget } from "../lib/interview.js";
 import { computeDeliveryMetrics, describeDelivery } from "../lib/voiceMetrics.js";
 import { clearByokConfig, DECISION_PRESETS, judgeAnswer, loadByokConfig, saveByokConfig } from "../lib/aiJudge.js";
 import DayInLife from "./DayInLife.jsx";
@@ -240,12 +240,14 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
       setJudging(true);
       try {
         judge = await judgeAnswer(cfg, question, answerText);
+        const anchored = anchorJudgeScore(base, judge.score);
         scored = {
           ...base,
-          score: blendWithDelivery(judge.score),
+          score: blendWithDelivery(anchored),
           aiScore: judge.score,
+          aiAnchoredScore: anchored,
           aiFeedback: judge.feedback,
-          offTopic: judge.relevant === false,
+          offTopic: base.offTopic || judge.relevant === false,
         };
       } catch (err) {
         judgeError = err?.message ?? "unknown error";
@@ -515,8 +517,18 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
               ({lastResult.scored.coveragePct}% coverage)
               {lastResult.scored.offTopic ? ", topic check failed" : ", topic check passed"}
               {lastResult.scored.wpm != null ? `, ${lastResult.scored.wpm} words a minute` : ", typed answer"}
-              {lastResult.judge ? ". An AI marker also reviewed the wording and adjusted the score; without a key the checklist score stands." : ". Scored by the deterministic checklist, no model key needed."}
+              {lastResult.scored.tooShort ? ", too short to demonstrate coverage" : ""}
+              {lastResult.scored.contradictory ? ", self-contradicting" : ""}
+              {lastResult.judge ? ". An AI marker also reviewed the wording; its mark is anchored to the checklist ceiling and can never override the rubric silently." : ". Scored by the deterministic checklist, no model key needed."}
             </p>
+            {lastResult.judge && lastResult.scored.aiAnchoredScore != null
+              && lastResult.scored.aiAnchoredScore !== lastResult.scored.aiScore && (
+                <p className="rubric-note">
+                  The AI mark was {lastResult.scored.aiScore}, but the checklist ceiling for this answer is{" "}
+                  {lastResult.scored.aiAnchoredScore}. The lower number is shown, so a keyword list or an
+                  off-topic answer cannot inflate the score.
+                </p>
+              )}
           </div>
 
           <div className="feedback-grid">

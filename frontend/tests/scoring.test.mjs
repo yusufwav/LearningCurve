@@ -7,10 +7,10 @@ import { INTERVIEW_BANK } from "../src/lib/interviewBank.js";
 import { buildModel1Features, buildPlacementFeatures, buildRealModel1Features, buildRealModel1Provenance, streamForPlacement } from "../src/lib/features.js";
 import { applyDiagnostic, scoreDiagnostic, selectDiagnosticQuestions } from "../src/lib/diagnostic.js";
 import { applyPractice, practiceQuestionsFor, weakestConceptForTarget } from "../src/lib/practice.js";
-import { diffRuns, latestPlanFor, planIsStale } from "../src/lib/orchestrator.js";
+import { buildRunSummary, diffRuns, latestPlanFor, planIsStale } from "../src/lib/orchestrator.js";
 import { CONCEPTS, TARGETS } from "../src/lib/data.js";
 import { compareClaims, extractClaimedSkills } from "../src/lib/resumeSkills.js";
-import { applyInterviewAnswer, normalizeNumberWords, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget as interviewWeakest } from "../src/lib/interview.js";
+import { anchorJudgeScore, applyInterviewAnswer, normalizeNumberWords, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget as interviewWeakest } from "../src/lib/interview.js";
 import { DECISION_PRESETS, decisionsUrl, isDeciderModel, isReasoningModel, parseInterviewDecision, parseDecisionResume, parseJudgeJson, parseResumeJson } from "../src/lib/aiJudge.js";
 import { DAY_SCENARIOS, ROLE_BLURBS, scoreDayTask } from "../src/lib/dayInLife.js";
 import { buildYearGrid, CONCEPT_RESOURCES, isoDay, lastNDaysActivity, mergeSeededHistory, nextHourLabel, reminderSuggestion, todaysSuggestion } from "../src/lib/daily.js";
@@ -365,6 +365,28 @@ const onTopic = scoreInterviewAnswer("Overfitting happens when a model memorises
 check("topic gate: genuine ML answer passes with full score", onTopic.offTopic === false && onTopic.topicHits >= 4 && onTopic.score >= 60);
 const offTopicAns = scoreInterviewAnswer("Our cricket team does training every evening and the coach studies match data to build a model of the opposition, like basically every day.", mlQ, { mode: "typed" });
 check("topic gate: off-topic answer (cricket) capped at 24 despite keyword hits", offTopicAns.offTopic === true && offTopicAns.score <= 24 && offTopicAns.matched.length > 0);
+const stuffAns = scoreInterviewAnswer(mlQ.keywords.join(" "), mlQ, { mode: "typed" });
+check("adversarial: keyword stuffing is flagged as too short and capped", stuffAns.tooShort === true && stuffAns.score <= 30);
+const terseAns = scoreInterviewAnswer("It memorises data.", mlQ, { mode: "typed" });
+check("adversarial: a three-word answer is capped, not rewarded", terseAns.tooShort === true && terseAns.score <= 15);
+const contradictionQ = { conceptId: "ml-basics", keywords: ["overfitting", "validation"], prompt: "x" };
+const contraAns = scoreInterviewAnswer(
+  "Overfitting is a real risk for a model and also not overfitting at all, so use a dataset and validation to check accuracy every time.",
+  contradictionQ,
+  { mode: "typed" }
+);
+check("adversarial: a self-contradicting answer is capped", contraAns.contradictory === true && contraAns.score <= 30);
+check("AI judge score is anchored to the checklist ceiling", (() => {
+  const base = scoreInterviewAnswer(
+    "Overfitting happens when a model memorises the training data instead of learning patterns. Regularisation, validation sets and simpler features help generalisation and accuracy.",
+    mlQ,
+    { mode: "typed" }
+  );
+  return anchorJudgeScore(base, 100) <= base.score + 20
+    && anchorJudgeScore({ score: 20, offTopic: true }, 100) === 20
+    && anchorJudgeScore({ score: 90 }, 40) === 40
+    && anchorJudgeScore({ score: 70 }, Number.NaN) === 70;
+})());
 const framesWith = (silentFrames) => [
   ...Array.from({ length: 50 }, (_, i) => ({ rms: 0.12, pitch: 180 + (i % 5) * 10 })),
   ...Array.from({ length: silentFrames }, () => ({ rms: 0, pitch: null })),
@@ -524,6 +546,36 @@ const claimOnlyDiff = diffRuns(loopPrior,
 check("a claim alone changes evidence count but never mastery",
   claimOnlyDiff.changes.length === 0 && claimOnlyDiff.evidenceDelta === 1);
 check("orchestrator runs capped at 8", badEvidence.orchestratorRuns.length === 8);
+
+// R2.5 integration: plan -> one activity -> rerun moves only the intended concept.
+const pythonBaseNow = getConcept(loopBase, "python").mastery;
+const multiPlan = sanitizePlan({
+  steps: [
+    { conceptId: "sql", label: "SQL", mastery: 30, goal: 65, weeks: 3, tab: "academics", sources: [] },
+    { conceptId: "python", label: "Python", mastery: pythonBaseNow, goal: 85, weeks: 2, tab: "academics", sources: [] },
+  ],
+  goals: { sql: 65, python: 85 },
+});
+const multiRun = { id: "multi", target: "sde", concepts: { sql: 30, python: pythonBaseNow }, plan: multiPlan };
+const multiProfile = { ...loopBase, orchestratorRuns: [multiRun] };
+check("integration: the plan is stale exactly after the planned activity", (() => {
+  const after = { ...loopAfter, orchestratorRuns: multiProfile.orchestratorRuns };
+  return planIsStale(multiRun, multiProfile) === false && planIsStale(multiRun, after) === true;
+})());
+check("integration: only the intended concept gap shrinks", (() => {
+  const sqlGapBefore = 65 - getConcept(loopBase, "sql").mastery;
+  const pythonGapBefore = 85 - getConcept(loopBase, "python").mastery;
+  const sqlGapAfter = 65 - getConcept(loopAfter, "sql").mastery;
+  const pythonGapAfter = 85 - getConcept(loopAfter, "python").mastery;
+  return sqlGapBefore - sqlGapAfter === 6 && pythonGapBefore === pythonGapAfter;
+})());
+check("integration: a rebuilt run stores the sanitized plan", (() => {
+  const summary = buildRunSummary(
+    { goal: "become an SDE", target: "sde", match: { score: 50 }, plan: multiPlan },
+    loopAfter
+  );
+  return summary.plan?.steps.length === 2 && summary.plan.total_weeks === 5 && latestPlanFor({ ...loopAfter, orchestratorRuns: [summary] }, "sde") !== null;
+})());
 
 // Demo and personal profiles must never share storage or leak into each other.
 const memoryStore = new Map();

@@ -287,6 +287,33 @@ class TestOrchestrator(unittest.TestCase):
         self.assertIsNone(broken)
         self.assertIn("dependency", order_error)
 
+    def test_activity_then_rerun_moves_only_the_planned_concept(self):
+        first = self.run_goal(resume_text="")
+        plan = first["plan"]
+        self.assertIsNotNone(plan)
+        step = plan["steps"][0]
+        concept = step["conceptId"]
+        before_gaps = {row["conceptId"]: row["goal"] - row["mastery"] for row in first["gaps"]}
+        before_plan = {s["conceptId"]: s["gap"] for s in plan["steps"]}
+
+        after_profile = json.loads(json.dumps(PRIYA))
+        after_profile["concepts"][concept]["mastery"] = min(100, step["mastery"] + 6)
+        second = orchestrator.run_orchestration(
+            profile=after_profile,
+            goal="I want to become a machine learning engineer",
+            target="sde",
+            hours=6,
+            resume_text="",
+        )
+        self.assertEqual(second["verification"]["status"], "passed")
+        after_gaps = {row["conceptId"]: row["goal"] - row["mastery"] for row in second["gaps"]}
+        moved = [c for c in before_gaps if after_gaps.get(c) != before_gaps[c]]
+        self.assertEqual(moved, [concept])
+        after_plan = {s["conceptId"]: s["gap"] for s in second["plan"]["steps"]}
+        moved_steps = [c for c in before_plan if after_plan.get(c) != before_plan[c]]
+        self.assertEqual(moved_steps, [concept])
+        self.assertLess(after_plan[concept], before_plan[concept])
+
     def test_planner_rejects_a_workflow_that_does_not_match_the_intent(self):
         plan, error = orchestrator._validate_plan(
             {"workflow": "interview_prep",
