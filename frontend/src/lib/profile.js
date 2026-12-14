@@ -375,6 +375,12 @@ export function sanitizeProfile(raw) {
             }
           }
           const scoreN = finiteOrNull(r.score);
+          const confidence = {};
+          if (r.confidence && typeof r.confidence === "object") {
+            for (const [id, value] of Object.entries(r.confidence)) {
+              confidence[id] = round4(clamp(finite(value), 0, 1));
+            }
+          }
           return {
             id: typeof r.id === "string" && r.id ? r.id.slice(0, 64) : `run-${i}`,
             goal: typeof r.goal === "string" ? r.goal.slice(0, 200) : "",
@@ -383,6 +389,7 @@ export function sanitizeProfile(raw) {
             evidenceCount: Math.max(0, Math.floor(finite(r.evidenceCount))),
             createdAt: (() => { const n = finiteOrNull(r.createdAt); return n === null ? null : Math.floor(n); })(),
             concepts,
+            confidence,
           };
         })
         .slice(-8)

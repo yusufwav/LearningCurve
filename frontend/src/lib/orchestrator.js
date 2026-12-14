@@ -90,8 +90,11 @@ export async function runOrchestrator({ profile, targetKey, goal, hours, resumeT
 
 export function buildRunSummary(result, profile) {
   const concepts = {};
+  const confidence = {};
   for (const { id } of CONCEPTS) {
-    concepts[id] = getConcept(profile, id).mastery;
+    const concept = getConcept(profile, id);
+    concepts[id] = concept.mastery;
+    confidence[id] = concept.confidence;
   }
   return {
     id: `run-${Date.now()}`,
@@ -101,21 +104,36 @@ export function buildRunSummary(result, profile) {
     evidenceCount: Array.isArray(profile?.evidence) ? profile.evidence.length : 0,
     createdAt: Date.now(),
     concepts,
+    confidence,
   };
 }
 
 export function diffRuns(previous, profile) {
   if (!previous) return null;
   const changes = [];
+  const confidenceChanges = [];
+  const hasConfidenceHistory =
+    previous.confidence && typeof previous.confidence === "object" && Object.keys(previous.confidence).length > 0;
   for (const { id, label } of CONCEPTS) {
     const before = Number(previous.concepts?.[id] ?? 0);
     const after = getConcept(profile, id).mastery;
     if (after !== before) changes.push({ conceptId: id, label, from: before, to: after, delta: after - before });
+    if (hasConfidenceHistory) {
+      const confBefore = Number(previous.confidence[id] ?? 0);
+      const confAfter = getConcept(profile, id).confidence;
+      if (Math.abs(confAfter - confBefore) >= 0.005) {
+        confidenceChanges.push({
+          conceptId: id, label, from: confBefore, to: confAfter, delta: confAfter - confBefore,
+        });
+      }
+    }
   }
   changes.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+  confidenceChanges.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
   const evidenceNow = Array.isArray(profile?.evidence) ? profile.evidence.length : 0;
   return {
     changes,
+    confidenceChanges,
     evidenceDelta: evidenceNow - Number(previous.evidenceCount ?? 0),
     evidenceNow,
     since: previous.createdAt,

@@ -7,6 +7,7 @@ import { INTERVIEW_BANK } from "../src/lib/interviewBank.js";
 import { academicComponentFromRisk, buildModel1Features, buildPlacementFeatures, buildRealModel1Features, buildRealModel1Provenance, streamForPlacement } from "../src/lib/features.js";
 import { applyDiagnostic, scoreDiagnostic, selectDiagnosticQuestions } from "../src/lib/diagnostic.js";
 import { applyPractice, practiceQuestionsFor, weakestConceptForTarget } from "../src/lib/practice.js";
+import { diffRuns } from "../src/lib/orchestrator.js";
 import { CONCEPTS, TARGETS } from "../src/lib/data.js";
 import { compareClaims, extractClaimedSkills } from "../src/lib/resumeSkills.js";
 import { applyInterviewAnswer, normalizeNumberWords, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget as interviewWeakest } from "../src/lib/interview.js";
@@ -419,6 +420,37 @@ check("employer requirement never enters the student ledger", (() => {
   });
   return rejected === blank && imported.evidence.length === 0;
 })());
+
+// P1.2 feedback loop: one completed activity creates platform evidence and a
+// later comparison sees both the mastery change and the new record.
+const loopBase = {
+  ...structuredClone(blank),
+  concepts: { ...blank.concepts, sql: { mastery: 30, attempts: 1, confidence: 0.4, trend: 0, source: "quiz", lastAttempt: null } },
+  evidence: [],
+};
+const loopQuestion = practiceQuestionsFor("sql")[0];
+const loopAfter = applyPractice(loopBase, [loopQuestion], { [loopQuestion.id]: loopQuestion.answerIndex });
+const loopEvidence = evidenceFor(loopAfter, "sql");
+check("one completed activity writes platform evidence with a score",
+  loopEvidence.length === 1 && loopEvidence[0].type === "platform_assessed" &&
+  loopEvidence[0].score === getConcept(loopAfter, "sql").mastery);
+check("the activity changes mastery for the next run", getConcept(loopAfter, "sql").mastery === 36);
+const loopPrior = {
+  concepts: Object.fromEntries(CONCEPTS.map((c) => [c.id, getConcept(loopBase, c.id).mastery])),
+  confidence: Object.fromEntries(CONCEPTS.map((c) => [c.id, getConcept(loopBase, c.id).confidence])),
+  evidenceCount: 0,
+  score: 40,
+  createdAt: Date.now(),
+};
+const loopDiff = diffRuns(loopPrior, loopAfter);
+check("a rerun diff names the mastery change and the new evidence",
+  loopDiff.changes.some((c) => c.conceptId === "sql" && c.delta === 6) && loopDiff.evidenceDelta === 1);
+check("a rerun diff also names the confidence change",
+  loopDiff.confidenceChanges.some((c) => c.conceptId === "sql" && Math.abs(c.delta - 0.3) < 1e-9));
+const claimOnlyDiff = diffRuns(loopPrior,
+  addEvidence(loopBase, { conceptId: "sql", type: "resume_claim", source: "Resume", excerpt: "SQL dashboard project" }));
+check("a claim alone changes evidence count but never mastery",
+  claimOnlyDiff.changes.length === 0 && claimOnlyDiff.evidenceDelta === 1);
 check("orchestrator runs capped at 8", badEvidence.orchestratorRuns.length === 8);
 
 // Demo and personal profiles must never share storage or leak into each other.

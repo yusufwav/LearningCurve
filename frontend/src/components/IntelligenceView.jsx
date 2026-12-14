@@ -277,6 +277,9 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
               ) : (
                 <p className="adm-note">
                   {(diff.changes.length ? diff.changes.slice(0, 4).map((c) => `${c.label} ${c.delta > 0 ? "+" : ""}${c.delta}`).join(" · ") : "No mastery change")}
+                  {diff.confidenceChanges?.length
+                    ? ` · confidence ${diff.confidenceChanges.slice(0, 3).map((c) => `${c.label} ${c.from.toFixed(2)} → ${c.to.toFixed(2)}`).join(", ")}`
+                    : ""}
                   {diff.evidenceDelta ? ` · evidence ${diff.evidenceDelta > 0 ? "+" : ""}${diff.evidenceDelta}` : ""}
                   {diff.previousScore != null && match ? ` · coverage ${diff.previousScore} → ${match.score}` : ""}
                 </p>
