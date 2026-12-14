@@ -31,7 +31,7 @@ export default function FacultyView() {
     if (!cfg?.apiKey) {
       setAiSummary({
         error:
-          "No AI key saved yet. Add one in the Interview tab's BYOK gear menu; the same key works here.",
+          "No AI key saved yet. Add one from the AI key button in the header; the same key works here.",
       });
       return;
     }
@@ -292,7 +292,7 @@ export default function FacultyView() {
             onClick={summariseWithAi}
             disabled={aiBusy || cohort.state !== "done"}
           >
-            {aiBusy ? "Summarising…" : "Summarise with my AI"}
+            {aiBusy ? "Summarising. This can take a few minutes." : "Summarise with my AI"}
           </button>
         </div>
         {aiSummary?.text && <p className="result-line" aria-live="polite">{aiSummary.text}</p>}

@@ -11,7 +11,7 @@ import { buildRunSummary, diffRuns, latestPlanFor, planIsStale } from "../src/li
 import { CONCEPTS, TARGETS } from "../src/lib/data.js";
 import { compareClaims, extractClaimedSkills } from "../src/lib/resumeSkills.js";
 import { anchorJudgeScore, applyHardCaps, applyInterviewAnswer, normalizeNumberWords, resolveInterviewConcept, scoreInterviewAnswer, selectInterviewQuestion, weakestConceptForTarget as interviewWeakest } from "../src/lib/interview.js";
-import { DECISION_PRESETS, decisionsUrl, isDeciderModel, isReasoningModel, parseInterviewDecision, parseDecisionResume, parseJudgeJson, parseResumeJson } from "../src/lib/aiJudge.js";
+import { DECISION_PRESETS, buildCohortDecisionQuestions, decisionsUrl, isDeciderModel, isReasoningModel, parseDecisionSummary, parseInterviewDecision, parseDecisionResume, parseJudgeJson, parseResumeJson } from "../src/lib/aiJudge.js";
 import { DAY_SCENARIOS, ROLE_BLURBS, scoreDayTask } from "../src/lib/dayInLife.js";
 import { buildYearGrid, CONCEPT_RESOURCES, isoDay, lastNDaysActivity, mergeSeededHistory, nextHourLabel, reminderSuggestion, todaysSuggestion } from "../src/lib/daily.js";
 import { CERTS_BY_TARGET, certsForTarget, readinessForCert } from "../src/lib/certifications.js";
@@ -421,6 +421,33 @@ check("parseResumeJson: garbage -> null", parseResumeJson("not json") === null);
 
 check("isDeciderModel: pplx-decider variants + jev detected, chat models not", isDeciderModel("perplexity/pplx-decider-flash-v1.3:free") && isDeciderModel("perplexity/pplx-decider-v1.3:free") && isDeciderModel("typesafe/jev-1.14") && !isDeciderModel("perplexity/sonar-reasoning-pro") && !isDeciderModel("openai/gpt-4o-mini"));
 check("decisionsUrl: openrouter v1 base -> alpha decisions endpoint", decisionsUrl("https://openrouter.ai/api/v1") === "https://openrouter.ai/api/alpha/decisions" && decisionsUrl("https://openrouter.ai/api/v1/") === "https://openrouter.ai/api/alpha/decisions");
+check("decision summary: scores rank the lead need, text stays grounded in the aggregates", (() => {
+  const cohort = {
+    n_students: 3000,
+    at_risk_rate: 0.28,
+    support_shares: [
+      { factor: "attendance", label: "Attendance below 75%", share: 0.52, count: 1560 },
+      { factor: "backlogs", label: "Has at least 1 backlog", share: 0.51, count: 1517 },
+      { factor: "quiz_avg", label: "Quiz average below 50", share: 0.16, count: 475 },
+    ],
+  };
+  const questions = buildCohortDecisionQuestions(cohort);
+  const text = parseDecisionSummary(
+    {
+      focus_attendance: { type: "score", score: 4 },
+      focus_backlogs: { type: "score", score: 3 },
+      focus_quiz_avg: { type: "score", score: 1 },
+    },
+    cohort,
+    { slices: [{ kind: "gender", recall: 0.79 }, { kind: "gender", recall: 0.79 }] }
+  );
+  return Object.keys(questions).length === 3
+    && /3,000/.test(text)
+    && /28%/.test(text)
+    && /attendance below 75%/i.test(text)
+    && /recall is even/i.test(text);
+})());
+check("decision summary: no usable scores returns null", parseDecisionSummary({ focus_attendance: { type: "refusal" } }, { support_shares: [{ factor: "attendance", label: "Attendance", share: 0.5 }] }) === null);
 check("parseInterviewDecision: score 3.2/4 -> 80, relevant kept", (() => { const v = parseInterviewDecision({ on_topic: { type: "noul", noul: 0.9 }, quality: { type: "score", score: 3.2 } }); return v?.score === 80 && v.relevant === true; })());
 check("parseInterviewDecision: off-topic noul caps score at 24; refusal -> null", (() => { const v = parseInterviewDecision({ on_topic: { type: "noul", noul: 0.1 }, quality: { type: "score", score: 3.5 } }); const r = parseInterviewDecision({ on_topic: { type: "refusal" }, quality: { type: "score", score: 2 } }); return v?.score === 24 && v.relevant === false && r === null; })());
 check("parseDecisionResume: noul>=0.5 claims only valid concepts", (() => { const v = parseDecisionResume({ claim_python: { type: "noul", noul: 0.95 }, claim_sql: { type: "noul", noul: 0.2 }, claim_dsa: { type: "refusal" } }); return v?.claims.python?.[0] === "Python" && !("sql" in v.claims) && !("dsa" in v.claims); })());

@@ -134,7 +134,9 @@ export async function chatJson(cfg, messages) {
   if (!cfg?.apiKey) throw new Error("no API key saved");
   if (!cfg.baseUrl) throw new Error("no base URL set");
   if (!cfg.model) throw new Error("no model set");
-  const timeoutMs = isReasoningModel(cfg.model) ? 45000 : 20000;
+  // Reasoning models and busy free tiers can take minutes. Wait for the
+  // provider to answer or fail; do not abandon the request early.
+  const timeoutMs = 300000;
   const attempts = [
     { model: cfg.model, messages, temperature: 0.2 },
     { model: cfg.model, messages },
@@ -154,11 +156,17 @@ export async function chatJson(cfg, messages) {
         signal: controller.signal,
       });
       if (res.status === 400 && i === 0) continue; // retry without temperature
-      if (!res.ok) throw new Error(`provider returned HTTP ${res.status}`);
+      if (!res.ok) {
+        const snippet = (await res.text().catch(() => "")).slice(0, 180);
+        throw new Error(`provider returned HTTP ${res.status}${snippet ? `, ${snippet}` : ""}`);
+      }
       const data = await res.json();
       return data?.choices?.[0]?.message?.content ?? "";
     } catch (err) {
-      lastError = err?.name === "AbortError" ? new Error("AI provider timed out") : err;
+      if (err?.name === "AbortError") {
+        throw new Error("AI provider did not reply within 5 minutes");
+      }
+      lastError = err;
       if (i === attempts.length - 1) throw lastError;
     } finally {
       window.clearTimeout(timer);
@@ -209,7 +217,7 @@ async function postDecisions(cfg, state, questions) {
   if (!cfg.baseUrl) throw new Error("no base URL set");
   if (!cfg.model) throw new Error("no model set");
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 45000);
+  const timer = window.setTimeout(() => controller.abort(), 300000);
   try {
     const res = await fetch(decisionsUrl(cfg.baseUrl), {
       method: "POST",
@@ -227,7 +235,7 @@ async function postDecisions(cfg, state, questions) {
     const data = await res.json();
     return data?.answers ?? null;
   } catch (err) {
-    if (err?.name === "AbortError") throw new Error("decision model timed out");
+    if (err?.name === "AbortError") throw new Error("decision model did not reply within 5 minutes");
     throw err;
   } finally {
     window.clearTimeout(timer);
@@ -368,7 +376,75 @@ export function parseDecisionResume(answers) {
   return { claims, evidence, summary: "" };
 }
 
-/** One-paragraph mentor summary of cohort aggregates (chat path; BYOK). */
+/**
+ * Decision models cannot write prose, so the summary asks them to rank the
+ * cohort's support needs, then writes the mentor paragraph from the returned
+ * ranking and the aggregate numbers. That keeps the text grounded in data
+ * while still using the Decisions endpoint the preset expects.
+ */
+export function buildCohortDecisionQuestions(cohort) {
+  const questions = {};
+  for (const share of (cohort?.support_shares ?? []).slice(0, 6)) {
+    questions[`focus_${share.factor}`] = {
+      type: "score",
+      instructions:
+        `For a calm mentor summary of this synthetic cohort, how strongly should the summary lead with this need: "${share.label}" (${Math.round(share.share * 100)}% of students)? ${ANTI_INJECTION}`,
+      criteria: [
+        "Not a priority at all",
+        "A minor note",
+        "Worth mentioning",
+        "A major need",
+        "The lead priority",
+      ],
+    };
+  }
+  return questions;
+}
+
+/** Turn the decision scores plus the aggregates into a 3-sentence summary. */
+export function parseDecisionSummary(answers, cohort, fairness) {
+  const shares = cohort?.support_shares ?? [];
+  if (!shares.length) return null;
+  const scored = shares
+    .map((share) => {
+      const answer = answers?.[`focus_${share.factor}`];
+      const score = answer?.type === "score" ? Number(answer.score) : NaN;
+      return { ...share, score };
+    })
+    .filter((share) => Number.isFinite(share.score));
+  if (!scored.length) return null;
+
+  scored.sort((a, b) => b.score - a.score || b.share - a.share);
+  const lead = scored[0];
+  const next = scored[1];
+  const students = Number(cohort?.n_students ?? 0);
+  const atRisk = Math.round(Number(cohort?.at_risk_rate ?? 0) * 100);
+  const pct = (share) => Math.round(Number(share.share ?? 0) * 100);
+  const sentences = [
+    `Across ${students.toLocaleString("en-IN")} synthetic students, ${atRisk}% are flagged at risk.`,
+    `Support concentrates on ${String(lead.label).toLowerCase()} (${pct(lead)}% of students)${
+      next ? `, then ${String(next.label).toLowerCase()} (${pct(next)}%)` : ""
+    }.`,
+  ];
+
+  const gender = (fairness?.slices ?? []).filter(
+    (slice) => slice.kind === "gender" && Number.isFinite(slice.recall)
+  );
+  if (gender.length >= 2) {
+    const recalls = gender.map((slice) => Math.round(slice.recall * 100));
+    const gap = Math.max(...recalls) - Math.min(...recalls);
+    sentences.push(
+      gap <= 2
+        ? "Held-out recall is even across the recorded gender groups."
+        : `Held-out recall differs by ${gap} points across the recorded gender groups; sample sizes are shown in the audit.`
+    );
+  } else {
+    sentences.push("The fairness audit is not available for this run.");
+  }
+  return sentences.join(" ");
+}
+
+/** One-paragraph mentor summary of cohort aggregates (chat or decision path). */
 export async function summariseCohortWithAi(cfg, cohort, fairness) {
   const gender = (fairness?.slices ?? []).filter((s) => s.kind === "gender");
   const payload = {
@@ -377,6 +453,18 @@ export async function summariseCohortWithAi(cfg, cohort, fairness) {
     supportShares: (cohort?.support_shares ?? []).map((s) => ({ need: s.label, share: s.share })),
     genderAudit: gender.map((g) => ({ group: g.key, n: g.n, recall: g.recall, auc: g.auc })),
   };
+
+  if (isDeciderModel(cfg?.model)) {
+    const answers = await postDecisions(
+      cfg,
+      JSON.stringify(payload).slice(0, 3000),
+      buildCohortDecisionQuestions(cohort)
+    );
+    const text = parseDecisionSummary(answers, cohort, fairness);
+    if (!text) throw new Error("decision model didn't answer the summary questions");
+    return text.slice(0, 600);
+  }
+
   const content = await chatJson(cfg, [
     {
       role: "system",
