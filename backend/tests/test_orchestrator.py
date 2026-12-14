@@ -244,6 +244,19 @@ class TestJobIntegrity(unittest.TestCase):
         fresh = job_intel.snapshot_freshness({"retrieved_at": None})
         self.assertTrue(fresh["stale"])
 
+    def test_requirements_for_surfaces_staleness_end_to_end(self):
+        old = {"retrieved_at": "2020-01-01T00:00:00+00:00", "listings": [], "errors": []}
+        job_intel.requirements_for.cache_clear()
+        try:
+            with mock.patch.object(job_intel, "load_snapshot", return_value=old):
+                reqs = job_intel.requirements_for("sde")
+        finally:
+            job_intel.requirements_for.cache_clear()
+        self.assertTrue(reqs["stale"])
+        self.assertTrue(reqs["audit"]["stale"])
+        self.assertIn("historical fallback", reqs["scope_note"])
+        self.assertEqual(reqs["scope_kind"], "insufficient")
+
     def test_requirement_classification_is_sentence_aware(self):
         def kinds(text):
             return {m["conceptId"]: m["kind"] for m in job_intel.extract_mentions(text)}
@@ -869,6 +882,30 @@ class TestOrchestrator(unittest.TestCase):
         verification = orchestrator._verifier(payload)
         self.assertEqual(verification["status"], "failed")
         self.assertTrue(any("empty plan explains itself" in c["check"] for c in verification["errors"]))
+
+    def test_provider_call_always_passes_a_finite_timeout(self):
+        captured = {}
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return b'{"choices":[{"message":{"content":"ok"}}]}'
+
+        def fake_urlopen(req, timeout=None):
+            captured["timeout"] = timeout
+            return FakeResponse()
+
+        import urllib.request
+        with mock.patch.object(urllib.request, "urlopen", fake_urlopen):
+            out = orchestrator.llm_chat("k", [{"role": "user", "content": "x"}], "m", timeout=20)
+        self.assertEqual(out, "ok")
+        self.assertEqual(captured["timeout"], 20)
+        self.assertTrue(0 < captured["timeout"] <= 60)
 
     def test_api_key_and_resume_text_never_reach_the_response_trace(self):
         original = orchestrator.llm_chat
