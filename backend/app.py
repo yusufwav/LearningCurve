@@ -244,7 +244,7 @@ def job_requirements(target: str = "sde"):
 @app.post("/predict")
 def predict(s: StudentFeatures):
     if _model is None:
-        raise HTTPException(503, "Model not trained yet — run train_model.py")
+        raise HTTPException(503, "Model not trained yet - run train_model.py")
     row = {f: getattr(s, f) for f in FEATURES}
     proba = float(_model.predict_proba(pd.DataFrame([row])[FEATURES])[0, 1])
     band = "high" if proba >= 0.65 else "medium" if proba >= 0.4 else "low"
@@ -296,7 +296,7 @@ _SUPPORT_RULES = [
 @app.get("/cohort-summary")
 def cohort_summary():
     if _cohort.empty:
-        raise HTTPException(503, "cohort.csv missing — run train_model.py")
+        raise HTTPException(503, "cohort.csv missing - run train_model.py")
     n = int(len(_cohort))
     support = []
     for col, label, rule in _SUPPORT_RULES:
@@ -326,11 +326,11 @@ def cohort_summary():
 def fairness_summary():
     """UCI holdout fairness slices for the Faculty audit panel.
 
-    Demographics (gender, course) were never model inputs — they appear here
+    Demographics (gender, course) were never model inputs - they appear here
     only to audit whether the model treats groups even-handedly.
     """
     if not _uci_metrics:
-        raise HTTPException(503, "UCI metrics missing — run experiments/uci_spike.py")
+        raise HTTPException(503, "UCI metrics missing - run experiments/uci_spike.py")
     primary = _uci_metrics.get("primary", {})
     slices = _uci_metrics.get("slices_holdout", {})
     return {
@@ -417,7 +417,7 @@ def _placement_band(p: float) -> str:
 @app.post("/placement")
 def placement(f: PlacementFeatures):
     if _placement_model is None:
-        raise HTTPException(503, "Placement model not trained yet — run train_placement.py")
+        raise HTTPException(503, "Placement model not trained yet - run train_placement.py")
     proba = _placement_probability(f)
     imp = _placement_metrics.get("feature_importances", {})
     labels = {"Internships": "internships", "CGPA": "CGPA", "HistoryOfBacklogs": "backlog history"}
@@ -448,7 +448,7 @@ def placement(f: PlacementFeatures):
 @app.post("/counterfactual")
 def counterfactual(req: CounterfactualRequest):
     if _placement_model is None:
-        raise HTTPException(503, "Placement model not trained yet — run train_placement.py")
+        raise HTTPException(503, "Placement model not trained yet - run train_placement.py")
     merged = req.base.model_dump()
     merged.update(req.changes)
     try:
@@ -479,7 +479,7 @@ def _strip_html(text: str, limit: int = 400) -> str:
 @app.get("/jobs")
 def jobs(tag: str = ""):
     """Live job listings for the Career map. Jobicy (free, no key) first,
-    Arbeitnow second. Only real listings are returned — the frontend adds
+    Arbeitnow second. Only real listings are returned - the frontend adds
     clearly-labelled synthetic demo jobs itself. Apply links always point
     at the original posting on the source site (attribution terms)."""
     import urllib.request
@@ -590,11 +590,11 @@ def predict_real(f: RealStudentFeatures):
     """Real-data dropout-risk model (UCI, sem-1 features only).
 
     Trained on 3,630 real higher-ed students (Dropout vs Graduate; Enrolled
-    excluded from primary training). Holdout AUC 0.920 / CV 0.899 — see
+    excluded from primary training). Holdout AUC 0.920 / CV 0.899 - see
     artifacts/uci_metrics.json. Demographics are NOT inputs.
     """
     if _uci_model is None:
-        raise HTTPException(503, "UCI model not trained yet — run experiments/uci_spike.py")
+        raise HTTPException(503, "UCI model not trained yet - run experiments/uci_spike.py")
     row = {
         "Admission grade": f.admission_grade,
         "Previous qualification (grade)": f.prev_qual_grade,
