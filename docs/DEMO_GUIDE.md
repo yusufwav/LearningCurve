@@ -38,15 +38,16 @@ Never switch to `Your profile` during a judged demo; that path starts blank.
    - skipped tools state a reason, for example "no resume text supplied".
 4. Point at the verification line: `passed` with zero warnings on the seeded run.
 5. Show the job sample panel: `retrieved_at`, source attribution, geography and
-   seniority counts. Say the India-based and explicitly India-eligible counts are
-   zero in the current snapshot, and that the entry-level pool is reported as
-   insufficient rather than relaxed. This is a disclosed limitation, not a hidden
-   failure.
+   seniority counts. Say the snapshot has 0 India-based and 80 India-eligible
+   remote roles; Himalayas is queried with `country=IN` and `Entry-level`, which
+   the source documents as including worldwide-friendly roles open to India. The
+   ML Engineer entry-level pool is 4 roles, so it is a small labelled sample, not
+   a market survey.
 6. Show requirements separated into explicit required, explicit preferred,
-   frequently mentioned and platform baseline. With no eligible entry-level
-   sample, only labelled platform baselines appear. Explain that frequency alone
-   never proves a requirement, and that remote is an arrangement, not proof of
-   India eligibility.
+   frequently mentioned and platform baseline. The ML sample yields 1 required
+   and 3 frequently mentioned skills, and the rest stay labelled baselines.
+   Explain that frequency alone never proves a requirement, and that remote is an
+   arrangement, not proof of India eligibility.
 7. Show the plan step. It has an objective, expected output, completion check,
    listing sources and an activity link. Week estimates are labelled heuristics.
 
@@ -114,11 +115,10 @@ active student profile is not read.
 ## Questions to expect
 
 **"Is the job data real?"**
-Yes, dated listings from Jobicy, Arbeitnow and Remotive with URLs. The sample is
-thin for India: no India-based or explicitly India-eligible listings in the
-current snapshot, so the entry-level pool is reported as insufficient and only
-labelled platform baselines are shown. Remote does not by itself mean
-India-eligible.
+Yes, 120 dated listings from Jobicy, Arbeitnow and Himalayas with URLs. The India
+sample is small but real: 0 India-based, 80 India-eligible remote, and an
+entry-level ML pool of 4 roles. Counts are labelled small samples, not a market
+survey. Remote does not by itself mean India-eligible.
 
 **"Why is her readiness score so low?"**
 The score is gated coverage against fresher-appropriate requirements. The panel

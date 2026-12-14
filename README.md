@@ -93,22 +93,24 @@ npm run build
 npm run lint
 ```
 
-Current state: 94 backend tests pass, the frontend suite passes, and the
+Current state: 98 backend tests pass, the frontend suite passes, and the
 production build and lint are clean. GitHub Actions runs all four on every push
-and pull request (`.github/workflows/ci.yml`).
+and pull request (`.github/workflows/ci.yml`), plus a browser journey.
 
 ## Data and limitations
 
 Read `docs/MODEL_CARD.md` before quoting any number.
 
-- **Job sample is thin for India.** The current snapshot has 60 dated listings
-  from Jobicy, Arbeitnow and Remotive but no confirmed India eligibility: 0
-  India-based, 0 with an explicit India eligible-country list, 10 remote rows
-  whose India eligibility is unconfirmed, and 50 restricted to other countries.
-  Remotive exposes an explicit candidate-location field, but its current public
-  feed shows no India-eligible software role. Because the sample has no
-  entry-level India pool, requirement answers return `insufficient` and show
-  labelled platform baselines rather than pretending to be market demand.
+- **Job sample is small but India-specific.** The current snapshot has 120 dated
+  listings from Jobicy, Arbeitnow and Himalayas: 0 India-based, 80 India-eligible
+  remote, 30 international-only and 10 with unconfirmed India eligibility.
+  Himalayas is filtered to `country=IN` and `Entry-level`; the source documents
+  that filter as including worldwide-friendly roles open to applicants in India,
+  so eligibility comes from the query, not from a region label. The India
+  entry-level benchmark is small: 4 ML Engineer, 8 SDE, 16 Data Analyst and 6 IT
+  Services roles. These are labelled samples, never padded with mid-level or
+  unknown seniority. If a target pool falls below three, the answer is
+  `insufficient` instead of a relaxed fallback.
 - **Geography is eligibility, not arrangement.** `remote` describes how the work
   is done. `Worldwide`, `Global`, `Anywhere`, `Asia` and `APAC` are not treated
   as India eligibility; only an explicit India location or an explicit India

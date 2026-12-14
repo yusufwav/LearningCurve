@@ -7,9 +7,10 @@ demo non-reproducible. This script refreshes the committed snapshot.
 Sources (all free, no key, attribution kept):
   - Jobicy remote jobs API (https://jobicy.com/api/v2/remote-jobs)
   - Arbeitnow job board API (https://www.arbeitnow.com/api/job-board-api)
-  - Remotive public API (https://remotive.com/api/remote-jobs), which states
-    `candidate_required_location` per job and is the only source here that can
-    prove India eligibility explicitly.
+  - Himalayas search API (https://himalayas.app/jobs/api/search), filtered to
+    country=IN and Entry-level. Its country filter states that a result is open
+    to applicants in India, including worldwide-friendly roles, so eligibility
+    comes from the source query rather than a region label.
 
 Independence rule: India-specific queries run first and each geography bucket
 has its own quota. Broad international results can never truncate the India
@@ -24,6 +25,7 @@ import html
 import json
 import re
 import sys
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -36,11 +38,11 @@ HEADERS = {"User-Agent": "LearningCurve-hackathon/1.0 (education demo; contact: 
 
 QUOTAS = {
     "india_based": 20,
-    "india_eligible_remote": 20,
+    "india_eligible_remote": 80,
     "international_only": 10,
     "remote_eligibility_unknown": 10,
 }
-MAX_TOTAL = 60
+MAX_TOTAL = 120
 
 KEEP = re.compile(
     r"engineer|developer|data |data$|analyst|scientist|machine learning|\bml\b|\bai\b|"
@@ -120,17 +122,44 @@ def geography_evidence(location, remote, source, eligible_countries=""):
     return job_intel.classify_geography(location, arrangement, source, eligible_countries)[1]
 
 
-def remotive_geography(candidate_required_location):
-    """Remotive states the eligible candidate location explicitly.
+HIMALAYAS_SEARCH = "https://himalayas.app/jobs/api/search?country=IN&seniority=Entry-level&page={page}"
+HIMALAYAS_MAX_PAGES = 50
+BROAD_REGION = re.compile(r"worldwide|anywhere|global|asia|apac", re.I)
+SENIORITY_VALUES = ("entry", "junior", "mid", "senior", "manager", "director", "executive")
 
-    A remote role whose eligible-location field names India is India-eligible
-    remote, not India-based. Named other countries are international-only;
-    Worldwide/Anywhere alone stay unconfirmed.
+
+def himalayas_seniority(values, title):
+    """Source seniority first, with an explicit senior title taking precedence."""
+    if SENIOR.search(str(title or "")):
+        return "senior", SENIOR.search(title).group(0)[:40]
+    vals = [str(v or "").lower() for v in (values or []) if str(v or "").strip()]
+    joined = ", ".join(vals)
+    if any("entry" in v for v in vals) and not any(k in joined for k in ("mid", "senior", "manager", "director", "executive")):
+        return "fresher", joined[:40]
+    if any("junior" in v for v in vals):
+        return "junior", joined[:40]
+    if "mid" in joined:
+        return "mid", joined[:40]
+    if any(k in joined for k in ("senior", "manager", "director", "executive")):
+        return "senior", joined[:40]
+    return seniority_of(title)
+
+
+def himalayas_geography(restrictions):
+    """The search is filtered to country=IN, which the source documents as
+    including worldwide-friendly roles open to applicants in India. That query
+    is the eligibility evidence; explicit other-country-only lists still win.
     """
-    required = str(candidate_required_location or "")
-    if INDIA.search(required):
-        return "india_eligible_remote", f"candidate location: {required[:60]}"
-    return job_intel.classify_geography(required, "remote", "Remotive")
+    names = [str(x or "").strip() for x in (restrictions or []) if str(x or "").strip()]
+    joined = ", ".join(names)
+    if any(re.search(r"\bindia\b", n, re.I) for n in names):
+        return "india_eligible_remote", f"location restrictions: {joined[:80]}"
+    if names and all(job_intel.OTHER_COUNTRY.search(n) for n in names) \
+            and not any(BROAD_REGION.search(n) for n in names):
+        return "international_only", f"location restrictions: {joined[:80]}"
+    return "india_eligible_remote", (
+        f"source country filter: IN (India); {'worldwide-friendly' if not names else joined[:70]}"
+    )
 
 
 def arrangement_of(location, remote):
@@ -216,35 +245,46 @@ def arbeitnow(page):
     return out
 
 
-def remotive(limit=400):
-    """Remotive's public API states the eligible candidate location per job."""
-    data = fetch_json(f"https://remotive.com/api/remote-jobs?limit={limit}")
+def himalayas(max_pages=HIMALAYAS_MAX_PAGES):
+    """Entry-level roles open to India, filtered by the source's country query."""
     out = []
-    for j in data.get("jobs", []):
-        title = clean(j.get("title"), 120)
-        if not relevant(title):
-            continue
-        required = clean(j.get("candidate_required_location"), 120)
-        geo, evidence = remotive_geography(required)
-        seniority, cue = seniority_of(title, clean(j.get("job_type"), 40),
-                                      clean(j.get("category"), 60))
-        out.append({
-            "id": f"remotive-{j.get('id')}",
-            "title": title,
-            "company": clean(j.get("company_name"), 120),
-            "location": required or "Remote",
-            "work_arrangement": "remote",
-            "geography": geo,
-            "geography_evidence": evidence,
-            "seniority": seniority,
-            "seniority_evidence": cue,
-            "url": j.get("url", ""),
-            "description": clean(j.get("description"), 5000),
-            "tags": [clean(t, 40) for t in (j.get("category"), j.get("job_type")) if t],
-            "date_posted": clean(j.get("publication_date"), 40)[:10],
-            "source": "Remotive",
-            "source_query": "all-active",
-        })
+    for page in range(1, max_pages + 1):
+        data = fetch_json(HIMALAYAS_SEARCH.format(page=page))
+        jobs = data.get("jobs", [])
+        if not jobs:
+            break
+        for j in jobs:
+            title = clean(j.get("title"), 120)
+            if not relevant(title):
+                continue
+            restrictions = j.get("locationRestrictions") or []
+            geo, evidence = himalayas_geography(restrictions)
+            seniority, cue = himalayas_seniority(j.get("seniority"), title)
+            posted = j.get("pubDate")
+            try:
+                date_posted = dt.datetime.fromtimestamp(int(posted), dt.timezone.utc).isoformat()[:10]
+            except Exception:
+                date_posted = ""
+            out.append({
+                "id": f"himalayas-{clean(j.get('guid'), 120) or clean(title, 40)}",
+                "title": title,
+                "company": clean(j.get("companyName"), 120),
+                "location": ", ".join(str(x) for x in restrictions) or "Remote, worldwide-friendly",
+                "work_arrangement": "remote",
+                "geography": geo,
+                "geography_evidence": evidence,
+                "seniority": seniority,
+                "seniority_evidence": cue,
+                "url": j.get("applicationLink") or j.get("guid", ""),
+                "description": clean(j.get("description") or j.get("excerpt"), 5000),
+                "tags": [clean(t, 40) for t in (j.get("categories") or [])][:8],
+                "date_posted": date_posted,
+                "source": "Himalayas",
+                "source_query": f"country=IN&seniority=Entry-level&page-{page}",
+            })
+        if len(jobs) < 20:
+            break
+        time.sleep(0.2)
     return out
 
 
@@ -273,9 +313,9 @@ def main():
         except Exception as exc:
             errors.append(f"arbeitnow:page-{page}: {type(exc).__name__}")
     try:
-        candidates.extend(remotive())
+        candidates.extend(himalayas())
     except Exception as exc:
-        errors.append(f"remotive: {type(exc).__name__}")
+        errors.append(f"himalayas: {type(exc).__name__}")
 
     # Deduplicate before any truncation, keeping the first (India-first) copy.
     seen, rows = set(), []
@@ -316,7 +356,7 @@ def main():
         "retrieved_at": retrieved,
         "market": "India",
         "attribution": "Jobicy (https://jobicy.com), Arbeitnow (https://www.arbeitnow.com) and "
-                       "Remotive (https://remotive.com). Listings link back to the original posting; "
+                       "Himalayas (https://himalayas.app). Listings link back to the original posting; "
                        "this file is a dated demo snapshot.",
         "licence_note": "Listing text is quoted only for requirement extraction in this demo; "
                         "always apply on the original source.",
