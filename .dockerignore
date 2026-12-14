@@ -1,0 +1,14 @@
+.git
+**/node_modules
+backend/.venv
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+__pycache__
+*.py[cod]
+.env
+.env.*
+!.env.example
+PLAN.md
+PLAN-NEXT.md
+PLAN-COMPLEXITY.md

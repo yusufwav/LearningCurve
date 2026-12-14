@@ -62,10 +62,52 @@ wording review.
 | `FRONTEND_ORIGINS` | backend env | Comma-separated CORS allowlist. Defaults to local Vite ports. `*` only if set deliberately. |
 | `OPENROUTER_API_KEY` | backend env | Optional server-side key for planner and resume wording. Never required. |
 | `ORCHESTRATOR_MODEL` | backend env | Model ID for server-side planning. Defaults to a free model. |
+| `SERVE_FRONTEND` | backend env (Docker deploy) | Set to `1` so the backend also serves the built frontend (single-container deploy). |
 
 The UI never sends the user's BYOK key to `/orchestrate`. Interview judging with a
 personal key goes browser-direct to the provider. See
 `docs/SECURITY_AND_PRIVACY.md`.
+
+## Deploy for judges (free, one service)
+
+The fastest path runs everything from one free Render web service. The Docker
+image builds the frontend, installs the backend, trains the three models and
+serves the UI and API on a single origin. Nothing is stubbed out for the free
+tier: every feature in the table above works as in local development, and lazy
+model loading keeps the service inside the free plan's 512 MB memory limit.
+
+1. In the Render dashboard choose **New -> Blueprint**, connect this repo and
+   apply. `render.yaml` selects the free plan and the repo-root `Dockerfile`.
+   The only prompt is an optional `OPENROUTER_API_KEY` (leave it blank to run
+   fully rule-based).
+2. Wait for the first build (a few minutes: dependency install plus model
+   training), then open the service URL.
+
+Honest free-tier behaviour:
+
+- The service spins down after 15 minutes without traffic and takes about a
+  minute to wake on the next visit. Render shows a loading page meanwhile.
+- Model datasets download during the image build. `train_model.py` is offline;
+  the placement and UCI trainers fetch public datasets. If a download fails the
+  build still succeeds and that endpoint answers 503, which `/health` reports.
+- There is no database or account to provision. Profiles, evidence and runs
+  stay in browser localStorage (see `docs/SECURITY_AND_PRIVACY.md`); the
+  backend is stateless.
+- The in-memory rate limiter is per process and resets on restart, as locally.
+
+Manual Docker equivalent:
+
+```powershell
+docker build -t learningcurve .
+docker run --rm -p 8000:8000 learningcurve
+```
+
+Then open http://localhost:8000.
+
+Split alternative (optional): host `frontend/` on Vercel with
+`VITE_API_BASE_URL` set to the backend origin and `FRONTEND_ORIGINS` set on
+the backend to the Vercel origin. The single-service path above avoids that
+wiring.
 
 ## API
 

@@ -1,0 +1,18 @@
+# One-click free deploy: Render dashboard -> New -> Blueprint -> this repo.
+# One Docker web service on the free plan (512 MB RAM). It spins down after
+# 15 minutes without traffic and takes about a minute to wake on the next
+# visit. There is no database to provision: profiles live in the browser
+# (localStorage) and the model artifacts are trained during the image build.
+services:
+  - type: web
+    name: learningcurve
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    envVars:
+      - key: SERVE_FRONTEND
+        value: "1"
+      # Optional. Leave blank to run fully rule-based.
+      - key: OPENROUTER_API_KEY
+        sync: false

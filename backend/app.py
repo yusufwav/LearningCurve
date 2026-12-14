@@ -3,14 +3,14 @@
 Run:  uvicorn app:app --reload --port 8000     (from backend/)
 Docs: http://localhost:8000/docs
 """
+from __future__ import annotations
+
 import json
 import os
 import threading
 import time
 from pathlib import Path
 
-import joblib
-import pandas as pd
 from fastapi import FastAPI, UploadFile, File, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
@@ -52,19 +52,72 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-_model = joblib.load(MODEL_PATH) if MODEL_PATH.exists() else None
 _metrics = json.loads(METRICS_PATH.read_text()) if METRICS_PATH.exists() else {}
 FEATURES = _metrics.get("features", [])
-_cohort = pd.read_csv(COHORT_PATH) if COHORT_PATH.exists() else pd.DataFrame()
-_placement_model = joblib.load(PLACEMENT_MODEL_PATH) if PLACEMENT_MODEL_PATH.exists() else None
 _placement_metrics = (
     json.loads(PLACEMENT_METRICS_PATH.read_text()) if PLACEMENT_METRICS_PATH.exists() else {}
 )
 _PLACEMENT_FEATURES = _placement_metrics.get("features", [])
 _PLACEMENT_STREAMS = _placement_metrics.get("stream_categories", [])
-_uci_model = joblib.load(UCI_MODEL_PATH) if UCI_MODEL_PATH.exists() else None
 _uci_metrics = json.loads(UCI_METRICS_PATH.read_text()) if UCI_METRICS_PATH.exists() else {}
 _UCI_FEATURES = list(_uci_metrics.get("primary", {}).get("importances", {}).keys())
+
+# Models and the cohort table load lazily on first use. Boot then imports only
+# FastAPI + the stdlib-only orchestrator, which keeps the free-tier container
+# (512 MB RAM) comfortably below its limit; pandas/xgboost/sklearn arrive with
+# the first model call. Behaviour is unchanged: same artifacts, same 503s
+# when an artifact is missing.
+_MODEL_LOCK = threading.Lock()
+_model = None
+_placement_model = None
+_uci_model = None
+_cohort = None
+
+
+def _ensure_model():
+    global _model
+    if _model is None and MODEL_PATH.exists():
+        with _MODEL_LOCK:
+            if _model is None:
+                import joblib
+
+                _model = joblib.load(MODEL_PATH)
+    return _model
+
+
+def _ensure_placement_model():
+    global _placement_model
+    if _placement_model is None and PLACEMENT_MODEL_PATH.exists():
+        with _MODEL_LOCK:
+            if _placement_model is None:
+                import joblib
+
+                _placement_model = joblib.load(PLACEMENT_MODEL_PATH)
+    return _placement_model
+
+
+def _ensure_uci_model():
+    global _uci_model
+    if _uci_model is None and UCI_MODEL_PATH.exists():
+        with _MODEL_LOCK:
+            if _uci_model is None:
+                import joblib
+
+                _uci_model = joblib.load(UCI_MODEL_PATH)
+    return _uci_model
+
+
+def _ensure_cohort():
+    global _cohort
+    if _cohort is None:
+        import pandas as pd
+
+        _cohort = pd.read_csv(COHORT_PATH) if COHORT_PATH.exists() else pd.DataFrame()
+    return _cohort
+
+
+def _artifact_available(loaded, path) -> bool:
+    return loaded is not None or path.exists()
 
 # Direction of risk per feature: -1 means lower value = higher risk
 _RISK_DIRECTION = {
@@ -100,19 +153,19 @@ def health():
     return {
         "status": "ok",
         "features": {
-            "synthetic_risk": _model is not None,
-            "uci_risk": _uci_model is not None,
-            "placement": _placement_model is not None,
+            "synthetic_risk": _artifact_available(_model, MODEL_PATH),
+            "uci_risk": _artifact_available(_uci_model, UCI_MODEL_PATH),
+            "placement": _artifact_available(_placement_model, PLACEMENT_MODEL_PATH),
             "orchestrator": True,
             "orchestrator_server_key": bool(os.environ.get("OPENROUTER_API_KEY")),
             "job_snapshot": bool(reqs.get("count")),
         },
-        "model_loaded": _model is not None,
+        "model_loaded": _artifact_available(_model, MODEL_PATH),
         "holdout_auc": _metrics.get("holdout_auc"),
         "holdout_accuracy": _metrics.get("holdout_accuracy"),
-        "placement_model_loaded": _placement_model is not None,
+        "placement_model_loaded": _artifact_available(_placement_model, PLACEMENT_MODEL_PATH),
         "placement_holdout_auc": _placement_metrics.get("holdout_auc"),
-        "uci_model_loaded": _uci_model is not None,
+        "uci_model_loaded": _artifact_available(_uci_model, UCI_MODEL_PATH),
         "uci_holdout_auc": _uci_metrics.get("primary", {}).get("holdout_auc"),
         "job_snapshot": {
             "count": reqs.get("count", 0),
@@ -252,10 +305,13 @@ def job_requirements(target: str = "sde"):
 
 @app.post("/predict")
 def predict(s: StudentFeatures):
-    if _model is None:
+    model = _ensure_model()
+    if model is None:
         raise HTTPException(503, "Model not trained yet - run train_model.py")
+    import pandas as pd
+
     row = {f: getattr(s, f) for f in FEATURES}
-    proba = float(_model.predict_proba(pd.DataFrame([row])[FEATURES])[0, 1])
+    proba = float(model.predict_proba(pd.DataFrame([row])[FEATURES])[0, 1])
     band = "high" if proba >= 0.65 else "medium" if proba >= 0.4 else "low"
 
     # Explainable drivers: standardized gap vs cohort, weighted by importance
@@ -304,14 +360,15 @@ _SUPPORT_RULES = [
 
 @app.get("/cohort-summary")
 def cohort_summary():
-    if _cohort.empty:
+    cohort = _ensure_cohort()
+    if cohort.empty:
         raise HTTPException(503, "cohort.csv missing - run train_model.py")
-    n = int(len(_cohort))
+    n = int(len(cohort))
     support = []
     for col, label, rule in _SUPPORT_RULES:
-        if col not in _cohort.columns:
+        if col not in cohort.columns:
             continue
-        count = int(rule(_cohort[col]).sum())
+        count = int(rule(cohort[col]).sum())
         support.append({
             "factor": col,
             "label": label,
@@ -321,8 +378,8 @@ def cohort_summary():
     support.sort(key=lambda r: -r["share"])
     return {
         "n_students": n,
-        "at_risk_rate": round(float(_cohort["at_risk"].mean()), 4),
-        "feature_means": {c: round(float(_cohort[c].mean()), 2) for c in FEATURES},
+        "at_risk_rate": round(float(cohort["at_risk"].mean()), 4),
+        "feature_means": {c: round(float(cohort[c].mean()), 2) for c in FEATURES},
         "feature_importances": _metrics.get("feature_importances", {}),
         "support_shares": support,
         "holdout_auc": _metrics.get("holdout_auc"),
@@ -402,6 +459,8 @@ class CounterfactualRequest(BaseModel):
 
 
 def _placement_row(f: PlacementFeatures) -> pd.DataFrame:
+    import pandas as pd
+
     row = {name: 0.0 for name in _PLACEMENT_FEATURES}
     if "Internships" in row:
         row["Internships"] = float(f.internships)
@@ -416,7 +475,7 @@ def _placement_row(f: PlacementFeatures) -> pd.DataFrame:
 
 
 def _placement_probability(f: PlacementFeatures) -> float:
-    return float(_placement_model.predict_proba(_placement_row(f))[0, 1])
+    return float(_ensure_placement_model().predict_proba(_placement_row(f))[0, 1])
 
 
 def _placement_band(p: float) -> str:
@@ -425,7 +484,7 @@ def _placement_band(p: float) -> str:
 
 @app.post("/placement")
 def placement(f: PlacementFeatures):
-    if _placement_model is None:
+    if _ensure_placement_model() is None:
         raise HTTPException(503, "Placement model not trained yet - run train_placement.py")
     proba = _placement_probability(f)
     imp = _placement_metrics.get("feature_importances", {})
@@ -456,7 +515,7 @@ def placement(f: PlacementFeatures):
 
 @app.post("/counterfactual")
 def counterfactual(req: CounterfactualRequest):
-    if _placement_model is None:
+    if _ensure_placement_model() is None:
         raise HTTPException(503, "Placement model not trained yet - run train_placement.py")
     merged = req.base.model_dump()
     merged.update(req.changes)
@@ -602,8 +661,10 @@ def predict_real(f: RealStudentFeatures):
     excluded from primary training). Holdout AUC 0.920 / CV 0.899 - see
     artifacts/uci_metrics.json. Demographics are NOT inputs.
     """
-    if _uci_model is None:
+    model = _ensure_uci_model()
+    if model is None:
         raise HTTPException(503, "UCI model not trained yet - run experiments/uci_spike.py")
+    import pandas as pd
     row = {
         "Admission grade": f.admission_grade,
         "Previous qualification (grade)": f.prev_qual_grade,
@@ -617,7 +678,7 @@ def predict_real(f: RealStudentFeatures):
         "Tuition fees up to date": 1.0 if f.tuition_up_to_date else 0.0,
         "Scholarship holder": 1.0 if f.scholarship_holder else 0.0,
     }
-    proba = float(_uci_model.predict_proba(pd.DataFrame([row])[_UCI_FEATURES])[0, 1])
+    proba = float(model.predict_proba(pd.DataFrame([row])[_UCI_FEATURES])[0, 1])
     imp = _uci_metrics.get("primary", {}).get("importances", {})
     labels = {
         "sem1_approved_ratio": "sem1 approved ratio",
@@ -662,3 +723,32 @@ async def extract_resume(file: UploadFile = File(...)):
     reader = PdfReader(io.BytesIO(await file.read()))
     text = "\n".join((p.extract_text() or "") for p in reader.pages)
     return {"chars": len(text), "text_preview": text[:20000]}
+
+
+# ------------------------------------------------------- single-container UI
+# The Docker deploy sets SERVE_FRONTEND=1 and ships the built frontend next
+# to this file, so one free-tier service hosts UI + API on a single origin
+# (the frontend build then makes same-origin API calls). Local dev and the
+# test suite never set the flag and keep the API-only behaviour.
+if os.environ.get("SERVE_FRONTEND") == "1":
+    from fastapi.responses import FileResponse
+
+    _FRONTEND_DIST = Path(
+        os.environ.get("FRONTEND_DIST", Path(__file__).parent.parent / "frontend" / "dist")
+    ).resolve()
+    _INDEX = _FRONTEND_DIST / "index.html"
+    if _INDEX.exists():
+        _API_PATHS = {
+            "health", "predict", "predict-real", "placement", "counterfactual",
+            "orchestrate", "job-requirements", "jobs", "cohort-summary",
+            "fairness-summary", "extract-resume", "docs", "redoc", "openapi.json",
+        }
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        async def _serve_frontend(full_path: str):
+            if full_path.split("/", 1)[0] in _API_PATHS:
+                raise HTTPException(404, "Not found")
+            candidate = (_FRONTEND_DIST / full_path).resolve()
+            if full_path and candidate.is_file() and _FRONTEND_DIST in candidate.parents:
+                return FileResponse(candidate)
+            return FileResponse(_INDEX)
