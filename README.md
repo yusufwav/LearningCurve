@@ -84,6 +84,7 @@ personal key goes browser-direct to the provider. See
 
 ```powershell
 cd backend
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m unittest discover -s tests
 
 cd ..\frontend
@@ -101,12 +102,13 @@ and pull request (`.github/workflows/ci.yml`).
 Read `docs/MODEL_CARD.md` before quoting any number.
 
 - **Job sample is thin for India.** The current snapshot has 60 dated listings
-  but no confirmed India eligibility: 0 India-based, 0 with an explicit India
-  eligible-country list, 10 remote rows whose India eligibility is unconfirmed,
-  24 restricted to other countries and 26 with no usable location field. Jobicy
-  and Arbeitnow do not provide a reliable India-based feed. Because the sample
-  has no entry-level India pool, requirement answers return `insufficient` and
-  show labelled platform baselines rather than pretending to be market demand.
+  from Jobicy, Arbeitnow and Remotive but no confirmed India eligibility: 0
+  India-based, 0 with an explicit India eligible-country list, 10 remote rows
+  whose India eligibility is unconfirmed, and 50 restricted to other countries.
+  Remotive exposes an explicit candidate-location field, but its current public
+  feed shows no India-eligible software role. Because the sample has no
+  entry-level India pool, requirement answers return `insufficient` and show
+  labelled platform baselines rather than pretending to be market demand.
 - **Geography is eligibility, not arrangement.** `remote` describes how the work
   is done. `Worldwide`, `Global`, `Anywhere`, `Asia` and `APAC` are not treated
   as India eligibility; only an explicit India location or an explicit India
