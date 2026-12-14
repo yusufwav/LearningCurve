@@ -446,7 +446,7 @@ export default function App() {
               </section>
             </>
           ) : tab === "faculty" ? (
-            <FacultyView profile={profile} result={result} />
+            <FacultyView />
           ) : (
             <ViewPlaceholder {...PLACEHOLDERS[tab]} />
           )}

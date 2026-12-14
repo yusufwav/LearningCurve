@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { summariseFairnessSlices, supportNotes, weakestProfileConcepts } from "../lib/faculty.js";
+import { PERSONAS } from "../lib/data.js";
+import { proposeIntervention, simulateFollowUp, supportSignal, summariseFairnessSlices } from "../lib/faculty.js";
 import { loadByokConfig, summariseCohortWithAi } from "../lib/aiJudge.js";
 import { API_BASE } from "../lib/apiBase.js";
 
@@ -18,11 +19,12 @@ const FACTOR_LABELS = {
 const pct = (v, digits = 0) =>
   v === null || v === undefined ? "-" : `${(v * 100).toFixed(digits)}%`;
 
-export default function FacultyView({ profile, result }) {
+export default function FacultyView() {
   const [cohort, setCohort] = useState({ state: "loading", data: null });
   const [fairness, setFairness] = useState({ state: "loading", data: null });
   const [aiSummary, setAiSummary] = useState(null); // { text } | { error }
   const [aiBusy, setAiBusy] = useState(false);
+  const [followedUp, setFollowedUp] = useState(() => new Set());
 
   const summariseWithAi = async () => {
     const cfg = loadByokConfig();
@@ -76,9 +78,25 @@ export default function FacultyView({ profile, result }) {
     () => summariseFairnessSlices(fairness.data?.slices ?? []),
     [fairness.data]
   );
-  const weakest = useMemo(() => weakestProfileConcepts(profile), [profile]);
-  const notes = useMemo(() => supportNotes(profile), [profile]);
-  const bindingGate = result?.gatesApplied?.[0] ?? null;
+
+  // Synthetic intervention cases are built from the seeded demo students.
+  // They never read or write the active profile.
+  const cases = useMemo(
+    () =>
+      PERSONAS.map((persona) => {
+        const proposal = proposeIntervention(persona);
+        return {
+          id: persona.personaId,
+          name: persona.name,
+          stream: persona.stream,
+          year: persona.year,
+          signal: supportSignal(persona),
+          proposal,
+          followUp: simulateFollowUp(persona, proposal),
+        };
+      }),
+    []
+  );
 
   const importanceRows = useMemo(() => {
     const imp = cohort.data?.feature_importances ?? {};
@@ -98,21 +116,59 @@ export default function FacultyView({ profile, result }) {
 
       <div className="faculty-student">
         <h3 className="fit-title" style={{ marginTop: 0 }}>
-          Starting point: {profile.name.split(" ")[0]}&apos;s current map
+          Intervention simulator: synthetic students only
         </h3>
         <p className="adm-sub">
-          Readiness {result.index}/100 for {result.targetLabel}
-          {bindingGate ? `, held back by: ${bindingGate.message}` : ", no gates binding right now"}.
-          Weakest topics right now:{" "}
-          <strong>{weakest.map((c) => `${c.label} (${c.mastery})`).join(" · ")}</strong>.
+          Each case is built from a seeded demo profile. The proposal is never applied automatically,
+          and the follow-up is a simulation. Nothing here reads or changes your personal profile.
         </p>
-        {notes.length > 0 && (
-          <ul className="support-notes">
-            {notes.map((n) => (
-              <li key={n}>{n}</li>
-            ))}
-          </ul>
-        )}
+        {cases.map((row) => {
+          const after = followedUp.has(row.id);
+          const shown = after ? row.followUp.signal : row.signal;
+          return (
+            <div className="case-card" key={row.id}>
+              <div className="case-head">
+                <strong>{row.name} (synthetic)</strong>
+                <span className={`intel-badge ${shown.level === "high" ? "failed" : ""}`}>
+                  Signal: {shown.level}
+                </span>
+              </div>
+              <p className="adm-note">
+                Year {row.year} · {row.stream}. Support signal is a prompt for a conversation, not a label.
+              </p>
+              <ul className="support-notes">
+                {shown.reasons.map((reason) => (
+                  <li key={reason.measure}>
+                    <strong>{reason.measure}: {reason.value}</strong> · {reason.why}
+                  </li>
+                ))}
+              </ul>
+              {row.proposal ? (
+                <div className="case-proposal">
+                  <p className="adm-note">
+                    Proposed: <strong>{row.proposal.label}</strong>. {row.proposal.detail}
+                  </p>
+                  {!after ? (
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      onClick={() => setFollowedUp((prev) => new Set(prev).add(row.id))}
+                    >
+                      Simulate follow-up
+                    </button>
+                  ) : (
+                    <p className="adm-note" aria-live="polite">
+                      Simulated after four weeks: signal is now <strong>{row.followUp.signal.level}</strong>.
+                      The original demo record was not changed.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="adm-note">No support signal in this synthetic case. No intervention proposed.</p>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       <div className="risk-panel">

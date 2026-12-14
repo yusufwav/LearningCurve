@@ -18,7 +18,7 @@ import { CERTS_BY_TARGET, certsForTarget, readinessForCert } from "../src/lib/ce
 import { MILESTONES, evaluateMilestones, layoutMilestones } from "../src/lib/knowledgeGraph.js";
 import { computeDeliveryMetrics, describeDelivery } from "../src/lib/voiceMetrics.js";
 import { generateCareerPath, placementScenarios } from "../src/lib/careerPath.js";
-import { summariseFairnessSlices, supportNotes, weakestProfileConcepts } from "../src/lib/faculty.js";
+import { proposeIntervention, simulateFollowUp, summariseFairnessSlices, supportNotes, supportSignal, weakestProfileConcepts } from "../src/lib/faculty.js";
 import { REGIONS as JOB_REGIONS, SYNTHETIC_JOBS, fitForJob, inferJobSkills, jobDotPosition, projectGeo, regionForLocation } from "../src/lib/jobs.js";
 import { INDIA_OUTLINE_PATH, INDIA_VIEWBOX, INDIA_ZONE_BBOX, INDIA_ZONE_PATHS } from "../src/lib/indiaZones.js";
 
@@ -276,6 +276,21 @@ check("fairness: gender pair labelled + gap ~0 pts", fairness.gender.length === 
 check("fairness: course ranges summarised", fairness.courseCount === 2 && Math.abs(fairness.courseRecall.min - 0.867) < 1e-9 && fairness.courseRecall.max === 1);
 check("weakestProfileConcepts: Priya -> ML, SQL, DSA", weakestProfileConcepts(priya).map((c) => c.conceptId).join(",") === "ml-basics,sql,dsa");
 check("supportNotes: Priya attendance+arrears flagged", supportNotes(priya).length === 2 && supportNotes(arjun).length === 0);
+
+// Faculty intervention simulator
+const priyaSignal = supportSignal(priya);
+check("supportSignal: Priya raises high with named measures",
+  priyaSignal.level === "high" && priyaSignal.reasons.some((r) => r.measure === "Attendance" && r.value === "58%"));
+const priyaProposal = proposeIntervention(priya);
+check("intervention proposal names an action and a measure",
+  priyaProposal.label === "Attendance recovery plan" && priyaProposal.measure === "attendance" && priyaProposal.change === 15);
+const followUp = simulateFollowUp(priya, priyaProposal);
+check("simulated follow-up improves the signal without mutating the demo record",
+  priya.attendance === 58 && followUp.profile.attendance === 73 &&
+  followUp.signal.level !== "high" && followUp.profile !== priya);
+check("a clean synthetic profile gets no proposal",
+  proposeIntervention({ attendance: 90, cgpa: 8, arrears: 0, studyHoursWeek: 10 }) === null);
+
 
 // Jobs explorer logic
 check("regionForLocation: cities map to zones, APAC -> remote", regionForLocation("Gurugram, Haryana") === "north" && regionForLocation("Pune, Maharashtra") === "deccan" && regionForLocation("APAC") === "remote" && regionForLocation("Kolkata, West Bengal") === "east");

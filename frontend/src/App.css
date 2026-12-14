@@ -528,7 +528,7 @@ html { scrollbar-color: #3d3d46 #000000; scrollbar-width: thin; }::-webkit-scrol
 .plan-weeks { font-size: 10pt; color: var(--text-muted); white-space: nowrap; }
 .plan-body .adm-note { margin: 4px 0 0; }
 .plan-action { margin: 6px 0 4px; font-size: 10pt; color: var(--text-secondary); line-height: 1.5; }
-.plan-detail { margin-top: 6px; }.plan-detail summary { font-size: 9pt; color: var(--text-muted); cursor: pointer; }.plan-sources { list-style: none; margin: 6px 0 0; padding: 0; font-size: 9pt; }.plan-sources li { margin: 3px 0; }
+.plan-detail { margin-top: 6px; }.plan-detail summary { font-size: 9pt; color: var(--text-muted); cursor: pointer; }.plan-sources { list-style: none; margin: 6px 0 0; padding: 0; font-size: 9pt; }.plan-sources li { margin: 3px 0; }.case-card { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-top: 12px; }.case-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }.case-proposal { margin-top: 8px; }
 .text-link { background: none; border: none; padding: 0; font: inherit; font-size: 10pt; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 .intel-next { display: flex; align-items: center; justify-content: space-between; gap: 16px; border: 1px solid var(--border-strong); border-radius: 14px; padding: 14px 16px; background: var(--surface-elevated); flex-wrap: wrap; }
 .intel-next-label { margin: 4px 0; font-size: 10pt; color: var(--text); }
