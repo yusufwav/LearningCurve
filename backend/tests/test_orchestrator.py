@@ -187,6 +187,94 @@ class TestOrchestrator(unittest.TestCase):
         self.assertEqual(orchestrator.detect_target("Prepare for SSC CGL", "sde"), "govt")
         self.assertEqual(orchestrator.detect_target("become an SDE intern", "sde"), "sde")
 
+    def test_career_request_selects_career_tools_and_skips_admission(self):
+        result = self.run_goal()
+        planner = result["planner"]
+        self.assertEqual(planner["workflow"], "career_readiness")
+        self.assertEqual(planner["mode"], "rule_based")
+        self.assertIn("generate_learning_plan", planner["selected_tools"])
+        self.assertNotIn("check_academic_profile", planner["selected_tools"])
+        self.assertIsNone(result["academic_check"])
+        self.assertEqual(result["verification"]["status"], "passed")
+
+    def test_admission_request_skips_career_and_interview_tools(self):
+        result = self.run_goal(goal="Am I eligible for this programme?")
+        planner = result["planner"]
+        self.assertEqual(planner["workflow"], "admission_readiness")
+        self.assertEqual(planner["selected_tools"], ["get_student_snapshot", "check_academic_profile"])
+        self.assertNotIn("search_career_requirements", planner["selected_tools"])
+        self.assertNotIn("create_practice_activity", planner["selected_tools"])
+        self.assertIsNone(result["match"])
+        self.assertEqual(result["academic_check"]["eligibility"], "not_evaluated")
+        self.assertEqual(result["verification"]["status"], "passed")
+
+    def test_interview_request_skips_plan_and_admission(self):
+        result = self.run_goal(goal="Help me prepare for a junior Python developer interview")
+        planner = result["planner"]
+        self.assertEqual(planner["workflow"], "interview_prep")
+        self.assertIn("create_practice_activity", planner["selected_tools"])
+        self.assertNotIn("generate_learning_plan", planner["selected_tools"])
+        self.assertNotIn("check_academic_profile", planner["selected_tools"])
+        self.assertIsNone(result["plan"])
+        self.assertEqual(result["verification"]["status"], "passed")
+
+    def test_ambiguous_goal_takes_the_smallest_safe_path(self):
+        result = self.run_goal(goal="hello there", resume_text="")
+        planner = result["planner"]
+        self.assertEqual(planner["workflow"], "general_readiness")
+        self.assertEqual(planner["selected_tools"], ["get_student_snapshot", "search_career_requirements"])
+        self.assertEqual(result["gaps"], [])
+        self.assertIsNone(result["plan"])
+        self.assertEqual(result["verification"]["status"], "passed")
+
+    def test_planner_rejects_unknown_tool_ids(self):
+        plan, error = orchestrator._validate_plan(
+            {"workflow": "career_readiness",
+             "tools": ["get_student_snapshot", "run_arbitrary_code"]},
+            "",
+        )
+        self.assertIsNone(plan)
+        self.assertIn("unknown tool", error)
+
+    def test_planner_rejects_duplicate_and_broken_order(self):
+        duplicate, error = orchestrator._validate_plan(
+            {"workflow": "career_readiness",
+             "tools": ["get_student_snapshot", "get_student_snapshot"]},
+            "",
+        )
+        self.assertIsNone(duplicate)
+        self.assertIn("duplicate", error)
+        broken, order_error = orchestrator._validate_plan(
+            {"workflow": "career_readiness",
+             "tools": ["get_student_snapshot", "calculate_skill_gaps",
+                       "search_career_requirements", "generate_learning_plan"]},
+            "",
+        )
+        self.assertIsNone(broken)
+        self.assertIn("dependency", order_error)
+
+    def test_provider_failure_falls_back_to_rules(self):
+        original = orchestrator.llm_chat
+        orchestrator.llm_chat = lambda *a, **k: "this is not a plan"
+        try:
+            result = orchestrator.run_orchestration(
+                profile=PRIYA, goal="I want to become a machine learning engineer",
+                target="sde", hours=6, resume_text="Python and SQL",
+                api_key="test-key", model="test/model",
+            )
+        finally:
+            orchestrator.llm_chat = original
+        self.assertEqual(result["planner"]["mode"], "rule_based_fallback")
+        self.assertTrue(result["planner"]["fallback_reason"])
+        self.assertEqual(result["verification"]["status"], "passed")
+        self.assertNotIn("LLM-planned", result["planner"]["note"])
+
+    def test_tool_registry_cannot_be_changed_by_tool_output(self):
+        before = json.loads(json.dumps(orchestrator.TOOL_REGISTRY))
+        self.run_goal()
+        self.assertEqual(orchestrator.TOOL_REGISTRY, before)
+        self.assertTrue(set(orchestrator.TOOL_REGISTRY) == set(orchestrator.ALLOWED_TOOLS))
+
     def base_payload(self):
         return json.loads(json.dumps(self.run_goal()))
 
@@ -284,6 +372,17 @@ class TestOrchestrator(unittest.TestCase):
 
     def test_verifier_accepts_legitimate_empty_result(self):
         payload = {
+            "planner": {
+                "mode": "rule_based",
+                "workflow": "career_readiness",
+                "selected_tools": [
+                    "get_student_snapshot",
+                    "search_career_requirements",
+                    "calculate_skill_gaps",
+                    "generate_learning_plan",
+                ],
+                "note": "No model key was used. Intent and tools were selected by deterministic rules.",
+            },
             "tool_trace": [
                 {"tool": "get_student_snapshot", "status": "success"},
                 {"tool": "search_career_requirements", "status": "success"},

@@ -1,6 +1,8 @@
 # LearningCurve architecture (foundation)
 
-The house slab. Features are rooms built on top — none exist yet beyond placeholders.
+The house slab, plus the Intelligence orchestrator built on it. Delivered
+features are listed in the README and the Progress log; this file describes the
+shared contracts they rely on.
 
 ## Tree
 
@@ -41,6 +43,40 @@ Every feature reads/writes this shape. Personal profiles use `learningcurve-prof
 - Role weights come from `TARGETS[targetKey].weights`.
 - **Gates** (exported in `GATES`): arrears ≥ 2 or CGPA < 6.0 caps index at 55; communication < 40 caps client-facing targets at 65. Binding gates are listed with messages — a strong interview score cannot buy past an eligibility floor, mirroring real placement screening.
 - Pure function: same profile + target always yields the same result. Testable in isolation.
+
+## Intelligence orchestrator (registry planner)
+
+`POST /orchestrate` is stateless. The browser sends a sanitized snapshot; the
+backend plans, executes and verifies, then returns proposed changes for the
+student to confirm.
+
+- **Registry.** `backend/orchestrator.py` defines eight tools, each with a
+  description, inputs, output schema, permission class (`read` or
+  `propose_write`), dependencies and timeout. `ALLOWED_TOOLS` is derived from
+  this table, so a tool cannot be planned without being registered.
+- **Planner modes.** `llm_planned` (provider chose tool IDs from the registry),
+  `rule_based` (no key), `rule_based_fallback` (the provider failed or returned
+  an invalid plan). The UI prints the mode; a fallback is never labelled
+  AI-planned.
+- **Validation before execution.** Unknown tool IDs, duplicates, missing
+  mandatory tools, tools outside the chosen workflow, resume analysis without
+  resume text, and broken dependency order are rejected. A rejected plan runs
+  nothing; the rule-based plan takes over.
+- **Workflows.** `career_readiness` (snapshot, requirements, gaps, plan;
+  optional resume, practice, claim proposal), `admission_readiness` (snapshot
+  and academic profile check only, no eligibility verdict), `interview_prep`
+  (snapshot, requirements, gaps, practice), `resume_review` (snapshot, quoted
+  claims, optional proposal), `general_readiness` (snapshot, optional
+  requirements) for ambiguous goals.
+- **Limits.** At most 8 calls, a 30s total budget and per-tool timeouts. A
+  failed dependency is recorded as a skipped step; it is never silently
+  replaced.
+- **Writes.** No tool writes profile state. Resume claims are returned as
+  proposals with `requires_confirmation: true`; the browser applies them only
+  after the student clicks.
+- **Verifier.** Checks are scoped to the selected workflow, so an admission run
+  is not failed for lacking a career plan, and a career run still fails if its
+  mandatory tools or scores are missing.
 
 ## How the 7 SVC features plug in later
 

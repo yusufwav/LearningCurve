@@ -86,6 +86,7 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
 
   const result = run.result;
   const verification = result?.verification ?? {};
+  const planner = result?.planner;
   const match = result?.match;
   const requirements = result?.requirements;
   const plan = result?.plan;
@@ -177,6 +178,43 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
             </div>
           )}
 
+          {planner && (
+            <div className="planner-block">
+              <div className="planner-head">
+                <span className="control-label">Planner</span>
+                <span className={`intel-badge ${planner.mode === "llm_planned" ? "ai" : ""}`}>
+                  {planner.mode === "llm_planned"
+                    ? "LLM-planned (validated)"
+                    : planner.mode === "rule_based_fallback"
+                      ? "Rule-based fallback"
+                      : "Rule-based planner"}
+                </span>
+                <span className="intel-badge">{planner.workflow?.replaceAll("_", " ")}</span>
+              </div>
+              <p className="adm-note">{planner.note}</p>
+              {planner.fallback_reason && (
+                <p className="adm-note">Rejected plan reason: {planner.fallback_reason}</p>
+              )}
+              <div className="req-chips">
+                {(planner.selected_tools ?? []).map((tool) => (
+                  <span key={tool} className="intel-chip">{tool.replaceAll("_", " ")}</span>
+                ))}
+              </div>
+              {(planner.skipped ?? []).length > 0 && (
+                <details className="intel-refs">
+                  <summary>Skipped capabilities ({planner.skipped.length})</summary>
+                  <ul>
+                    {planner.skipped.map((row) => (
+                      <li key={row.tool}>
+                        {String(row.tool).replaceAll("_", " ")} · {row.reason}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </div>
+          )}
+
           {match && (
             <div className="match-head">
               <div>
@@ -190,8 +228,9 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
                 </p>
               </div>
               <div className="match-meta">
-                <span className={`intel-badge ${result.mode === "ai-assisted" ? "ai" : ""}`}>
-                  {result.mode === "ai-assisted" ? "Rule-based plan + AI note" : "Rule-based plan"}
+                <span className={`intel-badge ${planner?.mode === "llm_planned" || result.mode === "ai-assisted" ? "ai" : ""}`}>
+                  {planner?.mode === "llm_planned" ? "LLM-planned" : "Rule-based planner"}
+                  {result.mode === "ai-assisted" ? " + AI note" : ""}
                 </span>
                 <span className="intel-badge">{result.targetLabel}</span>
                 <span className={`intel-badge ${verification.status === "failed" ? "failed" : ""}`}>
@@ -209,6 +248,26 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
           <p className="intel-summary">{result.summary}</p>
           {result.coach_note && <p className="intel-coach">{result.coach_note}</p>}
           <p className="adm-note">{result.disclaimer}</p>
+
+          {result.academic_check && (
+            <div className="intel-req">
+              <h3 className="fit-title">Academic profile check</h3>
+              <p className="adm-note">
+                CGPA {result.academic_check.collected?.cgpa ?? "not given"} · backlogs{" "}
+                {result.academic_check.collected?.arrears ?? "not given"} · attendance{" "}
+                {result.academic_check.collected?.attendance ?? "not given"}%.
+                {" "}Eligibility: not evaluated.
+              </p>
+              {(result.academic_check.missing_inputs ?? []).length > 0 ? (
+                <p className="adm-note">
+                  Missing: {result.academic_check.missing_inputs.join(", ")}.
+                </p>
+              ) : (
+                <p className="adm-note">No missing profile inputs were detected.</p>
+              )}
+              <p className="adm-note">{result.academic_check.note}</p>
+            </div>
+          )}
 
           {diff && (
             <div className="intel-diff">
@@ -282,9 +341,10 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
             </div>
           )}
 
-          <div className="intel-gaps">
-            <h3 className="fit-title">Gaps and evidence</h3>
-            <ul className="gap-list">
+          {(result.gaps ?? []).length > 0 && (
+            <div className="intel-gaps">
+              <h3 className="fit-title">Gaps and evidence</h3>
+              <ul className="gap-list">
               {(result.gaps ?? []).map((gap) => (
                 <li key={gap.conceptId} className={`gap-row ${gap.status}`}>
                   <div className="gap-main">
@@ -314,6 +374,7 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
               ))}
             </ul>
           </div>
+          )}
 
           {plan && (
             <div className="intel-plan">
