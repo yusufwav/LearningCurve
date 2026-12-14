@@ -21,6 +21,14 @@ function formatDate(ms) {
   return new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
+function summaryCount(counts, label) {
+  if (!counts || !Object.keys(counts).length) return "";
+  const body = Object.entries(counts)
+    .map(([key, value]) => `${value} ${String(key).replaceAll("_", " ")}`)
+    .join(", ");
+  return label ? `${label}: ${body}.` : `${body}.`;
+}
+
 export default function IntelligenceView({ profile, setProfile, targetKey, onNavigate, onPracticeConcept }) {
   const [goal, setGoal] = useState(PRESETS[0]);
   const [hours, setHours] = useState("6");
@@ -253,12 +261,19 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
                 {requirements.listings_considered} real listings from a dated snapshot ({formatDate(Date.parse(requirements.retrieved_at))}).
                 {" "}{requirements.freshness} {requirements.scope_note}
               </p>
+              <p className="adm-note">
+                Sample: {requirements.scope}. {summaryCount(requirements.geography_counts)}
+                {" "}{summaryCount(requirements.seniority_counts, "seniority")}
+              </p>
               <div className="req-chips">
-                {(requirements.essential ?? []).map((req) => (
-                  <span key={req.conceptId} className="intel-chip essential">{req.label}</span>
+                {(requirements.required ?? []).map((req) => (
+                  <span key={req.conceptId} className="intel-chip essential">{req.label} · required</span>
                 ))}
                 {(requirements.preferred ?? []).map((req) => (
-                  <span key={req.conceptId} className="intel-chip">{req.label}</span>
+                  <span key={req.conceptId} className="intel-chip">{req.label} · preferred</span>
+                ))}
+                {(requirements.frequent ?? []).map((req) => (
+                  <span key={req.conceptId} className="intel-chip frequent">{req.label} · frequent</span>
                 ))}
               </div>
               {(requirements.baseline ?? []).length > 0 && (

@@ -48,10 +48,44 @@ class TestJobIntel(unittest.TestCase):
         self.assertTrue(all(row.get("url") for row in snapshot.get("listings", [])))
 
     def test_listing_requirements_keep_sources(self):
-        for row in self.reqs["essential"] + self.reqs["preferred"]:
-            self.assertEqual(row["sourceType"], "listing")
-            self.assertGreater(len(row["sources"]), 0)
-            self.assertTrue(all(src.get("url") for src in row["sources"]))
+        for group in ("required", "preferred", "frequent"):
+            for row in self.reqs[group]:
+                self.assertEqual(row["sourceType"], "listing")
+                self.assertGreater(len(row["sources"]), 0)
+                self.assertTrue(all(src.get("url") for src in row["sources"]))
+
+    def test_requirement_labels_distinguish_explicit_from_frequent(self):
+        expected = {"required": "explicit_required",
+                    "preferred": "explicit_preferred",
+                    "frequent": "frequently_mentioned"}
+        for group, classification in expected.items():
+            for row in self.reqs[group]:
+                self.assertEqual(row["requirement"], group)
+                self.assertEqual(row["classification"], classification)
+                self.assertLessEqual(row["share"], 1.0)
+        self.assertTrue(any(r.get("classification") == "explicit_required" for r in self.reqs["required"])
+                        or self.reqs["required"] == [])
+
+    def test_senior_titles_are_separated_from_the_sample(self):
+        pool, kind, _, stats = job_intel.select_sample("ml-engineer")
+        self.assertIn(kind, {"india", "international_fallback", "mixed_fallback", "insufficient"})
+        self.assertGreaterEqual(stats["excluded_senior"], 0)
+        self.assertTrue(all(row.get("seniority") != "senior" for row in pool))
+
+    def test_scope_reports_counts_instead_of_hiding_geography(self):
+        self.assertEqual(self.reqs["market"], "India")
+        self.assertIn(self.reqs["scope_kind"],
+                      {"india", "international_fallback", "mixed_fallback", "insufficient"})
+        self.assertIn("india_based", self.reqs["geography_counts"])
+        self.assertEqual(sum(self.reqs["geography_counts"].values()), self.reqs["listings_considered"])
+
+    def test_audit_snapshot_matches_listings(self):
+        audit = job_intel.audit_snapshot()
+        snapshot = job_intel.load_snapshot()
+        self.assertEqual(audit["count"], len(snapshot.get("listings", [])))
+        self.assertEqual(sum(audit["by_geography"].values()), audit["count"])
+        self.assertEqual(sum(audit["by_seniority"].values()), audit["count"])
+        self.assertEqual(audit["senior_titles_not_classified_senior"], [])
 
     def test_baselines_are_labelled_assumptions(self):
         for row in self.reqs["baseline"]:
@@ -100,7 +134,8 @@ class TestOrchestrator(unittest.TestCase):
         self.assertTrue(result["verification"]["ok"], json.dumps(result["verification"], indent=1))
         self.assertIsNotNone(result["plan"])
         self.assertIsNotNone(result["practice"])
-        self.assertGreater(len(result["requirements"]["essential"]), 0)
+        self.assertGreater(len(result["requirements"]["required"])
+                           + len(result["requirements"]["frequent"]), 0)
 
     def test_claim_is_never_mastery(self):
         result = self.run_goal()
@@ -155,7 +190,7 @@ class TestOrchestrator(unittest.TestCase):
 
     def test_verifier_rejects_empty_sources(self):
         payload = self.base_payload()
-        listing = payload["requirements"]["essential"][0]
+        listing = (payload["requirements"]["required"] or payload["requirements"]["frequent"])[0]
         listing["sources"] = []
         verification = orchestrator._verifier(payload)
         self.assertEqual(verification["status"], "failed")
@@ -164,10 +199,21 @@ class TestOrchestrator(unittest.TestCase):
 
     def test_verifier_rejects_invalid_source_url(self):
         payload = self.base_payload()
-        payload["requirements"]["essential"][0]["sources"][0]["url"] = "javascript:alert(1)"
+        listing = (payload["requirements"]["required"] or payload["requirements"]["frequent"])[0]
+        listing["sources"][0]["url"] = "javascript:alert(1)"
         verification = orchestrator._verifier(payload)
         self.assertEqual(verification["status"], "failed")
         self.assertTrue(any("source 1 is valid" in c["check"] and not c["passed"]
+                            for c in verification["checks"]))
+
+    def test_verifier_rejects_frequency_dressed_up_as_required(self):
+        payload = self.base_payload()
+        listing = (payload["requirements"]["required"] or payload["requirements"]["frequent"])[0]
+        listing["classification"] = "explicit_required"
+        listing["requirement"] = "frequent"
+        verification = orchestrator._verifier(payload)
+        self.assertEqual(verification["status"], "failed")
+        self.assertTrue(any("keeps its label class" in c["check"] and not c["passed"]
                             for c in verification["checks"]))
 
     def test_verifier_rejects_unlabelled_plan_step(self):
@@ -221,8 +267,9 @@ class TestOrchestrator(unittest.TestCase):
             "snapshot": {"concepts": {cid: {"mastery": 50, "attempts": 0, "confidence": 0.5}
                                        for cid in orchestrator.CONCEPT_IDS}},
             "requirements": {
-                "essential": [], "preferred": [], "baseline": [],
+                "required": [], "preferred": [], "frequent": [], "baseline": [],
                 "retrieved_at": "2026-12-13T10:00:00+00:00",
+                "scope": "India-based and India-eligible remote roles",
                 "scope_note": "India-based entry-level sample; no matching listings in this dated snapshot.",
                 "result_status": "no_results",
             },

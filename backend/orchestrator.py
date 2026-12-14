@@ -245,13 +245,15 @@ def validate_output(name: str, out: Any) -> tuple[bool, str]:
                 return False, "claim has an unknown evidence status"
         return True, ""
     if name == "search_career_requirements":
-        for group in ("essential", "preferred", "baseline"):
+        for group in ("required", "preferred", "frequent", "baseline"):
             if not isinstance(out.get(group), list):
                 return False, f"{group} must be a list"
         if not _is_int(out.get("listings_considered")) or out["listings_considered"] < 0:
             return False, "listings_considered must be a non-negative integer"
         if not _valid_retrieved_at(out.get("retrieved_at")):
             return False, "retrieved_at must be an ISO timestamp"
+        if not isinstance(out.get("scope"), str) or not out["scope"].strip():
+            return False, "scope must state which listing sample was used"
         return True, ""
     if name == "calculate_skill_gaps":
         if not _is_num(out.get("score")) or not 0 <= out["score"] <= 100:
@@ -378,7 +380,8 @@ def tool_resume_claims(snapshot: dict, resume_text: str, api_key: str = "", mode
 def tool_requirements(target: str) -> dict:
     reqs = job_intel.requirements_for(target)
     reqs["freshness"] = job_intel.freshness_note(reqs)
-    reqs["result_status"] = "requirements_found" if (reqs["essential"] or reqs["preferred"]) else "no_results"
+    reqs["result_status"] = ("requirements_found"
+                             if (reqs["required"] or reqs["preferred"] or reqs["frequent"]) else "no_results")
     if reqs["result_status"] == "no_results":
         reqs["note"] = ("No listing-derived requirements matched this target in the dated sample. "
                         "Only labelled platform baselines remain; do not read this as market demand.")
@@ -474,18 +477,26 @@ def _verifier(payload: dict, workflow: str = "career_readiness") -> dict:
     if not isinstance(reqs, dict):
         add("requirements object present", False)
     else:
-        for group in ("essential", "preferred", "baseline"):
+        for group in ("required", "preferred", "frequent", "baseline"):
             add(f"requirements.{group} is a list", isinstance(reqs.get(group), list))
         add("requirements carry a retrieval timestamp", _valid_retrieved_at(reqs.get("retrieved_at")))
         scope_note = reqs.get("scope_note")
         add("requirements state their market scope", isinstance(scope_note, str) and len(scope_note) >= 20)
-        listing_reqs = [r for g in ("essential", "preferred") for r in (reqs.get(g) or []) if isinstance(r, dict)]
+        add("requirements state which sample was used", isinstance(reqs.get("scope"), str) and bool(reqs["scope"].strip()))
+        listing_reqs = [r for g in ("required", "preferred", "frequent")
+                        for r in (reqs.get(g) or []) if isinstance(r, dict)]
         if not listing_reqs:
             add("empty requirement set is explicit", reqs.get("result_status") == "no_results", "error",
                 f"result_status={reqs.get('result_status')}")
+        expected_label = {"required": "explicit_required", "preferred": "explicit_preferred",
+                          "frequent": "frequently_mentioned"}
         for row in listing_reqs:
             label = row.get("conceptId")
             add(f"requirement concept known: {label}", label in CONCEPT_IDS)
+            group = row.get("requirement")
+            add(f"requirement {label} keeps its label class",
+                row.get("classification") == expected_label.get(group),
+                "error", f"classification={row.get('classification')}")
             if row.get("sourceType") == "listing":
                 sources = row.get("sources")
                 add(f"requirement {label} has source listings", isinstance(sources, list) and len(sources) > 0)
@@ -517,8 +528,9 @@ def _verifier(payload: dict, workflow: str = "career_readiness") -> dict:
             add(f"gap {label} has explicit mastery/goal",
                 _in_range(row.get("mastery")) and _in_range(row.get("goal")))
             req_group = row.get("requirement")
-            add(f"gap {label} names its requirement group", req_group in {"essential", "preferred", "baseline"})
-            if row.get("sourceType") == "listing" and req_group in {"essential", "preferred"}:
+            add(f"gap {label} names its requirement group",
+                req_group in {"required", "preferred", "frequent", "baseline"})
+            if row.get("sourceType") == "listing" and req_group in {"required", "preferred", "frequent"}:
                 sources = row.get("sources")
                 add(f"gap {label} keeps its source listings", isinstance(sources, list) and len(sources) > 0)
                 if isinstance(sources, list):
@@ -557,7 +569,7 @@ def _verifier(payload: dict, workflow: str = "career_readiness") -> dict:
                 add(f"plan step {label} links to a real activity", step.get("tab") in PRACTICE_TABS)
                 requirement = step.get("requirement")
                 add(f"plan step {label} states why it is included",
-                    requirement in {"essential", "preferred", "baseline", "prerequisite"})
+                    requirement in {"required", "preferred", "frequent", "baseline", "prerequisite"})
                 if requirement != "prerequisite" and label not in gap_ids:
                     add(f"plan step {label} maps to a reported gap", False)
                 orders.append(step.get("order"))
@@ -711,7 +723,8 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
     requirements = call(
         "search_career_requirements",
         lambda: tool_requirements(target),
-        lambda out: f"{out['listings_considered']} listings, {len(out['essential'])} essential and {len(out['preferred'])} preferred requirements.",
+        lambda out: (f"{out['listings_considered']} listings, {len(out['required'])} explicitly required, "
+                     f"{len(out['preferred'])} explicitly preferred, {len(out['frequent'])} frequently mentioned."),
     )
     result["requirements"] = requirements
     result["requirements_status"] = (requirements or {}).get("result_status")
@@ -753,7 +766,7 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
     # Source references, deduped.
     seen = set()
     refs = []
-    for group in ("essential", "preferred"):
+    for group in ("required", "preferred", "frequent"):
         for req in (requirements or {}).get(group, []):
             for src in req.get("sources", []):
                 if src.get("url") and src["url"] not in seen:
@@ -771,20 +784,21 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
     if gaps is None:
         gap_sentence = "Gap analysis did not complete, so no gap or plan claim is made. "
     elif top_gap:
-        gap_sentence = f"The first essential gap is {top_gap['label']}. "
+        gap_sentence = f"The first gap is {top_gap['label']}. "
     else:
-        gap_sentence = "No essential gaps were detected in this evidence. "
+        gap_sentence = "No gaps were detected in this evidence. "
     step_sentence = (
         f"Start with {first_step['label']} (about {first_step['weeks']} week(s)); "
-        "it sits on the prerequisite chain for the essential gaps. "
+        "it sits on the prerequisite chain for the required gaps. "
         if first_step else ""
     )
     summary = (
         f"{snapshot['name']}, {coverage} for {result['targetLabel']}. "
         + gap_sentence
         + step_sentence
-        + f"{len(reqs.get('essential', []))} essential requirements came from {reqs.get('listings_considered', 0)} "
-          f"dated listings; {len(reqs.get('baseline', []))} are labelled platform baselines. "
+        + f"{len(reqs.get('required', []))} explicitly required and {len(reqs.get('frequent', []))} frequently "
+          f"mentioned skills came from {reqs.get('listings_considered', 0)} dated listings; "
+          f"{len(reqs.get('baseline', []))} are labelled platform baselines. "
         + f"Unknown evidence: {counts.get('unknown', 0)}."
     )
     result["summary"] = summary
@@ -806,7 +820,7 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
             "match": result["match"],
             "top_gap": top_gap["label"] if top_gap else None,
             "first_step": first_step["label"] if first_step else None,
-            "essential_sources": len(reqs.get("essential", [])),
+            "required_sources": len(reqs.get("required", [])),
             "listings": reqs.get("listings_considered", 0),
         }
         note = llm_chat(api_key, [

@@ -118,7 +118,23 @@ ACTIONS = {
     "ml-basics": ("Practise in Academics, then explain one model idea in Interview.", "academics"),
 }
 
-DENY_EVIDENCE = {"self_reported", "resume_claim", "credential_verified"}
+DENY_EVIDENCE = {"self_reported", "resume_claim"}
+
+# Requirement groups. A keyword frequency is never called mandatory: explicit
+# text cues decide "required" / "preferred"; frequency alone is "frequent".
+GROUPS = ("required", "preferred", "frequent", "baseline")
+WEIGHTS = {"required": 1.0, "preferred": 0.7, "frequent": 0.5, "baseline": 0.35}
+REQUIRED_CUE = re.compile(
+    r"\b(required|requirements?|must.have|proficien\w*|strong (?:knowledge|experience)|hands.on)\b", re.I)
+PREFERRED_CUE = re.compile(
+    r"\b(preferred|nice to have|good to have|bonus|a plus|advantage|familiarity)\b", re.I)
+SENIORITY_RANK = {"fresher": 0, "junior": 1, "mid": 2, "unknown": 3, "senior": 4}
+GEO_LABELS = {
+    "india_based": "India-based",
+    "india_eligible_remote": "Remote, open to India/APAC",
+    "international_only": "International only",
+}
+STALE_DAYS = 45
 
 
 def _norm(text: str) -> str:
@@ -152,66 +168,159 @@ def family_for(target: str) -> str:
     return target if target in FAMILY_PATTERNS else "sde"
 
 
+def _row_text(row: dict) -> str:
+    return " ".join([row.get("title", ""), row.get("description", ""), " ".join(row.get("tags") or [])])
+
+
+def _family_rows(target: str) -> tuple[list[dict], list[dict]]:
+    listings = load_snapshot().get("listings", [])
+    pattern = re.compile(FAMILY_PATTERNS[family_for(target)], re.I)
+    return listings, [row for row in listings if pattern.search(row.get("title", ""))]
+
+
+def select_sample(target: str) -> tuple[list[dict], str, str, dict]:
+    """Pick a non-senior, role-family sample. India first, then labelled fallback.
+
+    Senior titles are never used as the default benchmark. If the India-first
+    sample is too small, the fallback is explicit and international-only, not a
+    silent mix.
+    """
+    if target == "govt":
+        return [], "not_applicable", "Government exam preparation; job listings do not apply", {
+            "family_rows": 0, "excluded_senior": 0, "india_rows": 0, "india_based_rows": 0,
+            "international_remote_rows": 0, "pool": 0,
+        }
+    _, family_rows = _family_rows(target)
+    non_senior = [row for row in family_rows if row.get("seniority") != "senior"]
+    india = [row for row in non_senior
+             if row.get("geography") in ("india_based", "india_eligible_remote")]
+    india_based = sum(1 for row in india if row.get("geography") == "india_based")
+    international_remote = [row for row in non_senior
+                            if row.get("geography") == "international_only"
+                            and row.get("work_arrangement") == "remote"]
+    if len(india) >= 3:
+        pool, kind = india, "india"
+        label = ("India-based roles" if india_based == len(india)
+                 else f"{india_based} India-based and {len(india) - india_based} India-eligible remote roles")
+    elif len(international_remote) >= 3:
+        pool, kind = international_remote, "international_fallback"
+        label = "International remote roles (fallback: no India-specific sample)"
+    elif len(non_senior) >= 3:
+        pool, kind = non_senior, "mixed_fallback"
+        label = "Mixed-geography non-senior roles (fallback)"
+    else:
+        pool, kind = [], "insufficient"
+        label = "No non-senior role-family sample in the dated snapshot"
+
+    stats = {
+        "family_rows": len(family_rows),
+        "excluded_senior": sum(1 for row in family_rows if row.get("seniority") == "senior"),
+        "india_rows": len(india),
+        "india_based_rows": india_based,
+        "international_remote_rows": len(international_remote),
+        "pool": len(pool),
+    }
+    return pool, kind, label, stats
+
+
 @lru_cache(maxsize=8)
 def requirements_for(target: str) -> dict:
-    """Build source-backed requirement sets for one target from the snapshot."""
-    snapshot = load_snapshot()
-    listings = snapshot.get("listings", [])
-    family = family_for(target)
-    pattern = re.compile(FAMILY_PATTERNS[family], re.I)
-    pool = [row for row in listings if pattern.search(row.get("title", ""))]
-    scope = "role-family listings"
-    if len(pool) < 3:
-        pool = listings
-        scope = "all tech listings (role-family sample too small)"
+    """Build source-backed requirement sets for one target from the snapshot.
 
-    hit_counts: dict[str, int] = {}
-    sources: dict[str, list] = {}
+    "Required" is only used when listing text explicitly says so. A skill that
+    is merely common is labelled "frequent", never mandatory.
+    """
+    snapshot = load_snapshot()
+    pool, scope_kind, scope_label, stats = select_sample(target)
+    spec = BASELINE.get(target) or BASELINE["sde"]
+    goals = spec["goals"]
+
+    hits: dict[str, dict] = {}
     for row in pool:
-        text = " ".join([row.get("title", ""), row.get("description", ""), " ".join(row.get("tags") or [])])
+        text = _row_text(row)
         seen_in_listing = set()
-        for concept_id, spec in LEXICON.items():
-            for pat in spec["patterns"]:
-                m = re.search(pat, text, re.I)
-                if not m:
+        for concept_id, entry in LEXICON.items():
+            for pat in entry["patterns"]:
+                match = re.search(pat, text, re.I)
+                if not match:
                     continue
-                if concept_id not in seen_in_listing:
-                    hit_counts[concept_id] = hit_counts.get(concept_id, 0) + 1
-                    seen_in_listing.add(concept_id)
-                if len(sources.get(concept_id, [])) < 3:
-                    sources.setdefault(concept_id, []).append({
+                if concept_id in seen_in_listing:
+                    break
+                seen_in_listing.add(concept_id)
+                context = text[max(0, match.start() - 140):match.end() + 140].lower()
+                kind = ("explicit_required" if REQUIRED_CUE.search(context)
+                        else "explicit_preferred" if PREFERRED_CUE.search(context)
+                        else "mentioned")
+                bucket = hits.setdefault(concept_id, {
+                    "conceptId": concept_id,
+                    "label": entry["label"],
+                    "mentions": 0,
+                    "required": 0,
+                    "preferred": 0,
+                    "sources": [],
+                })
+                bucket["mentions"] += 1
+                if kind == "explicit_required":
+                    bucket["required"] += 1
+                elif kind == "explicit_preferred":
+                    bucket["preferred"] += 1
+                if len(bucket["sources"]) < 3:
+                    bucket["sources"].append({
                         "title": row.get("title", ""),
                         "company": row.get("company", ""),
                         "url": row.get("url", ""),
                         "location": row.get("location", ""),
-                        "snippet": _snippet(text, m.start(), m.end()),
+                        "source": row.get("source", ""),
+                        "geography": row.get("geography", ""),
+                        "seniority": row.get("seniority", ""),
+                        "snippet": _snippet(text, match.start(), match.end()),
+                        "classification": kind,
                     })
                 break
 
     n = max(1, len(pool))
-    ranked = sorted(hit_counts.items(), key=lambda kv: (-kv[1], kv[0]))
-    essential, preferred = [], []
-    for concept_id, count in ranked:
-        share = round(count / n, 3)
+    required, preferred, frequent, mentioned = [], [], [], []
+    req_min = max(1, math.ceil(0.15 * n))
+    for concept_id, item in hits.items():
+        share = round(item["mentions"] / n, 3)
         row = {
             "conceptId": concept_id,
-            "label": LEXICON[concept_id]["label"],
+            "label": item["label"],
             "share": share,
-            "mentions": count,
-            "listings": n,
-            "sources": sources.get(concept_id, []),
+            "mentions": item["mentions"],
+            "listings": len(pool),
+            "goal": goals.get(concept_id, 75),
+            "sources": item["sources"],
             "sourceType": "listing",
         }
-        if share >= 0.35 and len(essential) < 7:
-            row["requirement"] = "essential"
-            essential.append(row)
-        elif count >= 2 and len(preferred) < 6:
-            row["requirement"] = "preferred"
+        if item["required"] >= req_min:
+            row.update(requirement="required", classification="explicit_required",
+                       confidence=round(min(0.95, 0.55 + 0.4 * share), 2),
+                       evidence=f"{item['required']} listing(s) explicitly mark it required or must-have.")
+            required.append(row)
+        elif item["preferred"] >= 1:
+            row.update(requirement="preferred", classification="explicit_preferred",
+                       confidence=0.6,
+                       evidence=f"{item['preferred']} listing(s) explicitly mark it preferred or a plus.")
             preferred.append(row)
-    present = {r["conceptId"] for r in essential + preferred}
+        elif share >= 0.35:
+            row.update(requirement="frequent", classification="frequently_mentioned",
+                       confidence=round(0.35 + 0.4 * share, 2),
+                       evidence=f"Mentioned in {item['mentions']} of {n} listings; no explicit requirement wording.")
+            frequent.append(row)
+        elif item["mentions"] >= 2:
+            row.update(requirement="mentioned", classification="mentioned", confidence=0.3,
+                       evidence=f"Mentioned in {item['mentions']} listings; too rare to rank.")
+            mentioned.append(row)
+
+    for group, cap in ((required, 7), (preferred, 4), (frequent, 5), (mentioned, 8)):
+        group.sort(key=lambda r: (-r["mentions"], r["label"]))
+        del group[cap:]
+
+    # Baselines are product assumptions, never derived from a listing.
+    present = {r["conceptId"] for r in required + preferred + frequent}
     baseline = []
-    spec = BASELINE.get(target) or BASELINE["sde"]
-    for concept_id, goal in spec["goals"].items():
+    for concept_id, goal in goals.items():
         baseline.append({
             "conceptId": concept_id,
             "label": LEXICON.get(concept_id, {}).get("label", concept_id),
@@ -221,19 +330,52 @@ def requirements_for(target: str) -> dict:
             "note": "Not found in the listing sample; kept as a labelled platform baseline, not a market claim.",
             **({"inListingSample": True} if concept_id in present else {}),
         })
+
+    geo_counts = {geo: 0 for geo in GEO_LABELS}
+    for row in pool:
+        geo = row.get("geography") or "unknown"
+        geo_counts[geo] = geo_counts.get(geo, 0) + 1
+    seniority_counts = {}
+    for row in pool:
+        seniority_counts[row.get("seniority", "unknown")] = seniority_counts.get(row.get("seniority", "unknown"), 0) + 1
+
+    india_based = geo_counts.get("india_based", 0)
+    notes = [
+        "Labels come from listing wording: required/must-have is distinct from preferred, and keyword frequency alone is 'frequently mentioned'.",
+        "Senior-titled listings are excluded from requirement counts.",
+    ]
+    if india_based == 0:
+        notes.append("This dated sample contains 0 India-based listings; remote roles open to India/APAC are shown separately. "
+                     "Treat it as remote requirement vocabulary, not proof of India-based entry-level demand.")
+    if scope_kind == "international_fallback":
+        notes.append("No India-specific role-family sample was large enough, so requirements come from international remote "
+                     "non-senior roles and are labelled as a fallback.")
+    if scope_kind == "not_applicable":
+        notes.append("This target is an exam track, not a job listing sample; only platform baselines apply.")
+    if scope_kind == "insufficient":
+        notes.append("No non-senior role-family listings were available; only platform baselines remain.")
+    if len(pool) < 5:
+        notes.append("The sample is small; frequencies are indicative only.")
+
     return {
         "target": target,
         "label": spec["label"],
-        "geography": "India-first, remote-friendly listings",
-        "scope": scope,
-        "listings_considered": n,
+        "market": "India",
+        "scope": scope_label,
+        "scope_kind": scope_kind,
+        "scope_note": " ".join(notes),
+        "listings_considered": len(pool),
+        "sample_size_warning": len(pool) < 5,
+        "sample_stats": stats,
+        "geography_counts": geo_counts,
+        "seniority_counts": seniority_counts,
         "retrieved_at": snapshot.get("retrieved_at"),
         "age_days": _age_days(snapshot.get("retrieved_at")),
         "method": "Deterministic lexicon extraction over dated listing text. Every requirement links to its source listing.",
-        "scope_note": "Snapshot of permitted remote job boards, not a live scrape or a claim about the whole market. "
-                      "Senior/mid postings are represented, so treat shares as requirement vocabulary, not entry-level demand.",
-        "essential": essential,
+        "required": required,
         "preferred": preferred,
+        "frequent": frequent,
+        "mentioned": mentioned,
         "baseline": baseline,
         "attribution": snapshot.get("attribution", ""),
         "errors": snapshot.get("errors", []),
@@ -257,10 +399,10 @@ def _evidence_status(concept: dict, goal: int) -> tuple[str, str]:
 def match_profile(target: str, concepts: dict) -> dict:
     reqs = requirements_for(target)
     merged: dict[str, dict] = {}
-    order = {"essential": 0, "preferred": 1, "baseline": 2}
-    for group, weight in (("essential", 1.0), ("preferred", 0.5), ("baseline", 0.35)):
+    order = {group: i for i, group in enumerate(GROUPS)}
+    for group in GROUPS:
+        weight = WEIGHTS[group]
         for req in reqs[group]:
-            concept = concepts.get(req["conceptId"], {})
             goal = max(int(req.get("goal") or 0), 75)
             existing = merged.get(req["conceptId"])
             if existing:
@@ -273,7 +415,6 @@ def match_profile(target: str, concepts: dict) -> dict:
                 "conceptId": req["conceptId"],
                 "label": req["label"],
                 "requirement": group,
-                "essential": group == "essential",
                 "goal": goal,
                 "sources": list(req.get("sources", [])),
                 "sourceType": req.get("sourceType"),
@@ -294,7 +435,6 @@ def match_profile(target: str, concepts: dict) -> dict:
             "conceptId": concept_id,
             "label": base["label"],
             "requirement": group,
-            "essential": group == "essential",
             "status": status,
             "mastery": int(concept.get("mastery") or 0),
             "goal": base["goal"],
@@ -309,6 +449,9 @@ def match_profile(target: str, concepts: dict) -> dict:
         "score": score,
         "counts": counts,
         "rows": rows,
+        "scope": reqs.get("scope"),
+        "scope_kind": reqs.get("scope_kind"),
+        "sample_stats": reqs.get("sample_stats"),
         "note": "This is evidence coverage against stated requirements, not a probability of being hired. "
                 "Missing evidence is shown as unknown, never as inability.",
     }
@@ -326,12 +469,12 @@ def _depth(concept_id: str, seen: set | None = None) -> int:
 def build_plan(target: str, concepts: dict, hours_per_week: float = 6.0) -> dict:
     match = match_profile(target, concepts)
     goals = {row["conceptId"]: row["goal"] for row in match["rows"]}
-    essential_ids = {
+    required_ids = {
         row["conceptId"] for row in match["rows"]
-        if row["requirement"] == "essential" and row["status"] in ("gap", "unknown")
+        if row["requirement"] == "required" and row["status"] in ("gap", "unknown")
     }
-    chain = set(essential_ids)
-    frontier = list(essential_ids)
+    chain = set(required_ids)
+    frontier = list(required_ids)
     while frontier:
         concept = frontier.pop()
         for prereq in PREREQS.get(concept, []):
@@ -359,7 +502,7 @@ def build_plan(target: str, concepts: dict, hours_per_week: float = 6.0) -> dict
             "weeks": weeks,
             "action": action,
             "tab": tab,
-            "why": ("Foundation an essential requirement depends on." if _depth(row["conceptId"]) == 0
+            "why": ("Foundation the required skills depend on." if _depth(row["conceptId"]) == 0
                     else "Prerequisite for a higher-level requirement in this target."),
             "depth": _depth(row["conceptId"]),
         })
@@ -387,7 +530,9 @@ def build_plan(target: str, concepts: dict, hours_per_week: float = 6.0) -> dict
             "why": "Unlocks a listed requirement through the prerequisite chain.",
             "depth": _depth(concept_id),
         })
-    steps.sort(key=lambda s: (s["conceptId"] not in chain, s["depth"], s["requirement"] != "essential", -s["gap"], s["label"]))
+    steps.sort(key=lambda s: (s["conceptId"] not in chain, s["depth"],
+                              GROUPS.index(s["requirement"]) if s["requirement"] in GROUPS else len(GROUPS),
+                              -s["gap"], s["label"]))
     for i, step in enumerate(steps, 1):
         step["order"] = i
     return {
@@ -404,7 +549,8 @@ def build_plan(target: str, concepts: dict, hours_per_week: float = 6.0) -> dict
 def practice_activity(target: str, concept_id: str | None = None, concepts: dict | None = None) -> dict:
     if not concept_id and concepts:
         match = match_profile(target, concepts)
-        candidates = [r for r in match["rows"] if r["status"] in ("gap", "unknown") and r["essential"]]
+        candidates = [r for r in match["rows"]
+                      if r["status"] in ("gap", "unknown") and r["requirement"] == "required"]
         if not candidates:
             candidates = [r for r in match["rows"] if r["status"] in ("gap", "unknown")]
         concept_id = candidates[0]["conceptId"] if candidates else (match["rows"][0]["conceptId"] if match["rows"] else "python")
@@ -420,6 +566,105 @@ def practice_activity(target: str, concept_id: str | None = None, concepts: dict
     }
 
 
+def _posted_age_days(value: str | None) -> int | None:
+    text = str(value or "").strip()
+    if not text:
+        return None
+    for fmt in ("%Y-%m-%d", "%Y-%m-%d %H:%M:%S", "%a, %d %b %Y %H:%M:%S %z"):
+        try:
+            then = dt.datetime.strptime(text[:len("Wed, 10 Dec 2025 08:00:00 +0000")], fmt)
+            break
+        except Exception:
+            continue
+    else:
+        return None
+    now = dt.datetime.now(then.tzinfo) if then.tzinfo else dt.datetime.now()
+    return max(0, (now - then).days)
+
+
+def audit_snapshot() -> dict:
+    """Machine-readable health check for the dated job snapshot.
+
+    This is an audit, not a market claim: it reports what was captured, which
+    buckets are empty, whether senior titles were separated, and how stale the
+    listings are.
+    """
+    snapshot = load_snapshot()
+    listings = snapshot.get("listings", [])
+    now_age = _age_days(snapshot.get("retrieved_at"))
+
+    def count(key: str) -> dict:
+        out: dict[str, int] = {}
+        for row in listings:
+            value = str(row.get(key) or "unknown")
+            out[value] = out.get(value, 0) + 1
+        return dict(sorted(out.items(), key=lambda kv: (-kv[1], kv[0])))
+
+    families = {}
+    for target in BASELINE:
+        _, family_rows = _family_rows(target)
+        families[target] = {
+            "family_rows": len(family_rows),
+            "geography": {
+                geo: sum(1 for r in family_rows if r.get("geography") == geo)
+                for geo in GEO_LABELS
+            },
+            "seniority": {
+                level: sum(1 for r in family_rows if r.get("seniority") == level)
+                for level in SENIORITY_RANK
+            },
+            "sample": select_sample(target)[1:],
+        }
+
+    ages = [_posted_age_days(row.get("date_posted")) for row in listings]
+    ages = [a for a in ages if a is not None]
+    freshness = {
+        "undated": sum(1 for row in listings if not row.get("date_posted")),
+        "within_7_days": sum(1 for a in ages if a <= 7),
+        "within_30_days": sum(1 for a in ages if a <= 30),
+        "older_than_45_days": sum(1 for a in ages if a > STALE_DAYS),
+    }
+
+    senior_titles = [
+        row.get("title", "") for row in listings
+        if re.search(r"\bsenior\b|\bsr\.?\b|\blead\b|principal|staff\b|director|head of",
+                     row.get("title", ""), re.I)
+        and row.get("seniority") != "senior"
+    ]
+
+    label_counts = {}
+    for target in BASELINE:
+        reqs = requirements_for(target)
+        label_counts[target] = {
+            "scope_kind": reqs["scope_kind"],
+            "listings_considered": reqs["listings_considered"],
+            **{group: len(reqs[group]) for group in GROUPS},
+            "explicit_required": sum(1 for r in reqs["required"] if r.get("classification") == "explicit_required"),
+            "explicit_preferred": sum(1 for r in reqs["preferred"] if r.get("classification") == "explicit_preferred"),
+            "frequently_mentioned": sum(1 for r in reqs["frequent"] if r.get("classification") == "frequently_mentioned"),
+        }
+
+    return {
+        "retrieved_at": snapshot.get("retrieved_at"),
+        "age_days": now_age,
+        "count": len(listings),
+        "errors": snapshot.get("errors", []),
+        "by_source": count("source"),
+        "by_geography": count("geography"),
+        "by_seniority": count("seniority"),
+        "by_arrangement": count("work_arrangement"),
+        "by_family": families,
+        "freshness": freshness,
+        "senior_titles_not_classified_senior": senior_titles,
+        "label_counts": label_counts,
+        "warnings": [
+            "No India-based listings captured; do not present remote vocabulary as India-based demand."
+            if count("geography").get("india_based", 0) == 0 else "",
+            f"{len(senior_titles)} senior-title listing(s) were not classified as senior." if senior_titles else "",
+        ],
+    }
+
+
 def freshness_note(reqs: dict) -> str:
     age = reqs.get("age_days")
     if age is None:
@@ -429,3 +674,29 @@ def freshness_note(reqs: dict) -> str:
     if age <= 30:
         return f"Snapshot is {age} days old; recheck listings before applying."
     return f"Snapshot is {age} days old and may be stale; refresh before relying on it."
+
+
+def main() -> None:
+    """Print a readable snapshot audit. Run: python job_intel.py"""
+    report = audit_snapshot()
+    print(f"snapshot: {report['retrieved_at']} ({report['age_days']} day(s) old), {report['count']} listings")
+    for key in ("by_source", "by_geography", "by_seniority", "by_arrangement", "freshness"):
+        print(f"{key}: {report[key]}")
+    print("errors:", report["errors"])
+    for target, data in report["by_family"].items():
+        kind, label, stats = data["sample"]
+        print(f"{target}: family={data['family_rows']} kind={kind} pool={stats['pool']} "
+              f"india={stats['india_rows']} senior_excluded={stats['excluded_senior']}  {label}")
+    print("label counts:")
+    for target, data in report["label_counts"].items():
+        print(" ", target, data)
+    for warning in [w for w in report["warnings"] if w]:
+        print("warning:", warning)
+    if report["senior_titles_not_classified_senior"]:
+        print("senior titles not classified as senior:")
+        for title in report["senior_titles_not_classified_senior"]:
+            print("  -", title)
+
+
+if __name__ == "__main__":
+    main()

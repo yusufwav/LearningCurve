@@ -509,6 +509,7 @@ html { scrollbar-color: #3d3d46 #000000; scrollbar-width: thin; }::-webkit-scrol
 .req-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .intel-chip { border: 1px solid var(--border-strong); border-radius: 999px; padding: 5px 10px; font-size: 10pt; color: var(--text-secondary); }
 .intel-chip.essential { border-color: var(--accent-border); color: var(--accent); background: var(--accent-soft); }
+.intel-chip.frequent { border-style: dashed; }
 .gap-row { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--surface); }
 .gap-row.gap { border-color: var(--gap-border); }
 .gap-main { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
