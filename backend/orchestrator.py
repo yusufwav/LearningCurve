@@ -21,8 +21,6 @@ import datetime as dt
 import json
 import re
 import time
-from concurrent.futures import ThreadPoolExecutor
-from concurrent.futures import TimeoutError as FutureTimeout
 from typing import Any
 
 import job_intel
@@ -1061,37 +1059,23 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
     }
 
     def call(name: str, fn, summary_builder):
+        # Tools run in-process under a measured deadline. Cancelling a future
+        # never stops a running thread, so the simplest reliable implementation
+        # is a direct call: every outbound provider call already has its own
+        # finite timeout, and anything that overruns its budget has its output
+        # discarded and recorded rather than leaving an orphan thread behind.
         t0 = time.perf_counter()
         timeout_s = TOOL_REGISTRY[name]["timeout_s"]
-        pool = ThreadPoolExecutor(max_workers=1)
-        try:
-            future = pool.submit(fn)
-            try:
-                out = future.result(timeout=timeout_s)
-            except FutureTimeout:
-                trace.append({
-                    "tool": name,
-                    "status": "timeout",
-                    "ms": int((time.perf_counter() - t0) * 1000),
-                    "summary": f"Exceeded the {timeout_s}s tool timeout.",
-                })
-                return None
-            ok, reason = validate_output(name, out)
-            if not ok:
-                trace.append({
-                    "tool": name,
-                    "status": "invalid_output",
-                    "ms": int((time.perf_counter() - t0) * 1000),
-                    "summary": f"Output failed its schema: {reason}"[:160],
-                })
-                return None
+        if (t0 - started) * 1000 > MAX_PLAN_MS:
             trace.append({
                 "tool": name,
-                "status": "success",
-                "ms": int((time.perf_counter() - t0) * 1000),
-                "summary": summary_builder(out),
+                "status": "timeout",
+                "ms": 0,
+                "summary": f"Exceeded the total {MAX_PLAN_MS // 1000}s orchestration budget.",
             })
-            return out
+            return None
+        try:
+            out = fn()
         except Exception as exc:
             trace.append({
                 "tool": name,
@@ -1100,8 +1084,31 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
                 "summary": f"{type(exc).__name__}: {exc}"[:160],
             })
             return None
-        finally:
-            pool.shutdown(wait=False, cancel_futures=True)
+        elapsed_ms = int((time.perf_counter() - t0) * 1000)
+        if elapsed_ms > timeout_s * 1000:
+            trace.append({
+                "tool": name,
+                "status": "timeout",
+                "ms": elapsed_ms,
+                "summary": f"Exceeded the {timeout_s}s tool timeout; output discarded.",
+            })
+            return None
+        ok, reason = validate_output(name, out)
+        if not ok:
+            trace.append({
+                "tool": name,
+                "status": "invalid_output",
+                "ms": elapsed_ms,
+                "summary": f"Output failed its schema: {reason}"[:160],
+            })
+            return None
+        trace.append({
+            "tool": name,
+            "status": "success",
+            "ms": elapsed_ms,
+            "summary": summary_builder(out),
+        })
+        return out
 
     def run_tool(name: str) -> None:
         if (time.perf_counter() - started) * 1000 > MAX_PLAN_MS:
