@@ -52,6 +52,13 @@ class TestCaptureJobs(unittest.TestCase):
         self.assertFalse(capture_jobs.relevant("Affiliate Marketing Manager"))
         self.assertTrue(capture_jobs.relevant("Machine Learning Engineer"))
 
+    def test_remotive_uses_the_explicit_eligible_location(self):
+        self.assertEqual(capture_jobs.remotive_geography("India")[0], "india_eligible_remote")
+        self.assertEqual(capture_jobs.remotive_geography("India, Philippines")[0], "india_eligible_remote")
+        self.assertEqual(capture_jobs.remotive_geography("USA Only")[0], "international_only")
+        self.assertEqual(capture_jobs.remotive_geography("Worldwide")[0], "remote_eligibility_unknown")
+        self.assertEqual(capture_jobs.remotive_geography("")[0], "remote_eligibility_unknown")
+
     def test_quota_buckets_do_not_crowd_out_india(self):
         self.assertIn("india_based", capture_jobs.QUOTAS)
         self.assertGreater(capture_jobs.QUOTAS["india_based"], 0)

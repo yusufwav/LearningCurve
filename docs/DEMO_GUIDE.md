@@ -114,10 +114,11 @@ active student profile is not read.
 ## Questions to expect
 
 **"Is the job data real?"**
-Yes, dated listings from Jobicy and Arbeitnow with URLs. The sample is thin for
-India: no India-based or explicitly India-eligible listings in the current
-snapshot, so the entry-level pool is reported as insufficient and only labelled
-platform baselines are shown. Remote does not by itself mean India-eligible.
+Yes, dated listings from Jobicy, Arbeitnow and Remotive with URLs. The sample is
+thin for India: no India-based or explicitly India-eligible listings in the
+current snapshot, so the entry-level pool is reported as insufficient and only
+labelled platform baselines are shown. Remote does not by itself mean
+India-eligible.
 
 **"Why is her readiness score so low?"**
 The score is gated coverage against fresher-appropriate requirements. The panel

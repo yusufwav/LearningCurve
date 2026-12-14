@@ -4,9 +4,12 @@ Why a snapshot: the orchestrator and career matching must cite stable sources
 with retrieval dates. Live scraping at request time is fragile and makes the
 demo non-reproducible. This script refreshes the committed snapshot.
 
-Sources (both free, no key, attribution kept):
+Sources (all free, no key, attribution kept):
   - Jobicy remote jobs API (https://jobicy.com/api/v2/remote-jobs)
   - Arbeitnow job board API (https://www.arbeitnow.com/api/job-board-api)
+  - Remotive public API (https://remotive.com/api/remote-jobs), which states
+    `candidate_required_location` per job and is the only source here that can
+    prove India eligibility explicitly.
 
 Independence rule: India-specific queries run first and each geography bucket
 has its own quota. Broad international results can never truncate the India
@@ -117,6 +120,19 @@ def geography_evidence(location, remote, source, eligible_countries=""):
     return job_intel.classify_geography(location, arrangement, source, eligible_countries)[1]
 
 
+def remotive_geography(candidate_required_location):
+    """Remotive states the eligible candidate location explicitly.
+
+    A remote role whose eligible-location field names India is India-eligible
+    remote, not India-based. Named other countries are international-only;
+    Worldwide/Anywhere alone stay unconfirmed.
+    """
+    required = str(candidate_required_location or "")
+    if INDIA.search(required):
+        return "india_eligible_remote", f"candidate location: {required[:60]}"
+    return job_intel.classify_geography(required, "remote", "Remotive")
+
+
 def arrangement_of(location, remote):
     text = f"{location} {remote}".lower()
     if "hybrid" in text:
@@ -200,6 +216,38 @@ def arbeitnow(page):
     return out
 
 
+def remotive(limit=400):
+    """Remotive's public API states the eligible candidate location per job."""
+    data = fetch_json(f"https://remotive.com/api/remote-jobs?limit={limit}")
+    out = []
+    for j in data.get("jobs", []):
+        title = clean(j.get("title"), 120)
+        if not relevant(title):
+            continue
+        required = clean(j.get("candidate_required_location"), 120)
+        geo, evidence = remotive_geography(required)
+        seniority, cue = seniority_of(title, clean(j.get("job_type"), 40),
+                                      clean(j.get("category"), 60))
+        out.append({
+            "id": f"remotive-{j.get('id')}",
+            "title": title,
+            "company": clean(j.get("company_name"), 120),
+            "location": required or "Remote",
+            "work_arrangement": "remote",
+            "geography": geo,
+            "geography_evidence": evidence,
+            "seniority": seniority,
+            "seniority_evidence": cue,
+            "url": j.get("url", ""),
+            "description": clean(j.get("description"), 5000),
+            "tags": [clean(t, 40) for t in (j.get("category"), j.get("job_type")) if t],
+            "date_posted": clean(j.get("publication_date"), 40)[:10],
+            "source": "Remotive",
+            "source_query": "all-active",
+        })
+    return out
+
+
 def main():
     retrieved = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     queries = [
@@ -224,6 +272,10 @@ def main():
             candidates.extend(arbeitnow(page))
         except Exception as exc:
             errors.append(f"arbeitnow:page-{page}: {type(exc).__name__}")
+    try:
+        candidates.extend(remotive())
+    except Exception as exc:
+        errors.append(f"remotive: {type(exc).__name__}")
 
     # Deduplicate before any truncation, keeping the first (India-first) copy.
     seen, rows = set(), []
@@ -263,8 +315,9 @@ def main():
         "schema_version": job_intel.SNAPSHOT_SCHEMA,
         "retrieved_at": retrieved,
         "market": "India",
-        "attribution": "Jobicy (https://jobicy.com) and Arbeitnow (https://www.arbeitnow.com). "
-                       "Listings link back to the original posting; this file is a dated demo snapshot.",
+        "attribution": "Jobicy (https://jobicy.com), Arbeitnow (https://www.arbeitnow.com) and "
+                       "Remotive (https://remotive.com). Listings link back to the original posting; "
+                       "this file is a dated demo snapshot.",
         "licence_note": "Listing text is quoted only for requirement extraction in this demo; "
                         "always apply on the original source.",
         "count": len(listings),
