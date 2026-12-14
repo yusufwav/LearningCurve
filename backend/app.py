@@ -13,9 +13,13 @@ import joblib
 import pandas as pd
 from fastapi import FastAPI, UploadFile, File, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 import orchestrator
+
+SUPPORTED_TARGETS = {"sde", "data-analyst", "ml-engineer", "it-services", "govt"}
+MAX_STUDENT_BYTES = 200_000
+MAX_EVIDENCE_RECORDS = 500
 
 ARTIFACTS = Path(__file__).parent / "artifacts"
 MODEL_PATH = ARTIFACTS / "model.joblib"
@@ -137,12 +141,66 @@ def _rate_ok(key: str, limit: int = 10, window: float = 60.0) -> bool:
     return True
 
 
+def _finite_or_none(value) -> bool:
+    if value is None:
+        return True
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    return value == value and value not in (float("inf"), float("-inf"))
+
+
+def _validate_student(student: dict) -> None:
+    """Bound and type-check the client snapshot. Missing stays missing."""
+    if not isinstance(student, dict):
+        raise ValueError("student must be an object")
+    concepts = student.get("concepts")
+    if not isinstance(concepts, dict):
+        raise ValueError("student.concepts is required")
+    unknown = [cid for cid in concepts if cid not in orchestrator.CONCEPT_IDS]
+    if unknown:
+        raise ValueError(f"unknown concept ids: {', '.join(sorted(unknown)[:3])}")
+    for cid, state in concepts.items():
+        if not isinstance(state, dict):
+            raise ValueError(f"concept {cid} must be an object")
+        for key in ("mastery", "attempts", "confidence"):
+            if key in state and not _finite_or_none(state[key]):
+                raise ValueError(f"concept {cid}.{key} must be a finite number or null")
+    evidence = student.get("evidence")
+    if evidence is not None:
+        if not isinstance(evidence, list):
+            raise ValueError("student.evidence must be a list")
+        if len(evidence) > MAX_EVIDENCE_RECORDS:
+            raise ValueError("student.evidence has too many records")
+        for entry in evidence:
+            if not isinstance(entry, dict):
+                raise ValueError("evidence entries must be objects")
+            etype = entry.get("type")
+            if etype is not None and etype not in orchestrator.EVIDENCE_TYPES:
+                raise ValueError(f"unknown evidence type '{etype}'")
+    if len(json.dumps(student)) > MAX_STUDENT_BYTES:
+        raise ValueError("student snapshot too large")
+
+
 class OrchestrateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
     student: dict
     goal: str = Field(..., min_length=3, max_length=800)
     target: str = "sde"
     available_hours_per_week: float = Field(6, ge=0.5, le=40)
-    resume_text: str = ""
+    resume_text: str = Field("", max_length=12000)
+
+    @field_validator("target")
+    @classmethod
+    def _known_target(cls, value: str) -> str:
+        if value not in SUPPORTED_TARGETS:
+            raise ValueError(f"unsupported target '{value}'")
+        return value
+
+    @model_validator(mode="after")
+    def _valid_student(self):
+        _validate_student(self.student)
+        return self
 
 
 @app.post("/orchestrate")
@@ -157,10 +215,6 @@ def orchestrate(req: OrchestrateRequest, request: Request):
     client = (request.client.host if request.client else "local") + "|orchestrate"
     if not _rate_ok(client):
         raise HTTPException(429, "Too many orchestration requests, wait a minute and retry.")
-    if len(json.dumps(req.student)) > 500_000:
-        raise HTTPException(413, "Student snapshot too large.")
-    if not isinstance(req.student.get("concepts"), dict):
-        raise HTTPException(422, "student.concepts is required")
     key = (os.environ.get("OPENROUTER_API_KEY") or "").strip()
     try:
         return orchestrator.run_orchestration(
@@ -305,15 +359,37 @@ def fairness_summary():
 
 
 class PlacementFeatures(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
     cgpa: float = Field(..., ge=0, le=10)
     internships: int = Field(..., ge=0, le=20)
     historyOfBacklogs: bool
-    stream: str
+    stream: str = Field(..., min_length=1, max_length=80)
+
+    @field_validator("stream")
+    @classmethod
+    def _known_stream(cls, value: str) -> str:
+        if _PLACEMENT_STREAMS and value not in _PLACEMENT_STREAMS:
+            raise ValueError(f"unsupported stream '{value}'")
+        return value
 
 
 class CounterfactualRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     base: PlacementFeatures
     changes: dict
+
+    @field_validator("changes")
+    @classmethod
+    def _allowed_changes(cls, value: dict) -> dict:
+        allowed = {"cgpa", "internships", "historyOfBacklogs", "stream"}
+        unknown = [key for key in value if key not in allowed]
+        if unknown:
+            raise ValueError(f"unsupported change fields: {', '.join(sorted(unknown)[:3])}")
+        if not value:
+            raise ValueError("changes must name at least one field")
+        return value
 
 
 def _placement_row(f: PlacementFeatures) -> pd.DataFrame:
@@ -360,11 +436,11 @@ def placement(f: PlacementFeatures):
         "drivers": drivers,
         "model_holdout_auc": _placement_metrics.get("holdout_auc"),
         "model_scope": {
-            "kind": "dataset-specific placement signal",
+            "kind": "historical dataset estimate",
             "dataset": "1,137 deduplicated Indian engineering placement records (4 features)",
             "auc_meaning": "Holdout AUC 0.872 on one institution-style dataset, not a validated employment probability.",
-            "appropriate_use": "Exploratory comparison for the Indian engineering context. Show as a signal, never as a chance of being hired.",
-            "limitations": "Narrow features (CGPA, internships, backlog history, stream) and one population; not validated elsewhere.",
+            "appropriate_use": "Exploratory comparison for the Indian engineering context. Show as a historical sample estimate, never as a chance of being hired.",
+            "limitations": "Narrow features (CGPA, internships, backlog history, stream) and one population; not validated elsewhere. This is not a hiring probability.",
         },
     }
 
@@ -473,7 +549,14 @@ def jobs(tag: str = ""):
 
 
 class RealStudentFeatures(BaseModel):
-    """UCI sem-1 schema for the real-data model (prediction point: end of sem 1)."""
+    """UCI sem-1 schema for the real-data model (prediction point: end of sem 1).
+
+    Tuition and scholarship are tri-state: `true`, `false` or `null`. Null means
+    the answer is unknown, which is not the same as `false`, so the endpoint
+    refuses to score rather than silently substituting a value.
+    """
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
     admission_grade: float = Field(..., ge=0, le=200)
     prev_qual_grade: float = Field(..., ge=0, le=200)
     sem1_approved: int = Field(..., ge=0, le=60)
@@ -483,8 +566,23 @@ class RealStudentFeatures(BaseModel):
     sem1_evaluations: int = Field(..., ge=0, le=100)
     sem1_without_evaluations: int = Field(..., ge=0, le=60)
     age_at_enrollment: int = Field(..., ge=16, le=80)
-    tuition_up_to_date: bool
-    scholarship_holder: bool
+    tuition_up_to_date: bool | None = None
+    scholarship_holder: bool | None = None
+
+    @model_validator(mode="after")
+    def _consistent(self):
+        missing = [name for name in ("tuition_up_to_date", "scholarship_holder")
+                   if getattr(self, name) is None]
+        if missing:
+            raise ValueError(f"unanswered fields are not false: {', '.join(missing)}")
+        if self.sem1_approved > self.sem1_enrolled:
+            raise ValueError("sem1_approved cannot exceed sem1_enrolled")
+        if self.sem1_without_evaluations > self.sem1_enrolled:
+            raise ValueError("sem1_without_evaluations cannot exceed sem1_enrolled")
+        expected = self.sem1_approved / self.sem1_enrolled if self.sem1_enrolled else 0.0
+        if abs(self.sem1_approved_ratio - expected) > 0.02:
+            raise ValueError("sem1_approved_ratio does not match approved over enrolled")
+        return self
 
 
 @app.post("/predict-real")
@@ -532,6 +630,7 @@ def predict_real(f: RealStudentFeatures):
         "model_holdout_auc": _uci_metrics.get("primary", {}).get("holdout_auc"),
         "dataset": "UCI Predict Students Dropout (real, sem1-only, Portuguese higher education)",
         "prediction_point": "End of semester 1. This is not a prediction for a student at any other stage.",
+        "limitation": "Portuguese grading, curriculum and population. Not validated for India.",
         "model_scope": {
             "kind": "real-data research model",
             "population": "3,630 higher-education students in the UCI dataset, collected in Portugal (Dropout vs Graduate; Enrolled excluded from primary training)",
