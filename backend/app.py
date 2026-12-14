@@ -165,6 +165,8 @@ def health():
         "holdout_accuracy": _metrics.get("holdout_accuracy"),
         "placement_model_loaded": _artifact_available(_placement_model, PLACEMENT_MODEL_PATH),
         "placement_holdout_auc": _placement_metrics.get("holdout_auc"),
+        "placement_calibration_brier": (_placement_metrics.get("calibration") or {}).get("brier"),
+        "placement_calibration_ece": (_placement_metrics.get("calibration") or {}).get("ece"),
         "uci_model_loaded": _artifact_available(_uci_model, UCI_MODEL_PATH),
         "uci_holdout_auc": _uci_metrics.get("primary", {}).get("holdout_auc"),
         "job_snapshot": {
@@ -482,31 +484,68 @@ def _placement_band(p: float) -> str:
     return "likely" if p >= 0.65 else "possible" if p >= 0.4 else "unlikely"
 
 
+def _placement_calibration(proba: float) -> dict:
+    """Attach the observed outcome rate for records that scored like this one.
+
+    The raw score ranks students; it is not a probability. The measured rate is
+    what actually happened to students in the same score band of the 1,137
+    deduplicated records, so it is the number the interface shows.
+    """
+    cal = _placement_metrics.get("calibration") or {}
+    bins = cal.get("bins") or []
+    band = next((b for b in bins if proba <= b["hi"]), bins[-1] if bins else None)
+    return {
+        "method": cal.get("method"),
+        "n": cal.get("n"),
+        "brier": cal.get("brier"),
+        "no_skill_brier": cal.get("no_skill_brier"),
+        "ece": cal.get("ece"),
+        "base_rate": cal.get("base_rate"),
+        "band": {**band, "predicted": round(proba, 4)} if band else None,
+        "bins": bins,
+    }
+
+
 @app.post("/placement")
 def placement(f: PlacementFeatures):
     if _ensure_placement_model() is None:
         raise HTTPException(503, "Placement model not trained yet - run train_placement.py")
     proba = _placement_probability(f)
+    calibration = _placement_calibration(proba)
+    # The student sees the measured band rate, not the raw score, so the band
+    # word has to follow that number or the two disagree.
+    shown = (calibration.get("band") or {}).get("observed", proba)
     imp = _placement_metrics.get("feature_importances", {})
     labels = {"Internships": "internships", "CGPA": "CGPA", "HistoryOfBacklogs": "backlog history"}
     row = _placement_row(f).iloc[0]
+    stream_key = f"Stream_{f.stream}"
+    # Rank by global importance, but keep only this student's stream dummy:
+    # "stream: Electrical — no" for a CS student is noise, not a driver.
+    ranked = [
+        name
+        for name in sorted(imp, key=lambda n: -imp[n])
+        if not name.startswith("Stream_") or name == stream_key
+    ][:3]
     drivers = [
         {
             "factor": labels.get(name, name.replace("Stream_", "stream: ")),
             "value": float(row[name]),
             "importance": round(float(imp.get(name, 0)), 4),
         }
-        for name in sorted(imp, key=lambda n: -imp[n])[:3]
+        for name in ranked
     ]
     return {
         "placement_probability": round(proba, 4),
-        "placement_band": _placement_band(proba),
+        "placement_band": _placement_band(shown),
+        "placement_band_basis": "observed placement rate of the matching score band",
         "drivers": drivers,
+        "calibration": calibration,
         "model_holdout_auc": _placement_metrics.get("holdout_auc"),
         "model_scope": {
             "kind": "historical dataset estimate",
             "dataset": "1,137 deduplicated Indian engineering placement records (4 features)",
-            "auc_meaning": "Holdout AUC 0.872 on one institution-style dataset, not a validated employment probability.",
+            "auc_meaning": "Holdout AUC 0.872 on one institution-style dataset. AUC ranks records; it does not make the score a probability.",
+            "calibration_meaning": "Brier and the band table measure how often records that scored alike were actually placed. The band's observed rate is the number shown to the student.",
             "appropriate_use": "Exploratory comparison for the Indian engineering context. Show as a historical sample estimate, never as a chance of being hired.",
             "limitations": "Narrow features (CGPA, internships, backlog history, stream) and one population; not validated elsewhere. This is not a hiring probability.",
         },

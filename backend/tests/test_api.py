@@ -99,6 +99,26 @@ class TestPlacementBoundary(unittest.TestCase):
             self.assertIn("placement_probability", body)
             self.assertIn("historical", json.dumps(body.get("model_scope", {})).lower())
 
+    def test_placement_reports_measured_outcome_rate_for_the_score_band(self):
+        resp = _post_json("/placement", PLACEMENT_OK)
+        if resp.status_code != 200:
+            self.skipTest("placement artifact not trained in this environment")
+        cal = resp.json()["calibration"]
+        self.assertGreaterEqual(cal["n"], 1000)
+        self.assertLess(cal["brier"], cal["no_skill_brier"])
+        self.assertGreaterEqual(len(cal["bins"]), 4)
+        for band in cal["bins"]:
+            self.assertGreaterEqual(band["n"], 30)  # no anecdote-sized bands
+            self.assertGreaterEqual(band["observed"], 0)
+            self.assertLessEqual(band["observed"], 1)
+            self.assertLessEqual(band["lo"], band["hi"])
+
+        proba = resp.json()["placement_probability"]
+        band = cal["band"]
+        self.assertLessEqual(band["lo"], proba + 1e-3)  # bin edges are rounded for display
+        self.assertGreaterEqual(band["hi"], proba - 1e-3)
+        self.assertEqual(band["predicted"], proba)
+
 
 class TestUciBoundary(unittest.TestCase):
     def test_unanswered_booleans_are_not_false(self):

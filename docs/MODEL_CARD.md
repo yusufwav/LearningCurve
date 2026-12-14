@@ -53,7 +53,7 @@ scope wherever a number appears.
   panel. It does not write any readiness component, mastery or confidence value.
   A test asserts the readiness index is identical before and after a UCI result.
 
-## 3. Placement-probability model
+## 3. Placement model (a ranked score, shown as a measured rate)
 
 - **File**: `backend/train_placement.py` into `backend/artifacts/placement_model.joblib`.
 - **Route**: `POST /placement`, plus `POST /counterfactual`.
@@ -66,18 +66,43 @@ scope wherever a number appears.
 - **Target**: placed or not placed.
 - **Holdout after deduplication**: AUC 0.872, accuracy 0.728. A naive split
   leaks duplicates and reports about 0.92, which is not honest.
-- **Use**: a demonstration estimate with a visible band and what-if controls.
+- **Calibration**: 5-fold out-of-fold predictions over all 1,137 records give a
+  Brier score of 0.141 against 0.244 for always predicting the base rate, and an
+  expected calibration error of 0.047. Score bands under 30 records are folded
+  into the band above, so no row is an anecdote.
+
+  | Score band | Records | Mean score | Actually placed |
+  | --- | --- | --- | --- |
+  | 0.0–0.1 | 99 | 0.042 | 11.1% |
+  | 0.1–0.2 | 87 | 0.150 | 18.4% |
+  | 0.2–0.3 | 95 | 0.254 | 33.7% |
+  | 0.3–0.4 | 131 | 0.359 | 42.7% |
+  | 0.4–0.5 | 161 | 0.444 | 41.6% |
+  | 0.5–0.8 | 139 | 0.578 | 45.3% |
+  | 0.8–0.9 | 30 | 0.850 | 76.7% |
+  | 0.9–1.0 | 395 | 0.993 | 99.0% |
+
+  The table is honest about the middle: scores around 0.5 correspond to roughly
+  45% placed, not 50–60%. The model separates the extremes well and overstates
+  the middle. `predict_proba` is therefore treated as a ranking score.
+- **What the student sees**: the observed placement rate of the matching band,
+  with the band size and the score beside it, never the raw score dressed up as
+  a personal probability. `/placement` returns the full table so the number can
+  be checked.
+- **Use**: a historical sample estimate with a visible band and what-if
+  controls. The what-if arrows are score deltas, so read the direction, not the
+  absolute number.
 - **Inputs are required, not invented**: if CGPA, internships, backlog history or
   stream is absent or unrecognised, the client does not call the model and lists
   the missing fields. No cohort default is substituted.
 - **Limit**: CGPA dominates importance at about 0.60. A single institution's
   historical placement data does not generalise to all Indian campuses, and a
-  probability is not a decision. The UI does not present it as a hiring outcome.
+  measured band rate is not a decision about one person.
 
 ## Shared rules
 
 - **Score separation**. Mastery, confidence, readiness index, job coverage,
-  placement probability and dropout probability are distinct fields. No UI or
+  placement band rate and dropout probability are distinct fields. No UI or
   API path blends them into one hidden score.
 - **Evidence classes**. `self_reported`, `resume_claim`, `platform_assessed`,
   `project_evidence`, `credential_verified`, `mentor_verified` and

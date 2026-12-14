@@ -33,6 +33,13 @@ export default function CareerView({ profile, target, targetKey, result, onNavig
   const placementInputs = useMemo(() => placementScenarios(profile), [profile]);
   const [placement, setPlacement] = useState({ state: "idle", data: null, base: null, scenarios: [] });
 
+  // The card shows what happened to records that scored like this, not the raw
+  // score: the score ranks, the band rate is measured.
+  const cal = placement.data?.calibration ?? null;
+  const calBand = cal?.band ?? null;
+  const scorePct = placement.data ? Math.round(placement.data.placement_probability * 100) : 0;
+  const observedPct = calBand ? Math.round(calBand.observed * 100) : scorePct;
+
   const checkPlacement = async () => {
     if (!placementInputs.ok) {
       setPlacement({ state: "missing", data: null, base: null, scenarios: [], missing: placementInputs.missing });
@@ -223,8 +230,10 @@ export default function CareerView({ profile, target, targetKey, result, onNavig
         <h3 className="fit-title" style={{ marginTop: 0 }}>Placement estimate</h3>
         <p className="adm-sub">
           Trained on 1,137 real placement records. Uses CGPA, internships, backlog history and
-          stream. Never gender, caste or income. This is a dataset-level estimate for similar past
-          students, not a probability that you personally will be hired.
+          stream. Never gender, caste or income. The score only ranks students, so we check it
+          against what actually happened and show the placed rate of past students who scored in
+          the same band. That is a dataset-level observation, not a probability that you
+          personally will be hired.
         </p>
         {!placementInputs.ok && (
           <p className="adm-note" role="status">
@@ -262,16 +271,54 @@ export default function CareerView({ profile, target, targetKey, result, onNavig
             <div className="risk-result" style={{ marginTop: 18 }}>
               <div className="risk-head">
                 <div>
-                  <p className="risk-big">{Math.round(placement.data.placement_probability * 100)}%</p>
+                  <p className="risk-big">{observedPct}%</p>
                   <p className="risk-words">{bandWords(placement.data.placement_band)}</p>
+                  {calBand && (
+                    <p className="risk-words risk-band">
+                      of {calBand.n} comparable students were placed
+                    </p>
+                  )}
                 </div>
                 <p className="risk-note">
-                  Estimated from CGPA {placement.base.cgpa}, {placement.base.internships}{" "}
-                  internship{placement.base.internships === 1 ? "" : "s"}, backlog history{" "}
-                  {placement.base.historyOfBacklogs ? "yes" : "no"}, stream {placement.base.stream}.
-                  Model holdout accuracy check (AUC) {placement.data.model_holdout_auc?.toFixed(3) ?? "-"}.
+                  {calBand ? (
+                    <>
+                      Model score {scorePct}%. In the 1,137 deduplicated records, {calBand.n} students
+                      scored {Math.round(calBand.lo * 100)}–{Math.round(calBand.hi * 100)}% and{" "}
+                      {observedPct}% were placed. That measured rate is the figure on the left;
+                      the score only ranks students. Brier {cal.brier?.toFixed(2)} against{" "}
+                      {cal.no_skill_brier?.toFixed(2)} for guessing the base rate, AUC{" "}
+                      {placement.data.model_holdout_auc?.toFixed(3) ?? "-"}.
+                    </>
+                  ) : (
+                    <>
+                      Estimated from CGPA {placement.base.cgpa}, {placement.base.internships}{" "}
+                      internship{placement.base.internships === 1 ? "" : "s"}, backlog history{" "}
+                      {placement.base.historyOfBacklogs ? "yes" : "no"}, stream {placement.base.stream}.
+                      Model holdout accuracy check (AUC) {placement.data.model_holdout_auc?.toFixed(3) ?? "-"}.
+                    </>
+                  )}
                 </p>
               </div>
+
+              {cal?.bins?.length > 0 && (
+                <>
+                  <div className="calib-strip" role="img" aria-label="Placement rate per model-score band, lowest to highest">
+                    {cal.bins.map((b) => (
+                      <span
+                        key={b.index}
+                        className={b.index === calBand?.index ? "calib-bar current" : "calib-bar"}
+                        style={{ height: `${Math.max(6, Math.round(b.observed * 100))}%` }}
+                        title={`Score ${Math.round(b.lo * 100)}–${Math.round(b.hi * 100)}%: ${Math.round(b.observed * 100)}% placed (n=${b.n})`}
+                      />
+                    ))}
+                  </div>
+                  <p className="calib-caption">
+                    Each bar is one score band, lowest to highest; height is the share actually
+                    placed. The yellow bar is yours.
+                  </p>
+                </>
+              )}
+
               <div className="risk-drivers">
                 {placement.data.drivers?.map((d) => (
                   <div className="result-row" key={d.factor}>
@@ -313,7 +360,8 @@ export default function CareerView({ profile, target, targetKey, result, onNavig
             </div>
             <p className="adm-note">
               These are model estimates for similar past students, guidance for choosing your next
-              move, not a promise about you.
+              move, not a promise about you. The arrows are scores, so read the direction and size
+              of a change rather than the absolute number.
             </p>
           </div>
         )}

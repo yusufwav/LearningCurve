@@ -108,8 +108,11 @@ ceiling rather than replacing it.
   CGPA. The response says the model is Portuguese and not validated for India.
 - **Career and Path**: the study path is the exact plan the Intelligence run
   produced. If the selected target has no plan yet, the tab asks for a run and
-  never computes its own order. Show the placement band and what-if controls, and
-  say the honest deduped AUC is 0.87 rather than the leaky 0.92.
+  never computes its own order. Show the placement card: the big number is the
+  share of comparable records that were actually placed, not the model score,
+  and the strip behind it is the full calibration table. Say the honest deduped
+  AUC is 0.87 and the Brier score is 0.14 against 0.24 for guessing the base
+  rate. That is the sentence to have ready when a judge asks about calibration.
 
 ## Part 6: faculty view is a simulation (30 seconds)
 

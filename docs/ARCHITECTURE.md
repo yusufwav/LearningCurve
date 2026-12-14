@@ -110,7 +110,7 @@ not rewrite mastery history.
 - **Confidence**: 0 to 1, how much evidence stands behind a value.
 - **Readiness index**: gated weighted-geometric coverage for one target.
 - **Job coverage**: how much of a requirement set is met, with label classes.
-- **Placement probability**: a model output, never labelled readiness.
+- **Placement score**: a model ranking, shown as the measured placement rate of the matching score band, never labelled readiness.
 - **Dropout probability**: a separate model output, never labelled readiness. The
   UCI result is written only to the research panel and never to
   `components.academic`, so it cannot move the readiness index.
@@ -163,7 +163,7 @@ Routes:
 | `GET /job-requirements` | Requirement classes and freshness for a target |
 | `POST /predict` | Synthetic at-risk probability and drivers |
 | `POST /predict-real` | UCI sem-1 dropout probability |
-| `POST /placement` | Placement probability |
+| `POST /placement` | Placement score plus its calibrated band rate |
 | `POST /counterfactual` | What-if placement changes |
 | `GET /cohort-summary` | Synthetic cohort aggregates |
 | `GET /fairness-summary` | UCI holdout slices, audit only |

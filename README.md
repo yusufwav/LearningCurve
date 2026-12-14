@@ -19,7 +19,7 @@ separate numbers and are never silently blended.
 | Practice and evidence | Diagnostic, practice and interview answers write mastery plus platform-assessed evidence; resume claims never move mastery | Working |
 | Interview prep | Rubric shown before answering; answer, rubric, feedback and delivery kept separate; deterministic checklist works without a key | Working |
 | Academic risk | Synthetic-cohort XGBoost model, plus a separately labelled UCI sem-1 model. The UCI result stays a research check and never changes the readiness score | Working |
-| Placement estimate | Deduped Indian engineering dataset, actionable features only | Working |
+| Placement estimate | Deduped Indian engineering dataset, actionable features only; score shown as the measured rate of its calibrated band | Working |
 | Faculty view | Labelled intervention simulator on synthetic students; never reads the active profile | Working |
 | Resume analysis | Claims extracted, compared with evidence, proposed only after confirmation | Working |
 
@@ -139,7 +139,7 @@ wiring.
 - `GET /job-requirements?target=`: requirement classes with sources, freshness and an audit block (candidate, benchmark and exclusion counts).
 - `POST /predict`: synthetic-cohort at-risk probability with drivers.
 - `POST /predict-real`: UCI sem-1 dropout probability. Portuguese dataset, not validated for India, tri-state tuition/scholarship.
-- `POST /placement`: placement probability from actionable features, validated stream only.
+- `POST /placement`: placement score from actionable features, plus the observed placement rate of the matching calibrated band; validated stream only.
 - `POST /counterfactual`: what-if changes on the four actionable placement fields.
 - `GET /cohort-summary`, `GET /fairness-summary`: aggregate demonstration data.
 - `GET /jobs`: dated listing snapshot, optional tag filter.
@@ -207,6 +207,13 @@ Read `docs/MODEL_CARD.md` before quoting any number.
   disclosed synthetic cohort. It is not a validated institutional predictor.
 - **Placement AUC is deduped.** The raw file duplicates feature rows; the honest
   deduped result is 0.87 AUC, not the inflated 0.92 from a leaky split.
+- **Placement scores are calibrated, and the UI shows the measured rate.** An AUC
+  ranks students; it does not turn 0.72 into a 72% chance. Out-of-fold
+  predictions over the 1,137 records give a Brier score of 0.14 against 0.24 for
+  guessing the base rate, with an expected calibration error of 0.05. The card
+  therefore shows the share of comparable records that were actually placed,
+  with the band size beside it. The middle of the curve is flatter than the
+  score suggests, and the model card prints the whole band table.
 - **Placement never invents inputs.** The endpoint accepts only the trained
   stream categories and rejects missing, out-of-range, non-finite or unknown
   fields with a 4xx. Counterfactuals accept only the four actionable fields. The

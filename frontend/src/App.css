@@ -896,3 +896,43 @@ html { scrollbar-color: #3d3d46 #000000; scrollbar-width: thin; }::-webkit-scrol
 .tutorial-next {
   align-self: center;
 }
+
+/* placement calibration strip: score bands, lowest to highest */
+.risk-words.risk-band {
+  margin-top: 6px;
+  color: #a1a1aa;
+  font-size: 9.5pt;
+}
+
+.calib-strip {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 58px;
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.calib-bar {
+  flex: 1;
+  min-width: 0;
+  border-radius: 4px 4px 2px 2px;
+  background: rgba(255, 255, 255, 0.16);
+  transition: background-color 0.2s ease;
+}
+
+.calib-bar.current {
+  background: var(--accent);
+}
+
+.calib-caption {
+  margin: 8px 0 0;
+  font-size: 9pt;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+@media (max-width: 720px) {
+  .calib-strip { height: 48px; gap: 5px; }
+}
