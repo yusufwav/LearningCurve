@@ -267,6 +267,13 @@ html, body { max-width: 100%; overflow-x: hidden; }.shell, .card, .overview-stac
   margin: 0 0 8px; font-size: 10pt; font-weight: 400;
   letter-spacing: 0.24em; text-transform: uppercase; color: var(--text-muted);
 }.feedback-covered { margin: 0 0 6px; font-size: 10pt; line-height: 1.55; color: var(--text); }.feedback-missing { margin: 0; font-size: 10pt; line-height: 1.55; color: var(--gap); }
+.rubric-block { margin-top: 16px; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.rubric-title { margin: 0 0 8px; font-size: 9pt; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-muted); }
+.rubric-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
+.rubric-chip { border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; font-size: 9pt; color: var(--text-secondary); }
+.rubric-note { margin: 9px 0 0; font-size: 9.5pt; line-height: 1.55; color: var(--text-muted); max-width: 620px; }
+.answer-block { margin-top: 24px; border-top: 1px solid var(--border); padding-top: 16px; }
+.answer-quote { margin: 0 0 8px; font-size: 10pt; line-height: 1.6; color: var(--text-secondary); white-space: pre-wrap; }
 @media (max-width: 720px) {.feedback-grid { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) {.rec-dot { animation: none; } }/* ---------- career & path ---------- */
 .career-card { max-width: 900px; }.gate-list { margin-top: 18px; display: flex; flex-direction: column; gap: 8px; }.gate-line {

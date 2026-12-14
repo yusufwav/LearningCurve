@@ -254,7 +254,7 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
       }
     }
     const pre = getConcept(profile, question.conceptId).mastery;
-    setLastResult({ scored, pre, question, delivery: deliveryNow, judge, judgeError });
+    setLastResult({ scored, pre, question, answer: answerText, delivery: deliveryNow, judge, judgeError });
     setGrown(Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches));
     setProfile((prev) => {
       const next = applyInterviewAnswer(prev, question, scored);
@@ -407,6 +407,20 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
           <h3 className="interview-q">{question.prompt}</h3>
           <p className="source-line">{question.source}</p>
 
+          <div className="rubric-block">
+            <p className="rubric-title">How this answer is judged</p>
+            <ul className="rubric-chips" aria-label="Rubric ideas">
+              {question.keywords.map((k) => (
+                <li key={k} className="rubric-chip">{k}</li>
+              ))}
+            </ul>
+            <p className="rubric-note">
+              Typed answers are scored on how many of these ideas you cover. Spoken answers also
+              weigh pace and filler words. The score is practice feedback, not a prediction of a
+              hiring decision, and no model can promise an interview outcome.
+            </p>
+          </div>
+
           <div className="quiz-nav interview-mode-row">
             <div className="persona-switch">
               <button
@@ -490,6 +504,18 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
                 "You know more than this answer showed. Practising out loud will help it come out under pressure."}
               {!lastResult.scored.offTopic && Math.abs(diff) < 20 &&
                 "What you showed and what you've built are close, a solid, honest answer."}
+            </p>
+          </div>
+
+          <div className="feedback-block answer-block">
+            <h4>Your answer</h4>
+            <p className="answer-quote">{lastResult.answer?.trim() || "No answer recorded."}</p>
+            <p className="rubric-note">
+              Rubric: {lastResult.scored.matched.length} of {lastResult.question.keywords.length} ideas covered
+              ({lastResult.scored.coveragePct}% coverage)
+              {lastResult.scored.offTopic ? ", topic check failed" : ", topic check passed"}
+              {lastResult.scored.wpm != null ? `, ${lastResult.scored.wpm} words a minute` : ", typed answer"}
+              {lastResult.judge ? ". An AI marker also reviewed the wording and adjusted the score; without a key the checklist score stands." : ". Scored by the deterministic checklist, no model key needed."}
             </p>
           </div>
 
