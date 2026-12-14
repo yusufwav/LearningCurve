@@ -522,6 +522,20 @@ def build_plan(target: str, concepts: dict, hours_per_week: float = 6.0) -> dict
             "weeks": weeks,
             "action": action,
             "tab": tab,
+            "deepLink": f"{tab}?concept={row['conceptId']}",
+            "objective": f"Raise {row['label']} from {mastery} to {goal} on an assessed task.",
+            "expected_output": (f"One completed {row['label']} practice set plus two lines on what you can now do."
+                                if tab == "academics" else
+                                f"One spoken or typed {row['label']} answer with a recorded rubric score."),
+            "completion_check": (f"A platform-assessed {row['label']} result updates mastery and appends evidence. "
+                                 "Re-run to compare."
+                                 if tab == "academics" else
+                                 f"A scored Interview answer writes platform evidence for {row['label']}. Re-run to compare."),
+            "sources": [
+                {"title": src.get("title", "Listing"), "company": src.get("company", ""), "url": src.get("url", "")}
+                for src in (row.get("sources") or [])[:3]
+                if src.get("url")
+            ],
             "why": ("Foundation the required skills depend on." if _depth(row["conceptId"]) == 0
                     else "Prerequisite for a higher-level requirement in this target."),
             "depth": _depth(row["conceptId"]),
@@ -547,6 +561,13 @@ def build_plan(target: str, concepts: dict, hours_per_week: float = 6.0) -> dict
             "weeks": max(1, math.ceil(max(0, 70 - mastery) / (15 * (max(0.5, min(20.0, float(hours_per_week or 6))) / 6.0)))),
             "action": action,
             "tab": tab,
+            "deepLink": f"{tab}?concept={concept_id}",
+            "objective": f"Build the prerequisite {LEXICON.get(concept_id, {}).get('label', concept_id)} to 70.",
+            "expected_output": (f"One completed {LEXICON.get(concept_id, {}).get('label', concept_id)} practice set "
+                                "plus a short written explanation."),
+            "completion_check": (f"A platform-assessed result updates {LEXICON.get(concept_id, {}).get('label', concept_id)} "
+                                 "and appends evidence. Re-run to compare."),
+            "sources": [],
             "why": "Unlocks a listed requirement through the prerequisite chain.",
             "depth": _depth(concept_id),
         })

@@ -913,6 +913,21 @@ def _verifier(payload: dict, workflow: str = "career_readiness") -> dict:
                         _is_int(step.get("order")) and step["order"] >= 1
                         and _is_int(step.get("weeks")) and step["weeks"] >= 1)
                     add(f"plan step {label} links to a real activity", step.get("tab") in PRACTICE_TABS)
+                    add(f"plan step {label} has a one-line objective",
+                        isinstance(step.get("objective"), str) and len(step["objective"]) >= 10)
+                    add(f"plan step {label} names an expected output",
+                        isinstance(step.get("expected_output"), str) and len(step["expected_output"]) >= 10)
+                    add(f"plan step {label} has a completion check",
+                        isinstance(step.get("completion_check"), str) and len(step["completion_check"]) >= 10)
+                    deep = step.get("deepLink")
+                    add(f"plan step {label} deep-links to its activity",
+                        isinstance(deep, str) and deep.startswith(f"{step.get('tab')}?concept={label}"))
+                    add(f"plan step {label} lists sources as a list",
+                        isinstance(step.get("sources"), list))
+                    if isinstance(step.get("sources"), list):
+                        add(f"plan step {label} source URLs are valid",
+                            all(isinstance(src, dict) and _valid_url(src.get("url"))
+                                for src in step["sources"]))
                     requirement = step.get("requirement")
                     add(f"plan step {label} states why it is included",
                         requirement in {"required", "preferred", "frequent", "baseline", "prerequisite"})

@@ -395,6 +395,22 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
                         {step.mastery} → {step.goal} · {step.requirement} · {step.why}
                       </p>
                       <p className="plan-action">{step.action}</p>
+                      <p className="adm-note">{step.objective}</p>
+                      <details className="plan-detail">
+                        <summary>Expected output and completion check</summary>
+                        <p className="adm-note">{step.expected_output}</p>
+                        <p className="adm-note">{step.completion_check}</p>
+                        {(step.sources ?? []).length > 0 && (
+                          <ul className="plan-sources">
+                            {step.sources.map((src) => (
+                              <li key={src.url}>
+                                <a href={src.url} target="_blank" rel="noreferrer">{src.title}</a>
+                                {src.company ? ` · ${src.company}` : ""}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </details>
                       <button type="button" className="text-link" onClick={() => practiceTarget(step)}>
                         {step.tab === "interview" ? "Practise in Interview →" : "Practise in Academics →"}
                       </button>

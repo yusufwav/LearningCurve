@@ -139,6 +139,40 @@ class TestJobIntel(unittest.TestCase):
             self.assertLess(order["sql"], order["ml-basics"])
         self.assertTrue(all(step["weeks"] >= 1 for step in plan["steps"]))
 
+    def test_plan_steps_carry_objective_output_and_completion_check(self):
+        plan = job_intel.build_plan("ml-engineer", self.concepts, 6)
+        self.assertGreater(len(plan["steps"]), 0)
+        for step in plan["steps"]:
+            self.assertGreaterEqual(len(step["objective"]), 10)
+            self.assertGreaterEqual(len(step["expected_output"]), 10)
+            self.assertGreaterEqual(len(step["completion_check"]), 10)
+            self.assertEqual(step["deepLink"], f"{step['tab']}?concept={step['conceptId']}")
+            self.assertIn(step["tab"], {"academics", "interview"})
+            self.assertIsInstance(step["sources"], list)
+        listing_steps = [s for s in plan["steps"] if s["requirement"] != "prerequisite"]
+        self.assertTrue(any(s["sources"] for s in listing_steps))
+
+    def test_plan_respects_available_hours(self):
+        slow = job_intel.build_plan("ml-engineer", self.concepts, 3)
+        fast = job_intel.build_plan("ml-engineer", self.concepts, 15)
+        self.assertGreaterEqual(slow["total_weeks"], fast["total_weeks"])
+        first_slow = slow["steps"][0]["weeks"]
+        same = next(s for s in fast["steps"] if s["conceptId"] == slow["steps"][0]["conceptId"])
+        self.assertGreaterEqual(first_slow, same["weeks"])
+
+    def test_replan_reflects_new_evidence(self):
+        first = job_intel.build_plan("ml-engineer", self.concepts, 6)
+        target_id = first["steps"][0]["conceptId"]
+        updated = {k: dict(v) for k, v in self.concepts.items()}
+        updated[target_id] = {**updated[target_id],
+                              "mastery": min(100, int(updated[target_id].get("mastery") or 0) + 15)}
+        second = job_intel.build_plan("ml-engineer", updated, 6)
+        after = next((s for s in second["steps"] if s["conceptId"] == target_id), None)
+        self.assertTrue(after is None or after["gap"] < first["steps"][0]["gap"]
+                        or after["mastery"] > first["steps"][0]["mastery"])
+        if after is not None:
+            self.assertLessEqual(after["weeks"], first["steps"][0]["weeks"])
+
 
 class TestOrchestrator(unittest.TestCase):
     def run_goal(self, **kwargs):
