@@ -1,7 +1,7 @@
 // Edge-case suite for lib/profile.js + lib/scoring.js. Run: npm test (in frontend/)
 import { PERSONAS } from "../src/lib/data.js";
 import { computeReadiness } from "../src/lib/scoring.js";
-import { addEvidence, applyConceptResult, deriveDocumentsComponent, deriveExperienceComponent, evidenceFor, getConcept, recordTestWin, sanitizeProfile } from "../src/lib/profile.js";
+import { addEvidence, applyConceptResult, deriveDocumentsComponent, deriveExperienceComponent, evidenceFor, getConcept, recordTestWin, removeEvidence, sanitizeProfile, updateEvidence } from "../src/lib/profile.js";
 import { DIAGNOSTIC_BANK } from "../src/lib/diagnosticBank.js";
 import { INTERVIEW_BANK } from "../src/lib/interviewBank.js";
 import { academicComponentFromRisk, buildModel1Features, buildPlacementFeatures, buildRealModel1Features, buildRealModel1Provenance, streamForPlacement } from "../src/lib/features.js";
@@ -384,6 +384,23 @@ check("claim cannot inflate confidence above practice", getConcept(claim, "pytho
 const duplicateClaim = addEvidence(claim, { conceptId: "python", type: "resume_claim", source: "Resume", excerpt: "Python, pandas", score: null, confidence: 0.9 });
 check("duplicate claim ignored", evidenceFor(duplicateClaim, "python").length === 2);
 
+const blank = { ...structuredClone(base), evidence: [], concepts: { ...base.concepts, sql: { mastery: 35, attempts: 0, confidence: 0, trend: 0, source: "none", lastAttempt: null } } };
+const claimOnBlank = addEvidence(blank, { conceptId: "sql", type: "resume_claim", source: "Resume", excerpt: "SQL project", score: null, confidence: 0.9 });
+check("claim adds no mastery or confidence on a blank skill", getConcept(claimOnBlank, "sql").mastery === 35 && getConcept(claimOnBlank, "sql").confidence === 0);
+const credential = addEvidence(blank, { conceptId: "sql", type: "credential_verified", source: "Certificate", excerpt: "SQL certificate", score: null, confidence: 0.9 });
+check("credential raises confidence only", getConcept(credential, "sql").mastery === 35 && getConcept(credential, "sql").confidence === 0.9 && evidenceFor(credential, "sql")[0].type === "credential_verified");
+
+const claimId = claimRows[0].id; // newest first
+const edited = updateEvidence(claim, claimId, { excerpt: "Python and pandas, edited", source: "Resume v2" });
+check("evidence edit changes the note only", evidenceFor(edited, "python")[0].excerpt === "Python and pandas, edited" && getConcept(edited, "python").mastery === 72);
+const removed = removeEvidence(edited, claimId);
+check("evidence remove keeps mastery and other records", evidenceFor(removed, "python").length === 1 && getConcept(removed, "python").mastery === 72);
+check("evidence edit cannot change type or score", (() => {
+  const bad = updateEvidence(claim, claimId, { type: "platform_assessed", score: 99 });
+  const row = evidenceFor(bad, "python")[0];
+  return row.type === "resume_claim" && row.score === null;
+})());
+
 const badEvidence = sanitizeProfile({
   ...structuredClone(priya),
   evidence: [
@@ -394,6 +411,14 @@ const badEvidence = sanitizeProfile({
   orchestratorRuns: Array.from({ length: 12 }, (_, i) => ({ id: `r${i}`, score: 30 + i, concepts: { python: 50 } })),
 });
 check("invalid evidence type coerced, invalid rows dropped", badEvidence.evidence.length === 2 && badEvidence.evidence[0].type === "self_reported" && badEvidence.evidence[1].score === 70);
+check("employer requirement never enters the student ledger", (() => {
+  const rejected = addEvidence(blank, { conceptId: "sql", type: "employer_requirement", source: "Listing", excerpt: "SQL required" });
+  const imported = sanitizeProfile({
+    ...structuredClone(priya),
+    evidence: [{ conceptId: "sql", type: "employer_requirement", source: "Listing", excerpt: "SQL required" }],
+  });
+  return rejected === blank && imported.evidence.length === 0;
+})());
 check("orchestrator runs capped at 8", badEvidence.orchestratorRuns.length === 8);
 
 check("ml engineer target exists with goals", TARGETS["ml-engineer"]?.conceptTargets?.["ml-basics"] === 85);

@@ -382,15 +382,35 @@ def requirements_for(target: str) -> dict:
     }
 
 
+VERIFIED_EVIDENCE = {"platform_assessed", "project_evidence", "mentor_verified"}
+CREDENTIAL_EVIDENCE = {"credential_verified"}
+
+
 def _evidence_status(concept: dict, goal: int) -> tuple[str, str]:
+    """Separate mastery from evidence strength.
+
+    High mastery alone is not "strong" if the only records are self-reported.
+    A credential raises confidence in a claim; it does not prove a skill level,
+    so it never turns a low-mastery concept into a strong one.
+    """
     mastery = int(concept.get("mastery") or 0)
     attempts = int(concept.get("attempts") or 0)
-    evidence = concept.get("evidence") or []
-    strong_types = [e for e in evidence if e.get("type") not in DENY_EVIDENCE]
-    if attempts == 0 and not strong_types:
+    evidence = [e for e in (concept.get("evidence") or []) if isinstance(e, dict)]
+    verified = [e for e in evidence if e.get("type") in VERIFIED_EVIDENCE]
+    credentials = [e for e in evidence if e.get("type") in CREDENTIAL_EVIDENCE]
+    claims = [e for e in evidence if e.get("type") in DENY_EVIDENCE]
+    if attempts == 0 and not verified and not credentials:
         return "unknown", "No evidence yet. Unknown is not the same as unable."
+    # A practice-counted mastery with an empty ledger is platform-backed. Once
+    # the ledger exists, only verified records can make it strong.
+    practice_backed = attempts > 0 and not evidence
+    if mastery >= max(75, goal) and (verified or practice_backed):
+        return "strong", (f"Mastery {mastery}/100 from {attempts} practice check(s), with "
+                          f"{len(verified)} verified evidence record(s).")
     if mastery >= max(75, goal):
-        return "strong", f"Mastery {mastery}/100 with {attempts} practice check(s) and {len(strong_types)} independent evidence record(s)."
+        return "partial", (f"Mastery {mastery}/100 is high, but the ledger has only claim or credential "
+                           f"records ({len(claims)} claim(s), {len(credentials)} credential(s)); add a "
+                           "platform assessment or project record before calling it strong.")
     if mastery >= 40:
         return "partial", f"Mastery {mastery}/100, some evidence but below the goal of {goal}."
     return "gap", f"Mastery {mastery}/100, an early priority, not a verdict."

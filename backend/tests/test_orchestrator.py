@@ -98,6 +98,32 @@ class TestJobIntel(unittest.TestCase):
         self.assertLessEqual(self.match["score"], 100)
         self.assertEqual(sum(self.match["counts"].values()), len(ids))
 
+    def test_high_mastery_with_only_claims_is_not_strong(self):
+        concept = {"mastery": 88, "attempts": 3,
+                   "evidence": [{"type": "resume_claim", "excerpt": "Python"}]}
+        status, why = job_intel._evidence_status(concept, 75)
+        self.assertEqual(status, "partial")
+        self.assertIn("claim", why)
+
+    def test_platform_evidence_makes_high_mastery_strong(self):
+        concept = {"mastery": 88, "attempts": 3,
+                   "evidence": [{"type": "platform_assessed", "score": 88}]}
+        status, _ = job_intel._evidence_status(concept, 75)
+        self.assertEqual(status, "strong")
+
+    def test_credential_alone_does_not_prove_mastery(self):
+        concept = {"mastery": 35, "attempts": 0,
+                   "evidence": [{"type": "credential_verified", "source": "Certificate"}]}
+        status, why = job_intel._evidence_status(concept, 75)
+        self.assertEqual(status, "gap")
+        self.assertIn("early priority", why)
+
+    def test_claim_on_blank_concept_stays_unknown(self):
+        concept = {"mastery": 0, "attempts": 0,
+                   "evidence": [{"type": "resume_claim", "excerpt": "SQL"}]}
+        status, _ = job_intel._evidence_status(concept, 75)
+        self.assertEqual(status, "unknown")
+
     def test_missing_evidence_is_unknown_not_zero(self):
         empty = orchestrator.normalise_concepts({"concepts": {}})
         match = job_intel.match_profile("ml-engineer", empty)

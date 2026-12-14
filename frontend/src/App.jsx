@@ -312,7 +312,7 @@ export default function App() {
               <ReminderToast profile={profile} target={target} />
               <div className="overview-stack">
                 <ComponentScorecard result={result} />
-                <SkillGraph profile={profile} target={target} />
+                <SkillGraph profile={profile} setProfile={setProfile} target={target} />
                 <DailyLearning profile={profile} target={target} onPractice={() => setTab("academics")} />
               </div>
             </>

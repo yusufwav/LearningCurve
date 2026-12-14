@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { CONCEPTS } from "../lib/data.js";
-import { evidenceFor, getConcept } from "../lib/profile.js";
+import { evidenceFor, getConcept, removeEvidence, updateEvidence } from "../lib/profile.js";
 
 // Radar map (Versus-style): solid polygon = you now, dashed transparent
 // polygon = the ideal skillset for the selected role. Tap an axis pill
@@ -49,7 +49,7 @@ function formatTrend(trend) {
   return "holding steady";
 }
 
-export default function SkillGraph({ profile, target }) {
+export default function SkillGraph({ profile, setProfile, target }) {
   const [selectedId, setSelectedId] = useState(CONCEPTS[0].id);
 
   const rows = useMemo(
@@ -70,6 +70,19 @@ export default function SkillGraph({ profile, target }) {
 
   const selected = rows.find((r) => r.concept.id === selectedId) ?? rows[0];
   const biggestGaps = [...rows].filter((r) => r.gap > 0).sort((a, b) => b.gap - a.gap).slice(0, 3);
+
+  const editEvidence = (entry) => {
+    if (!setProfile) return;
+    const next = window.prompt("Edit the note on this evidence record. Type and score stay fixed.", entry.excerpt);
+    if (next === null) return;
+    setProfile((current) => updateEvidence(current, entry.id, { excerpt: next.trim() }));
+  };
+
+  const deleteEvidence = (entry) => {
+    if (!setProfile) return;
+    if (!window.confirm("Remove this evidence record? Mastery will not change.")) return;
+    setProfile((current) => removeEvidence(current, entry.id));
+  };
 
   return (
     <section className="card skill-card">
@@ -164,6 +177,12 @@ export default function SkillGraph({ profile, target }) {
                         <span className="evidence-type">{e.type.replaceAll("_", " ")}</span>
                         {e.excerpt ? <span className="evidence-excerpt"> “{e.excerpt.slice(0, 90)}{e.excerpt.length > 90 ? "…" : ""}”</span> : null}
                         <span className="evidence-source"> · {e.source}</span>
+                        {setProfile && (
+                          <span className="evidence-actions">
+                            <button type="button" className="text-link" onClick={() => editEvidence(e)}>Edit</button>
+                            <button type="button" className="text-link" onClick={() => deleteEvidence(e)}>Remove</button>
+                          </span>
+                        )}
                       </li>
                     ))}
                   </ul>

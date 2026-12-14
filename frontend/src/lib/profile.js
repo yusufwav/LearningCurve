@@ -131,6 +131,8 @@ export function hasCompleteUciInputs(profile) {
  */
 export function addEvidence(profile, entry = {}) {
   if (!profile || typeof profile !== "object" || !entry || typeof entry !== "object") return profile;
+  // A market requirement belongs to a listing, never to the student's ledger.
+  if (entry.type === "employer_requirement") return profile;
   const conceptId = typeof entry.conceptId === "string" ? entry.conceptId : "";
   if (!conceptId || !profile.concepts?.[conceptId]) return profile;
   const clean = sanitizeEvidenceEntry(
@@ -158,6 +160,39 @@ export function addEvidence(profile, entry = {}) {
     evidence,
     concepts: { ...profile.concepts, [conceptId]: { ...current, confidence } },
   };
+}
+
+/**
+ * Remove one evidence record. The ledger is the user's, so a wrong or stale
+ * claim must be removable. Removing a record never changes mastery.
+ */
+export function removeEvidence(profile, evidenceId) {
+  if (!profile || typeof profile !== "object" || typeof evidenceId !== "string") return profile;
+  const existing = Array.isArray(profile.evidence) ? profile.evidence : [];
+  const evidence = existing.filter((e) => e.id !== evidenceId);
+  if (evidence.length === existing.length) return profile;
+  return { ...profile, evidence };
+}
+
+/**
+ * Edit only the human-written part of an evidence record (excerpt, source).
+ * Type, score and confidence are not editable here: changing those would let a
+ * claim quietly become proof.
+ */
+export function updateEvidence(profile, evidenceId, patch = {}) {
+  if (!profile || typeof profile !== "object" || typeof evidenceId !== "string") return profile;
+  const existing = Array.isArray(profile.evidence) ? profile.evidence : [];
+  let changed = false;
+  const evidence = existing.map((entry) => {
+    if (entry.id !== evidenceId) return entry;
+    changed = true;
+    return {
+      ...entry,
+      excerpt: typeof patch.excerpt === "string" ? patch.excerpt.slice(0, 280) : entry.excerpt,
+      source: typeof patch.source === "string" ? patch.source.slice(0, 120) : entry.source,
+    };
+  });
+  return changed ? { ...profile, evidence } : profile;
 }
 
 export function getConcept(profile, conceptId) {
@@ -320,7 +355,7 @@ export function sanitizeProfile(raw) {
   const evidence = Array.isArray(raw.evidence)
     ? raw.evidence
         .map((e, i) => sanitizeEvidenceEntry(e, i))
-        .filter(Boolean)
+        .filter((e) => e && e.type !== "employer_requirement")
         .slice(-500)
     : [];
   const orchestratorRuns = Array.isArray(raw.orchestratorRuns)
