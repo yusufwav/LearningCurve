@@ -40,8 +40,10 @@ planner or executed.
 
 Each entry also declares typed inputs and an output schema. Downstream tools
 receive typed output, not raw prose. No tool writes profile state.
-`propose_resume_evidence` returns claim records with
+`propose_resume_evidence` returns claim records plus a top-level
 `requires_confirmation: true`; the browser writes them only after a click.
+Responses expose `resume.claims`, `academic_check`, `proposed_profile_updates`
+and the same confirmation flag.
 
 ## Workflows
 

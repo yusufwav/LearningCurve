@@ -54,10 +54,11 @@ postings.
 
 1. Paste a short resume line such as
    "Skills: Python, SQL, React. Built a sales dashboard."
-2. Run again. The resume tool returns quoted claims and classifies each as
-   supported, partially supported or self-reported.
-3. Show that mastery has not moved. Claims are proposed records with
-   `requires_confirmation: true`; nothing is written until the student clicks.
+2. Run again. The resume tool returns quoted claims under `resume.claims` and
+   classifies each as self-reported, partially supported or assessment supported.
+3. Show that mastery has not moved. The response sets
+   `requires_confirmation: true`; the browser writes claim records only after the
+   student clicks.
 4. In **Resume**, show the claim versus evidence comparison and the manual
    edit/remove controls. Editing a note cannot change the evidence type or score.
 
@@ -90,9 +91,9 @@ check and feedback separated from the rubric.
 
 ## Part 5: academic and placement models (1 minute)
 
-- **Admission** or the real-data panel: enter UCI-scale values directly. A CGPA
-  in that field is rejected, never converted. The response says the model is
-  Portuguese and not validated for India.
+- **Admission** or the real-data panel: enter UCI-scale values directly. A grade
+  above 20 is rejected, and the field is never filled by converting a 10-point
+  CGPA. The response says the model is Portuguese and not validated for India.
 - **Career and Path**: show the placement band and what-if controls, and say the
   honest deduped AUC is 0.87 rather than the leaky 0.92.
 
