@@ -125,16 +125,121 @@ DENY_EVIDENCE = {"self_reported", "resume_claim"}
 GROUPS = ("required", "preferred", "frequent", "baseline")
 WEIGHTS = {"required": 1.0, "preferred": 0.7, "frequent": 0.5, "baseline": 0.35}
 REQUIRED_CUE = re.compile(
-    r"\b(required|requirements?|must.have|proficien\w*|strong (?:knowledge|experience)|hands.on)\b", re.I)
+    r"\b(required|requirements?|must.have|mandatory|proficien\w*|strong (?:knowledge|experience)|hands.on)\b", re.I)
 PREFERRED_CUE = re.compile(
     r"\b(preferred|nice to have|good to have|bonus|a plus|advantage|familiarity)\b", re.I)
+NOT_REQUIRED_CUE = re.compile(
+    r"\bnot\s+(?:a\s+)?(?:required|mandatory|necessary|needed)\b|\bno\s+(?:requirement|need)\b|"
+    r"\bisn'?t required\b|\bnot required\b",
+    re.I,
+)
+# Sentence/clause boundaries: terminal punctuation and contrast conjunctions.
+# A cue in an adjacent clause must not label a different skill.
+_CLAUSE_SEP = re.compile(r"[.!?;\n]|\bbut\b|\bhowever\b|\byet\b|\balthough\b", re.I)
+
+
+def _clause_at(text: str, start: int, end: int) -> str:
+    left, right = 0, len(text)
+    for m in _CLAUSE_SEP.finditer(text):
+        if m.end() <= start:
+            left = m.end()
+        elif m.start() >= end:
+            right = m.start()
+            break
+    return text[left:right]
+
+
+def mention_kind(text: str, start: int, end: int) -> str:
+    """Classify one skill mention from the clause that contains it."""
+    clause = _clause_at(text, start, end)
+    if NOT_REQUIRED_CUE.search(clause):
+        return "not_required"
+    if REQUIRED_CUE.search(clause):
+        return "explicit_required"
+    if PREFERRED_CUE.search(clause):
+        return "explicit_preferred"
+    return "mentioned"
+
+
+def extract_mentions(text: str) -> list[dict]:
+    """One mention per concept per listing text, with a sentence-aware class."""
+    found = []
+    for concept_id, entry in LEXICON.items():
+        match = None
+        for pat in entry["patterns"]:
+            match = re.search(pat, text, re.I)
+            if match:
+                break
+        if not match:
+            continue
+        found.append({
+            "conceptId": concept_id,
+            "label": entry["label"],
+            "kind": mention_kind(text, match.start(), match.end()),
+            "start": match.start(),
+            "end": match.end(),
+        })
+    return found
+
 SENIORITY_RANK = {"fresher": 0, "junior": 1, "mid": 2, "unknown": 3, "senior": 4}
-GEO_LABELS = {
+ENTRY_LEVEL_SENIORITY = {"fresher", "junior"}
+
+# Geography is about eligibility, not work arrangement. `remote` says how the
+# work is done; it never proves an India-based applicant may apply.
+GEOGRAPHY_LABELS = {
     "india_based": "India-based",
-    "india_eligible_remote": "Remote, open to India/APAC",
+    "india_eligible_remote": "Remote, India explicitly eligible",
     "international_only": "International only",
+    "remote_eligibility_unknown": "Remote; India eligibility unconfirmed",
+    "unknown": "Location/eligibility not established",
 }
+GEOGRAPHIES = tuple(GEOGRAPHY_LABELS)
 STALE_DAYS = 45
+
+INDIA_LOCATION = re.compile(
+    r"\bindia\b|bengaluru|bangalore|hyderabad|pune|mumbai|delhi|noida|gurugram|gurgaon|"
+    r"chennai|kolkata|ahmedabad|jaipur|indore|kochi|coimbatore|chandigarh|nagpur|"
+    r"visakhapatnam|vizag|trivandrum|thiruvananthapuram|mysore|mysuru",
+    re.I,
+)
+# A named non-India country/region explicitly restricts the role elsewhere.
+# APAC/Asia are deliberately absent: they do not exclude India, so they stay
+# unconfirmed rather than being read either way.
+OTHER_COUNTRY = re.compile(
+    r"\busa\b|united states|\bcanada\b|\buk\b|united kingdom|\bgermany\b|\bfrance\b|"
+    r"netherlands|\bspain\b|\bpoland\b|\baustralia\b|\bsingapore\b|\bjapan\b|\bchina\b|"
+    r"\bbrazil\b|\bmexico\b|\bemea\b|\beurope\b|\blatam\b|\bireland\b|\bitaly\b|"
+    r"\bsweden\b|\bswitzerland\b|\bportugal\b|\bnorway\b|\bdenmark\b|\bfinland\b",
+    re.I,
+)
+
+
+def classify_geography(location, work_arrangement="", source="", eligible_countries=""):
+    """Return (geography, evidence). Eligibility must be explicit.
+
+    `Worldwide`, `Global`, `Anywhere`, `Asia` or `APAC` alone are *not* India
+    eligibility. Only an explicit India location or an explicit eligible-country
+    list that names India confirms it. Everything else stays unconfirmed.
+    """
+    loc = _norm(location)
+    countries = _norm(eligible_countries)
+    if INDIA_LOCATION.search(loc):
+        return "india_based", (INDIA_LOCATION.search(loc).group(0))
+    if re.search(r"\bindia\b", countries, re.I):
+        return "india_eligible_remote", "explicit eligible-country list names India"
+    remote = str(work_arrangement).lower() == "remote"
+    if OTHER_COUNTRY.search(loc):
+        return "international_only", (OTHER_COUNTRY.search(loc).group(0))
+    if remote:
+        return "remote_eligibility_unknown", (loc[:60] or "remote, no eligibility evidence")
+    if loc:
+        return "unknown", (loc[:60])
+    return "unknown", "no location or eligibility field"
+
+
+def is_entry_level(row: dict) -> bool:
+    return row.get("seniority") in ENTRY_LEVEL_SENIORITY
+
 
 
 def _norm(text: str) -> str:
@@ -146,11 +251,49 @@ def _snippet(text: str, start: int, end: int, width: int = 180) -> str:
     return _norm(text[lo:end + width // 2])[:220]
 
 
+SNAPSHOT_SCHEMA = 2
+
+
+def _migrate_snapshot(snapshot: dict) -> dict:
+    """Reclassify an older snapshot from stored source fields.
+
+    Broad regional labels from earlier collector versions are not India
+    eligibility, so records are re-derived under the current rules instead of
+    being reinterpreted silently.
+    """
+    if not isinstance(snapshot, dict):
+        return snapshot
+    if snapshot.get("schema_version") == SNAPSHOT_SCHEMA:
+        return snapshot
+    listings = snapshot.get("listings")
+    if isinstance(listings, list):
+        for row in listings:
+            if not isinstance(row, dict):
+                continue
+            geo, evidence = classify_geography(
+                row.get("location"), row.get("work_arrangement"), row.get("source", ""),
+            )
+            row["geography"] = geo
+            row["geography_evidence"] = evidence
+            if not row.get("seniority") or row.get("seniority") not in SENIORITY_RANK:
+                row["seniority"] = "unknown"
+            if not row.get("seniority_evidence"):
+                row["seniority_evidence"] = ""
+            if not row.get("work_arrangement"):
+                row["work_arrangement"] = "unknown"
+    snapshot["schema_version"] = SNAPSHOT_SCHEMA
+    snapshot["geography_note"] = (
+        "Reclassified from stored source fields under schema v2. Regional labels "
+        "such as Worldwide, Global, Asia or APAC were not treated as India eligibility."
+    )
+    return snapshot
+
+
 @lru_cache(maxsize=1)
 def load_snapshot() -> dict:
     if not DATA.exists():
         return {"retrieved_at": None, "count": 0, "listings": [], "errors": ["snapshot missing"]}
-    return json.loads(DATA.read_text(encoding="utf-8"))
+    return _migrate_snapshot(json.loads(DATA.read_text(encoding="utf-8")))
 
 
 def _age_days(retrieved_at: str | None) -> int | None:
@@ -178,24 +321,42 @@ def _family_rows(target: str) -> tuple[list[dict], list[dict]]:
     return listings, [row for row in listings if pattern.search(row.get("title", ""))]
 
 
-def select_sample(target: str) -> tuple[list[dict], str, str, dict]:
-    """Pick a non-senior, role-family sample. India first, then labelled fallback.
+def snapshot_freshness(snapshot: dict | None = None) -> dict:
+    """Age and staleness of the dated snapshot. Stale is never hidden."""
+    snap = snapshot if snapshot is not None else load_snapshot()
+    age = _age_days(snap.get("retrieved_at"))
+    stale = age is not None and age > STALE_DAYS or age is None
+    reason = ""
+    if age is None:
+        reason = "Snapshot has no readable retrieval timestamp, so demand cannot be called current."
+    elif stale:
+        reason = f"Snapshot is {age} days old (freshness window {STALE_DAYS} days)."
+    return {"age_days": age, "stale": bool(stale), "stale_reason": reason, "freshness_window_days": STALE_DAYS}
 
-    Senior titles are never used as the default benchmark. If the India-first
-    sample is too small, the fallback is explicit and international-only, not a
-    silent mix.
+
+def select_sample(target: str) -> tuple[list[dict], str, str, dict]:
+    """Pick an entry-level (fresher/junior) role-family sample.
+
+    India first, then an explicitly labelled international fallback. Only
+    `fresher` and `junior` listings enter the benchmark: `mid`, `senior` and
+    `unknown` are counted and excluded, never quietly mixed in to reach a
+    minimum sample size. When the entry-level pool is too small the answer is
+    `insufficient` with the counts, not a relaxed pool.
     """
+    _, family_rows = _family_rows(target)
     if target == "govt":
         return [], "not_applicable", "Government exam preparation; job listings do not apply", {
-            "family_rows": 0, "excluded_senior": 0, "india_rows": 0, "india_based_rows": 0,
-            "international_remote_rows": 0, "pool": 0,
+            "family_rows": 0, "entry_level_rows": 0, "benchmark_rows": 0,
+            "excluded_seniority": {"mid": 0, "senior": 0, "unknown": 0},
+            "excluded_geography_unconfirmed": 0,
         }
-    _, family_rows = _family_rows(target)
-    non_senior = [row for row in family_rows if row.get("seniority") != "senior"]
-    india = [row for row in non_senior
+    entry_level = [row for row in family_rows if is_entry_level(row)]
+    india = [row for row in entry_level
              if row.get("geography") in ("india_based", "india_eligible_remote")]
     india_based = sum(1 for row in india if row.get("geography") == "india_based")
-    international_remote = [row for row in non_senior
+    # International-only remote roles with explicit entry-level seniority are a
+    # labelled fallback. Unconfirmed-eligibility rows are never used for India demand.
+    international_remote = [row for row in entry_level
                             if row.get("geography") == "international_only"
                             and row.get("work_arrangement") == "remote"]
     if len(india) >= 3:
@@ -204,21 +365,27 @@ def select_sample(target: str) -> tuple[list[dict], str, str, dict]:
                  else f"{india_based} India-based and {len(india) - india_based} India-eligible remote roles")
     elif len(international_remote) >= 3:
         pool, kind = international_remote, "international_fallback"
-        label = "International remote roles (fallback: no India-specific sample)"
-    elif len(non_senior) >= 3:
-        pool, kind = non_senior, "mixed_fallback"
-        label = "Mixed-geography non-senior roles (fallback)"
+        label = "International remote roles (fallback: no India entry-level sample)"
     else:
         pool, kind = [], "insufficient"
-        label = "No non-senior role-family sample in the dated snapshot"
+        label = "No reliable entry-level (fresher/junior) role-family sample in the dated snapshot"
 
+    excluded_seniority = {
+        name: sum(1 for row in family_rows if row.get("seniority") == name)
+        for name in ("mid", "senior", "unknown")
+    }
     stats = {
         "family_rows": len(family_rows),
-        "excluded_senior": sum(1 for row in family_rows if row.get("seniority") == "senior"),
+        "entry_level_rows": len(entry_level),
+        "benchmark_rows": len(pool),
+        "excluded_seniority": excluded_seniority,
+        "excluded_geography_unconfirmed": sum(
+            1 for row in entry_level
+            if row.get("geography") in ("remote_eligibility_unknown", "unknown")
+        ),
         "india_rows": len(india),
         "india_based_rows": india_based,
         "international_remote_rows": len(international_remote),
-        "pool": len(pool),
     }
     return pool, kind, label, stats
 
@@ -238,45 +405,34 @@ def requirements_for(target: str) -> dict:
     hits: dict[str, dict] = {}
     for row in pool:
         text = _row_text(row)
-        seen_in_listing = set()
-        for concept_id, entry in LEXICON.items():
-            for pat in entry["patterns"]:
-                match = re.search(pat, text, re.I)
-                if not match:
-                    continue
-                if concept_id in seen_in_listing:
-                    break
-                seen_in_listing.add(concept_id)
-                context = text[max(0, match.start() - 140):match.end() + 140].lower()
-                kind = ("explicit_required" if REQUIRED_CUE.search(context)
-                        else "explicit_preferred" if PREFERRED_CUE.search(context)
-                        else "mentioned")
-                bucket = hits.setdefault(concept_id, {
-                    "conceptId": concept_id,
-                    "label": entry["label"],
-                    "mentions": 0,
-                    "required": 0,
-                    "preferred": 0,
-                    "sources": [],
+        for mention in extract_mentions(text):
+            concept_id = mention["conceptId"]
+            kind = mention["kind"]
+            bucket = hits.setdefault(concept_id, {
+                "conceptId": concept_id,
+                "label": mention["label"],
+                "mentions": 0,
+                "required": 0,
+                "preferred": 0,
+                "sources": [],
+            })
+            bucket["mentions"] += 1
+            if kind == "explicit_required":
+                bucket["required"] += 1
+            elif kind == "explicit_preferred":
+                bucket["preferred"] += 1
+            if len(bucket["sources"]) < 3:
+                bucket["sources"].append({
+                    "title": row.get("title", ""),
+                    "company": row.get("company", ""),
+                    "url": row.get("url", ""),
+                    "location": row.get("location", ""),
+                    "source": row.get("source", ""),
+                    "geography": row.get("geography", ""),
+                    "seniority": row.get("seniority", ""),
+                    "snippet": _snippet(text, mention["start"], mention["end"]),
+                    "classification": kind,
                 })
-                bucket["mentions"] += 1
-                if kind == "explicit_required":
-                    bucket["required"] += 1
-                elif kind == "explicit_preferred":
-                    bucket["preferred"] += 1
-                if len(bucket["sources"]) < 3:
-                    bucket["sources"].append({
-                        "title": row.get("title", ""),
-                        "company": row.get("company", ""),
-                        "url": row.get("url", ""),
-                        "location": row.get("location", ""),
-                        "source": row.get("source", ""),
-                        "geography": row.get("geography", ""),
-                        "seniority": row.get("seniority", ""),
-                        "snippet": _snippet(text, match.start(), match.end()),
-                        "classification": kind,
-                    })
-                break
 
     n = max(1, len(pool))
     required, preferred, frequent, mentioned = [], [], [], []
@@ -331,31 +487,53 @@ def requirements_for(target: str) -> dict:
             **({"inListingSample": True} if concept_id in present else {}),
         })
 
-    geo_counts = {geo: 0 for geo in GEO_LABELS}
-    for row in pool:
+    # Counts are reported over the whole role family, then the benchmark subset,
+    # so exclusions are visible instead of hidden inside a single total.
+    _, family_rows = _family_rows(target)
+    geo_counts = {geo: 0 for geo in GEOGRAPHIES}
+    for row in family_rows:
         geo = row.get("geography") or "unknown"
         geo_counts[geo] = geo_counts.get(geo, 0) + 1
     seniority_counts = {}
-    for row in pool:
+    for row in family_rows:
         seniority_counts[row.get("seniority", "unknown")] = seniority_counts.get(row.get("seniority", "unknown"), 0) + 1
 
+    freshness = snapshot_freshness(snapshot)
     india_based = geo_counts.get("india_based", 0)
     notes = [
         "Labels come from listing wording: required/must-have is distinct from preferred, and keyword frequency alone is 'frequently mentioned'.",
-        "Senior-titled listings are excluded from requirement counts.",
+        "Only fresher and junior listings enter the entry-level benchmark; mid, senior and unknown seniority are counted and excluded.",
+        "Remote is a work arrangement, not proof that an India-based applicant is eligible.",
     ]
     if india_based == 0:
-        notes.append("This dated sample contains 0 India-based listings; remote roles open to India/APAC are shown separately. "
+        notes.append("This dated sample contains 0 India-based listings; India-eligible or unconfirmed remote roles are shown separately. "
                      "Treat it as remote requirement vocabulary, not proof of India-based entry-level demand.")
     if scope_kind == "international_fallback":
-        notes.append("No India-specific role-family sample was large enough, so requirements come from international remote "
-                     "non-senior roles and are labelled as a fallback.")
+        notes.append("No India entry-level role-family sample was large enough, so requirements come from international remote "
+                     "entry-level roles and are labelled as a fallback, not India-specific demand.")
     if scope_kind == "not_applicable":
         notes.append("This target is an exam track, not a job listing sample; only platform baselines apply.")
     if scope_kind == "insufficient":
-        notes.append("No non-senior role-family listings were available; only platform baselines remain.")
+        notes.append("No reliable entry-level (fresher/junior) role-family sample was available; only platform baselines remain.")
+    if freshness["stale"]:
+        notes.append(f"{freshness['stale_reason']} Treat any listing vocabulary as a labelled historical fallback, not current hiring demand.")
     if len(pool) < 5:
-        notes.append("The sample is small; frequencies are indicative only.")
+        notes.append("The benchmark sample is small; frequencies are indicative only.")
+
+    audit = {
+        "candidate_listings": len(family_rows),
+        "benchmark_listings": len(pool),
+        "geography_counts": geo_counts,
+        "seniority_counts": seniority_counts,
+        "excluded_seniority": stats.get("excluded_seniority", {}),
+        "excluded_geography_unconfirmed": stats.get("excluded_geography_unconfirmed", 0),
+        "age_days": freshness["age_days"],
+        "stale": freshness["stale"],
+        "freshness_window_days": freshness["freshness_window_days"],
+        "retrieved_at": snapshot.get("retrieved_at"),
+        "sources": snapshot.get("attribution", ""),
+        "collector_errors": snapshot.get("errors", []),
+    }
 
     return {
         "target": target,
@@ -365,13 +543,19 @@ def requirements_for(target: str) -> dict:
         "scope_kind": scope_kind,
         "scope_note": " ".join(notes),
         "listings_considered": len(pool),
+        "benchmark_listings": len(pool),
+        "candidate_listings": len(family_rows),
         "sample_size_warning": len(pool) < 5,
         "sample_stats": stats,
+        "audit": audit,
         "geography_counts": geo_counts,
         "seniority_counts": seniority_counts,
         "retrieved_at": snapshot.get("retrieved_at"),
-        "age_days": _age_days(snapshot.get("retrieved_at")),
-        "method": "Deterministic lexicon extraction over dated listing text. Every requirement links to its source listing.",
+        "age_days": freshness["age_days"],
+        "stale": freshness["stale"],
+        "stale_reason": freshness["stale_reason"],
+        "freshness_window_days": freshness["freshness_window_days"],
+        "method": "Deterministic, sentence-aware lexicon extraction over dated listing text. Every requirement links to its source listing.",
         "required": required,
         "preferred": preferred,
         "frequent": frequent,
@@ -648,7 +832,7 @@ def audit_snapshot() -> dict:
             "family_rows": len(family_rows),
             "geography": {
                 geo: sum(1 for r in family_rows if r.get("geography") == geo)
-                for geo in GEO_LABELS
+                for geo in GEOGRAPHIES
             },
             "seniority": {
                 level: sum(1 for r in family_rows if r.get("seniority") == level)

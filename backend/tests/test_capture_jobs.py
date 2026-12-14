@@ -22,8 +22,18 @@ class TestCaptureJobs(unittest.TestCase):
         self.assertEqual(capture_jobs.geography_of("Pune", False, "Arbeitnow"), "india_based")
 
     def test_global_remote_is_not_automatically_india_eligible(self):
-        self.assertEqual(capture_jobs.geography_of("Remote job", True, "Arbeitnow"), "international_only")
-        self.assertEqual(capture_jobs.geography_of("Worldwide", True, "Jobicy"), "india_eligible_remote")
+        # Remote is an arrangement, not eligibility. Broad labels stay unconfirmed.
+        self.assertEqual(capture_jobs.geography_of("Remote job", True, "Arbeitnow"),
+                         "remote_eligibility_unknown")
+        self.assertEqual(capture_jobs.geography_of("Worldwide", True, "Jobicy"),
+                         "remote_eligibility_unknown")
+        self.assertEqual(capture_jobs.geography_of("APAC", True, "Jobicy"),
+                         "remote_eligibility_unknown")
+        # Explicit eligible-country list naming India confirms eligibility.
+        self.assertEqual(capture_jobs.geography_of("Remote", True, "Jobicy", "India, Philippines"),
+                         "india_eligible_remote")
+        # A named other country restricts the role elsewhere.
+        self.assertEqual(capture_jobs.geography_of("USA", True, "Jobicy"), "international_only")
 
     def test_senior_title_beats_level_text(self):
         seniority, cue = capture_jobs.seniority_of("Senior Data Engineer", "Midweight")

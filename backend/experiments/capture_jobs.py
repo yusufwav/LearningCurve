@@ -20,14 +20,23 @@ import datetime as dt
 import html
 import json
 import re
+import sys
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import job_intel  # noqa: E402  (single source of truth for geography/seniority)
+
 OUT = Path(__file__).resolve().parent.parent / "data" / "jobs_snapshot.json"
 HEADERS = {"User-Agent": "LearningCurve-hackathon/1.0 (education demo; contact: repo)"}
 
-QUOTAS = {"india_based": 20, "india_eligible_remote": 25, "international_only": 15}
+QUOTAS = {
+    "india_based": 20,
+    "india_eligible_remote": 20,
+    "international_only": 10,
+    "remote_eligibility_unknown": 10,
+}
 MAX_TOTAL = 60
 
 KEEP = re.compile(
@@ -48,13 +57,7 @@ DROP = re.compile(
     re.I,
 )
 
-INDIA = re.compile(
-    r"\bindia\b|bengaluru|bangalore|hyderabad|pune|mumbai|delhi|noida|gurugram|gurgaon|"
-    r"chennai|kolkata|ahmedabad|jaipur|indore|kochi|coimbatore|chandigarh|nagpur|"
-    r"visakhapatnam|vizag|trivandrum|thiruvananthapuram|mysore|mysuru",
-    re.I,
-)
-INDIA_ELIGIBLE = re.compile(r"worldwide|anywhere|global|asia|apac|india", re.I)
+INDIA = job_intel.INDIA_LOCATION
 
 SENIOR = re.compile(
     r"\bsenior\b|\bsr\.?\b|\blead\b|principal|staff\b|director|head of|\bvp\b|"
@@ -102,16 +105,16 @@ def seniority_of(title, *parts):
     return "unknown", ""
 
 
-def geography_of(location, remote, source):
-    loc = str(location or "")
-    if INDIA.search(loc):
-        return "india_based"
-    if remote and INDIA_ELIGIBLE.search(loc):
-        return "india_eligible_remote"
-    # Arbeitnow is Germany/Europe-first, so a generic "Remote job" is not India.
-    if source == "Jobicy" and remote:
-        return "india_eligible_remote" if INDIA_ELIGIBLE.search(loc) else "international_only"
-    return "international_only"
+def geography_of(location, remote, source, eligible_countries=""):
+    """Delegate to job_intel so collector and reader share one rule set."""
+    arrangement = "remote" if remote else "onsite"
+    geo, _evidence = job_intel.classify_geography(location, arrangement, source, eligible_countries)
+    return geo
+
+
+def geography_evidence(location, remote, source, eligible_countries=""):
+    arrangement = "remote" if remote else "onsite"
+    return job_intel.classify_geography(location, arrangement, source, eligible_countries)[1]
 
 
 def arrangement_of(location, remote):
@@ -142,13 +145,16 @@ def jobicy(url, tag):
         location = clean(j.get("jobGeo"), 120) or "Remote"
         remote = True
         seniority, cue = seniority_of(title, level, " ".join(j.get("jobIndustry") or []))
+        arrangement = arrangement_of(location, remote)
+        geo = geography_of(location, remote, "Jobicy")
         out.append({
             "id": f"jobicy-{j.get('id')}",
             "title": title,
             "company": clean(j.get("companyName"), 120),
             "location": location,
-            "work_arrangement": arrangement_of(location, remote),
-            "geography": geography_of(location, remote, "Jobicy"),
+            "work_arrangement": arrangement,
+            "geography": geo,
+            "geography_evidence": geography_evidence(location, remote, "Jobicy"),
             "seniority": seniority,
             "seniority_evidence": cue,
             "url": j.get("url", ""),
@@ -171,13 +177,16 @@ def arbeitnow(page):
         loc = clean(j.get("location"), 120)
         remote = bool(j.get("remote"))
         seniority, cue = seniority_of(title, " ".join(j.get("tags") or []))
+        arrangement = arrangement_of(loc, remote)
+        geo = geography_of(loc, remote, "Arbeitnow")
         out.append({
             "id": f"arbeitnow-{j.get('slug')}",
             "title": title,
             "company": clean(j.get("company_name"), 120),
             "location": loc or "Remote",
-            "work_arrangement": arrangement_of(loc, remote),
-            "geography": geography_of(loc, remote, "Arbeitnow"),
+            "work_arrangement": arrangement,
+            "geography": geo,
+            "geography_evidence": geography_evidence(loc, remote, "Arbeitnow"),
             "seniority": seniority,
             "seniority_evidence": cue,
             "url": j.get("url", ""),
@@ -251,6 +260,7 @@ def main():
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     payload = {
+        "schema_version": job_intel.SNAPSHOT_SCHEMA,
         "retrieved_at": retrieved,
         "market": "India",
         "attribution": "Jobicy (https://jobicy.com) and Arbeitnow (https://www.arbeitnow.com). "

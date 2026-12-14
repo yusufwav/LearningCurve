@@ -4,6 +4,7 @@ Run:  python -m unittest discover -s tests -v   (from backend/)
 """
 import json
 import unittest
+from unittest import mock
 
 import job_intel
 import orchestrator
@@ -68,16 +69,21 @@ class TestJobIntel(unittest.TestCase):
 
     def test_senior_titles_are_separated_from_the_sample(self):
         pool, kind, _, stats = job_intel.select_sample("ml-engineer")
-        self.assertIn(kind, {"india", "international_fallback", "mixed_fallback", "insufficient"})
-        self.assertGreaterEqual(stats["excluded_senior"], 0)
-        self.assertTrue(all(row.get("seniority") != "senior" for row in pool))
+        self.assertIn(kind, {"india", "international_fallback", "insufficient"})
+        self.assertIn("excluded_seniority", stats)
+        self.assertGreaterEqual(stats["excluded_seniority"]["senior"], 0)
+        self.assertTrue(all(job_intel.is_entry_level(row) for row in pool))
 
     def test_scope_reports_counts_instead_of_hiding_geography(self):
         self.assertEqual(self.reqs["market"], "India")
         self.assertIn(self.reqs["scope_kind"],
-                      {"india", "international_fallback", "mixed_fallback", "insufficient"})
+                      {"india", "international_fallback", "insufficient"})
         self.assertIn("india_based", self.reqs["geography_counts"])
-        self.assertEqual(sum(self.reqs["geography_counts"].values()), self.reqs["listings_considered"])
+        # Family totals include excluded rows; the benchmark is a subset.
+        self.assertEqual(sum(self.reqs["geography_counts"].values()), self.reqs["candidate_listings"])
+        self.assertEqual(self.reqs["benchmark_listings"], self.reqs["listings_considered"])
+        self.assertIn("excluded_geography_unconfirmed", self.reqs["audit"])
+        self.assertIn("stale", self.reqs["audit"])
 
     def test_audit_snapshot_matches_listings(self):
         audit = job_intel.audit_snapshot()
@@ -149,8 +155,10 @@ class TestJobIntel(unittest.TestCase):
             self.assertEqual(step["deepLink"], f"{step['tab']}?concept={step['conceptId']}")
             self.assertIn(step["tab"], {"academics", "interview"})
             self.assertIsInstance(step["sources"], list)
-        listing_steps = [s for s in plan["steps"] if s["requirement"] != "prerequisite"]
-        self.assertTrue(any(s["sources"] for s in listing_steps))
+        # Listing-derived steps carry sources only when an entry-level sample exists.
+        if job_intel.select_sample("ml-engineer")[1] != "insufficient":
+            listing_steps = [s for s in plan["steps"] if s["requirement"] != "prerequisite"]
+            self.assertTrue(any(s["sources"] for s in listing_steps))
 
     def test_plan_respects_available_hours(self):
         slow = job_intel.build_plan("ml-engineer", self.concepts, 3)
@@ -174,6 +182,97 @@ class TestJobIntel(unittest.TestCase):
             self.assertLessEqual(after["weeks"], first["steps"][0]["weeks"])
 
 
+class TestJobIntegrity(unittest.TestCase):
+    """R3.1: geography, seniority, freshness and sentence-aware requirements."""
+
+    def test_geography_requires_explicit_india_evidence(self):
+        cases = [
+            (("Bengaluru, India", "onsite", "Jobicy"), "india_based"),
+            (("Pune", "onsite", "Arbeitnow"), "india_based"),
+            (("Remote", "remote", "Jobicy", "India"), "india_eligible_remote"),
+            (("Worldwide", "remote", "Jobicy"), "remote_eligibility_unknown"),
+            (("Global", "remote", "Jobicy"), "remote_eligibility_unknown"),
+            (("Anywhere", "remote", "Jobicy"), "remote_eligibility_unknown"),
+            (("APAC", "remote", "Jobicy"), "remote_eligibility_unknown"),
+            (("Asia", "remote", "Jobicy"), "remote_eligibility_unknown"),
+            (("USA", "remote", "Jobicy"), "international_only"),
+            (("Berlin, Germany", "onsite", "Arbeitnow"), "international_only"),
+            (("", "onsite", "Jobicy"), "unknown"),
+        ]
+        for args, expected in cases:
+            self.assertEqual(job_intel.classify_geography(*args)[0], expected, args)
+
+    def test_no_listing_is_india_eligible_without_explicit_evidence(self):
+        for row in job_intel.load_snapshot().get("listings", []):
+            if row.get("geography") == "india_eligible_remote":
+                blob = f"{row.get('location','')} {row.get('geography_evidence','')}"
+                self.assertIn("india", blob.lower())
+
+    def test_entry_level_pool_excludes_unknown_and_mid(self):
+        rows = [
+            {"seniority": "fresher", "geography": "india_based", "work_arrangement": "onsite", "title": "SWE Intern"},
+            {"seniority": "fresher", "geography": "india_based", "work_arrangement": "onsite", "title": "Graduate SWE"},
+            {"seniority": "junior", "geography": "india_based", "work_arrangement": "onsite", "title": "Junior SWE"},
+            {"seniority": "unknown", "geography": "india_based", "work_arrangement": "onsite", "title": "SWE"},
+            {"seniority": "mid", "geography": "india_based", "work_arrangement": "onsite", "title": "SWE II"},
+            {"seniority": "senior", "geography": "india_based", "work_arrangement": "onsite", "title": "Senior SWE"},
+        ]
+        with mock.patch.object(job_intel, "_family_rows", return_value=(rows, rows)):
+            pool, kind, _, stats = job_intel.select_sample("sde")
+        self.assertEqual(kind, "india")
+        self.assertEqual({row["seniority"] for row in pool}, {"fresher", "junior"})
+        self.assertEqual(stats["excluded_seniority"]["unknown"], 1)
+        self.assertEqual(stats["excluded_seniority"]["mid"], 1)
+        self.assertEqual(stats["excluded_seniority"]["senior"], 1)
+
+    def test_insufficient_is_not_relaxed_to_unknown_roles(self):
+        rows = [
+            {"seniority": "unknown", "geography": "india_based", "work_arrangement": "onsite", "title": "SWE"},
+            {"seniority": "mid", "geography": "india_based", "work_arrangement": "onsite", "title": "SWE II"},
+            {"seniority": "unknown", "geography": "india_based", "work_arrangement": "remote", "title": "SWE"},
+        ]
+        with mock.patch.object(job_intel, "_family_rows", return_value=(rows, rows)):
+            pool, kind, _, stats = job_intel.select_sample("sde")
+        self.assertEqual(kind, "insufficient")
+        self.assertEqual(pool, [])
+        self.assertGreaterEqual(stats["excluded_seniority"]["unknown"], 1)
+
+    def test_stale_snapshot_is_flagged(self):
+        old = job_intel.snapshot_freshness({"retrieved_at": "2020-01-01T00:00:00+00:00"})
+        self.assertTrue(old["stale"])
+        self.assertIn("days old", old["stale_reason"])
+        fresh = job_intel.snapshot_freshness({"retrieved_at": None})
+        self.assertTrue(fresh["stale"])
+
+    def test_requirement_classification_is_sentence_aware(self):
+        def kinds(text):
+            return {m["conceptId"]: m["kind"] for m in job_intel.extract_mentions(text)}
+
+        self.assertEqual(kinds("Python is required").get("python"), "explicit_required")
+        self.assertEqual(kinds("Python is preferred").get("python"), "explicit_preferred")
+        self.assertEqual(kinds("Python is not required").get("python"), "not_required")
+        self.assertEqual(kinds("Python is useful; SQL is required"),
+                         {"python": "mentioned", "sql": "explicit_required"})
+        self.assertEqual(kinds("Python is a bonus, but SQL is mandatory"),
+                         {"python": "explicit_preferred", "sql": "explicit_required"})
+        self.assertEqual(kinds("We write Python every day").get("python"), "mentioned")
+
+    def test_old_snapshot_is_reclassified_from_stored_fields(self):
+        old = {
+            "retrieved_at": "2026-12-01T00:00:00+00:00",
+            "listings": [
+                {"location": "Worldwide", "work_arrangement": "remote", "source": "Jobicy",
+                 "geography": "india_eligible_remote", "seniority": "fresher", "title": "SWE Intern"},
+                {"location": "APAC", "work_arrangement": "remote", "source": "Jobicy",
+                 "geography": "india_eligible_remote", "seniority": "junior", "title": "Junior SWE"},
+            ],
+        }
+        migrated = job_intel._migrate_snapshot(old)
+        self.assertEqual(migrated["schema_version"], job_intel.SNAPSHOT_SCHEMA)
+        self.assertTrue(all(row["geography"] != "india_eligible_remote" for row in migrated["listings"]))
+        self.assertTrue(all(row["geography_evidence"] for row in migrated["listings"]))
+
+
 class TestOrchestrator(unittest.TestCase):
     def run_goal(self, **kwargs):
         return orchestrator.run_orchestration(
@@ -194,8 +293,15 @@ class TestOrchestrator(unittest.TestCase):
         self.assertTrue(result["verification"]["ok"], json.dumps(result["verification"], indent=1))
         self.assertIsNotNone(result["plan"])
         self.assertIsNotNone(result["practice"])
-        self.assertGreater(len(result["requirements"]["required"])
-                           + len(result["requirements"]["frequent"]), 0)
+        reqs = result["requirements"]
+        # Baseline is always present. Listing-derived rows require an eligible
+        # entry-level sample; when there is none, the scope says insufficient.
+        self.assertGreater(len(reqs["baseline"]), 0)
+        if reqs["scope_kind"] != "insufficient":
+            self.assertGreater(len(reqs["required"]) + len(reqs["frequent"]), 0)
+        else:
+            self.assertEqual(reqs["required"], [])
+            self.assertEqual(reqs["preferred"], [])
 
     def test_claim_is_never_mastery(self):
         result = self.run_goal()
@@ -402,6 +508,27 @@ class TestOrchestrator(unittest.TestCase):
     def base_payload(self):
         return json.loads(json.dumps(self.run_goal()))
 
+    def listing_requirement(self, payload):
+        """A deterministic listing-derived row for verifier fixtures.
+
+        The live snapshot has no eligible entry-level sample, so verifier tests
+        must not depend on one.
+        """
+        reqs = payload.setdefault("requirements", {})
+        for group in ("required", "frequent"):
+            if reqs.get(group):
+                return reqs[group][0]
+        row = {
+            "conceptId": "python", "label": "Python", "share": 0.5, "mentions": 2,
+            "listings": 3, "goal": 85, "requirement": "required",
+            "classification": "explicit_required", "confidence": 0.7,
+            "evidence": "synthetic test row",
+            "sources": [{"title": "T", "company": "C", "url": "https://example.com/job"}],
+            "sourceType": "listing",
+        }
+        reqs.setdefault("required", []).append(row)
+        return row
+
     def test_verifier_rejects_missing_required_score(self):
         payload = self.base_payload()
         payload["match"].pop("score")
@@ -428,7 +555,7 @@ class TestOrchestrator(unittest.TestCase):
 
     def test_verifier_rejects_empty_sources(self):
         payload = self.base_payload()
-        listing = (payload["requirements"]["required"] or payload["requirements"]["frequent"])[0]
+        listing = self.listing_requirement(payload)
         listing["sources"] = []
         verification = orchestrator._verifier(payload)
         self.assertEqual(verification["status"], "failed")
@@ -437,7 +564,7 @@ class TestOrchestrator(unittest.TestCase):
 
     def test_verifier_rejects_invalid_source_url(self):
         payload = self.base_payload()
-        listing = (payload["requirements"]["required"] or payload["requirements"]["frequent"])[0]
+        listing = self.listing_requirement(payload)
         listing["sources"][0]["url"] = "javascript:alert(1)"
         verification = orchestrator._verifier(payload)
         self.assertEqual(verification["status"], "failed")
@@ -446,7 +573,7 @@ class TestOrchestrator(unittest.TestCase):
 
     def test_verifier_rejects_frequency_dressed_up_as_required(self):
         payload = self.base_payload()
-        listing = (payload["requirements"]["required"] or payload["requirements"]["frequent"])[0]
+        listing = self.listing_requirement(payload)
         listing["classification"] = "explicit_required"
         listing["requirement"] = "frequent"
         verification = orchestrator._verifier(payload)
