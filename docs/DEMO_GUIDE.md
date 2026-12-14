@@ -47,8 +47,8 @@ Never switch to `Your profile` during a judged demo; that path starts blank.
    The banner says synthetic scenarios show the workflow without claiming
    vacancies or market demand.
 6. Show requirements separated into explicit required, explicit preferred,
-   frequently mentioned and platform baseline. Each chip shows the count and the
-   demo share, for example "Python · required in 13 of 13 · demo 11". Explain
+   frequently mentioned and platform baseline. Each chip keeps real and demo
+   counts separate, for example "Python · required: 2 real + 10 demo". Explain
    that frequency alone never proves a requirement, that remote is an arrangement,
    and that the sample is illustrative, not market statistics.
 7. Show the plan step. It has an objective, expected output, completion check,

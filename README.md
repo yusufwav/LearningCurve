@@ -93,7 +93,7 @@ npm run build
 npm run lint
 ```
 
-Current state: 107 backend tests pass, the frontend suite passes, and the
+Current state: 108 backend tests pass, the frontend suite passes, and the
 production build and lint are clean. GitHub Actions runs all four on every push
 and pull request (`.github/workflows/ci.yml`), plus two browser journeys.
 
@@ -113,14 +113,16 @@ Read `docs/MODEL_CARD.md` before quoting any number.
   junior and unclassified titles; unclassified rows keep their `unknown` status
   and lower confidence. Mid, senior and lead/manager roles are excluded. This is
   not a verified entry-level benchmark and not a market-demand statistic.
-- **Synthetic demo scenarios are never presented as vacancies.** Each synthetic
-  row has `synthetic: true`, `source: "Synthetic demo listing"`, no application
-  link and no outbound URL. The provenance follows the row into requirement
-  rows, gaps and plan steps. `/job-requirements` returns
+- **Synthetic demo scenarios are never presented as vacancies.** The 13 demo rows
+  are distinct scenarios, not repeated templates. Each has `synthetic: true`,
+  `source: "Synthetic demo listing"`, no application link and no outbound URL.
+  The provenance follows the row into requirement rows, gaps, plan steps and
+  source references. `/job-requirements` returns
   `real_benchmark_listings`, `synthetic_benchmark_listings`,
   `statistic_kind: "illustrative_pattern"` and `not_market_demand: true`.
-  Demo scenarios fill the family target when real data is thin, so the workflow
-  can be demonstrated without claiming available jobs.
+  Requirement counts keep required-real, required-demo, preferred-real and
+  preferred-demo separate, so the UI can say "required: 2 real + 10 demo" rather
+  than blending them.
 - **Family pools are illustrative, not representative.** The current early-career
   pools are 22 SDE (all real), 23 Data Analyst (all real), 13 ML Engineer (2 real
   + 11 demo) and 12 IT Services (10 real + 2 demo). Twelve per family is a demo

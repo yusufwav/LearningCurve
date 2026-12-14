@@ -437,6 +437,10 @@ def requirements_for(target: str, include_synthetic: bool = True) -> dict:
                 "mentions": 0,
                 "required": 0,
                 "preferred": 0,
+                "required_real": 0,
+                "required_synthetic": 0,
+                "preferred_real": 0,
+                "preferred_synthetic": 0,
                 "real": 0,
                 "synthetic": 0,
                 "unknown_seniority": 0,
@@ -451,8 +455,10 @@ def requirements_for(target: str, include_synthetic: bool = True) -> dict:
                 bucket["unknown_seniority"] += 1
             if kind == "explicit_required":
                 bucket["required"] += 1
+                bucket["required_synthetic" if row.get("synthetic") else "required_real"] += 1
             elif kind == "explicit_preferred":
                 bucket["preferred"] += 1
+                bucket["preferred_synthetic" if row.get("synthetic") else "preferred_real"] += 1
             if len(bucket["sources"]) < 3:
                 bucket["sources"].append({
                     "title": row.get("title", ""),
@@ -494,6 +500,10 @@ def requirements_for(target: str, include_synthetic: bool = True) -> dict:
             "mentions": item["mentions"],
             "required": item["required"],
             "preferred": item["preferred"],
+            "requiredReal": item["required_real"],
+            "requiredSynthetic": item["required_synthetic"],
+            "preferredReal": item["preferred_real"],
+            "preferredSynthetic": item["preferred_synthetic"],
             "listings": len(pool),
             "goal": goals.get(concept_id, 75),
             "sources": item["sources"],
@@ -502,14 +512,14 @@ def requirements_for(target: str, include_synthetic: bool = True) -> dict:
         if item["required"] >= req_min:
             row.update(requirement="required", classification="explicit_required",
                        confidence=round(min(0.95, 0.55 + 0.4 * share) * penalty, 2),
-                       evidence=f"{item['required']} listing(s) explicitly mark it required or must-have "
-                                f"({item['real']} real, {item['synthetic']} demo).")
+                       evidence=f"{item['required']} listing(s) explicitly mark it required or must-have: "
+                                f"{item['required_real']} real + {item['required_synthetic']} demo scenarios.")
             required.append(row)
         elif item["preferred"] >= 1:
             row.update(requirement="preferred", classification="explicit_preferred",
                        confidence=round(0.6 * penalty, 2),
-                       evidence=f"{item['preferred']} listing(s) explicitly mark it preferred or a plus "
-                                f"({item['real']} real, {item['synthetic']} demo).")
+                       evidence=f"{item['preferred']} listing(s) explicitly mark it preferred or a plus: "
+                                f"{item['preferred_real']} real + {item['preferred_synthetic']} demo scenarios.")
             preferred.append(row)
         elif share >= 0.35:
             row.update(requirement="frequent", classification="frequently_mentioned",
@@ -767,6 +777,28 @@ def _depth(concept_id: str, seen: set | None = None) -> int:
     return 1 + max((_depth(p, seen) for p in prereqs), default=-1) if prereqs else 0
 
 
+STEP_SOURCE_FIELDS = (
+    "title", "company", "url", "apply_url", "synthetic", "scenario_note",
+    "location", "source", "seniority", "employment_type", "snippet", "classification",
+)
+
+
+def _step_sources(sources) -> list[dict]:
+    """Keep real links and internal demo metadata without inventing a URL."""
+    out = []
+    for src in sources or []:
+        if not isinstance(src, dict):
+            continue
+        item = {key: src[key] for key in STEP_SOURCE_FIELDS if key in src}
+        if item.get("synthetic"):
+            item["url"] = ""
+            item["apply_url"] = None
+        elif not item.get("url"):
+            continue
+        out.append(item)
+    return out[:3]
+
+
 def build_plan(target: str, concepts: dict, hours_per_week: float = 6.0,
                include_synthetic: bool = True) -> dict:
     match = match_profile(target, concepts, include_synthetic)
@@ -817,11 +849,7 @@ def build_plan(target: str, concepts: dict, hours_per_week: float = 6.0,
                                  "Re-run to compare."
                                  if tab == "academics" else
                                  f"A scored Interview answer writes platform evidence for {row['label']}. Re-run to compare."),
-            "sources": [
-                {"title": src.get("title", "Listing"), "company": src.get("company", ""), "url": src.get("url", "")}
-                for src in (row.get("sources") or [])[:3]
-                if src.get("url")
-            ],
+            "sources": _step_sources(row.get("sources")),
             "why": ("Foundation the required skills depend on." if _depth(row["conceptId"]) == 0
                     else "Prerequisite for a higher-level requirement in this target."),
             "depth": _depth(row["conceptId"]),

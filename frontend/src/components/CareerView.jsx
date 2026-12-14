@@ -123,8 +123,8 @@ export default function CareerView({ profile, target, targetKey, result, onNavig
       {!canonical ? (
         <div className="risk-panel" style={{ marginBottom: 18 }}>
           <p className="result-line" style={{ marginTop: 0 }}>
-            No validated plan for this target yet. Intelligence builds the order from live listings,
-            your gaps and your latest evidence; this tab only shows that plan.
+            No validated plan for this target yet. Intelligence builds the order from a dated
+            listing snapshot, your gaps and your latest evidence; this tab only shows that plan.
           </p>
           {otherTargetPlan && (
             <p className="adm-note">

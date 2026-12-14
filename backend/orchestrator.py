@@ -956,8 +956,8 @@ def _verifier(payload: dict, workflow: str = "career_readiness") -> dict:
                     add(f"plan step {label} lists sources as a list",
                         isinstance(step.get("sources"), list))
                     if isinstance(step.get("sources"), list):
-                        add(f"plan step {label} source URLs are valid",
-                            all(isinstance(src, dict) and _valid_url(src.get("url"))
+                        add(f"plan step {label} sources are valid",
+                            all(isinstance(src, dict) and _valid_source(src)
                                 for src in step["sources"]))
                     requirement = step.get("requirement")
                     add(f"plan step {label} states why it is included",
@@ -1028,7 +1028,10 @@ def _verifier(payload: dict, workflow: str = "career_readiness") -> dict:
 
     # Source references are validated one by one, including the label.
     for ref in payload.get("evidence_references") or []:
-        add("evidence reference has a valid URL", isinstance(ref, dict) and _valid_url(ref.get("url")))
+        if isinstance(ref, dict) and ref.get("synthetic") is True:
+            add("synthetic evidence reference has no external link", not ref.get("url"))
+        else:
+            add("evidence reference has a valid URL", isinstance(ref, dict) and _valid_url(ref.get("url")))
         add("evidence reference has a label",
             isinstance(ref, dict) and isinstance(ref.get("label"), str) and bool(ref["label"].strip()))
 
@@ -1253,17 +1256,31 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
     result["academic_check"] = results.get("check_academic_profile")
     result["proposed_profile_updates"] = updates or []
     result["requires_confirmation"] = bool(updates)
-    if resume and resume.get("llm_used"):
-        result["mode"] = "ai-assisted"
+    result["ai_flags"] = {
+        "tool_selection": plan.get("planner_mode") == "llm_planned",
+        "resume_extraction": bool(resume and resume.get("llm_used")),
+        "coach_narrative": False,
+        "deterministic_scoring": True,
+    }
 
-    # Source references, deduped.
+    # Source references, deduped. Synthetic scenarios carry no external link but
+# keep their name and scenario note.
     seen = set()
     refs = []
     for group in ("required", "preferred", "frequent"):
         for req in (requirements or {}).get(group, []):
             for src in req.get("sources", []):
-                if src.get("url") and src["url"] not in seen:
-                    seen.add(src["url"])
+                key = src.get("url") or f"{src.get('title', '')}|{src.get('scenario_note', '')}"
+                if key in seen:
+                    continue
+                if src.get("synthetic"):
+                    seen.add(key)
+                    refs.append({"label": src.get("title", "Demo scenario"),
+                                 "company": src.get("company", ""),
+                                 "synthetic": True,
+                                 "scenario_note": src.get("scenario_note", "")})
+                elif src.get("url"):
+                    seen.add(key)
                     refs.append({"label": src.get("title", "Listing"),
                                  "company": src.get("company", ""), "url": src["url"]})
     result["evidence_references"] = refs[:12]
@@ -1334,12 +1351,7 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
             "platform baselines are assumptions. No profile change happens without your confirmation."
         )
 
-    result["mode_note"] = (
-        "AI-assisted extraction: the LLM only pulled verified resume excerpts and wrote the note; "
-        "planning, scoring, gaps, ordering and checks stayed deterministic."
-        if result["mode"] == "ai-assisted" else
-        "Deterministic run: the planner and every score, gap, order and check are rule-based."
-    )
+    result["mode_note"] = ""  # set after the optional narrative
 
     # Optional grounded narrative. Reject any number not present in the payload.
     if api_key and result.get("match"):
@@ -1360,7 +1372,25 @@ def run_orchestration(profile: dict, goal: str, target: str, hours: float,
             cleaned = re.sub(r"\s+", " ", note).strip()[:400]
             if _numbers_in(cleaned) <= _allowed_numbers(grounded):
                 result["coach_note"] = cleaned
-                result["mode"] = "ai-assisted"
+                result["ai_flags"]["coach_narrative"] = True
+
+    flags = result["ai_flags"]
+    result["mode"] = "ai-assisted" if (
+        flags["tool_selection"] or flags["resume_extraction"] or flags["coach_narrative"]
+    ) else "deterministic"
+    assistance = []
+    if flags["tool_selection"]:
+        assistance.append("the model chose tool IDs from the fixed registry inside the classified workflow")
+    if flags["resume_extraction"]:
+        assistance.append("the model extracted resume excerpts, each checked verbatim")
+    if flags["coach_narrative"]:
+        assistance.append("the model wrote a grounded coaching note")
+    result["mode_note"] = (
+        "Deterministic scoring, gaps, ordering and verification. AI assistance: "
+        + "; ".join(assistance) + "."
+        if assistance else
+        "No model was used. Every tool choice, score, gap, order and check is rule-based."
+    )
 
     result["verification"] = _verifier(result, workflow)
     result["status"] = (

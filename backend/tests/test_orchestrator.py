@@ -81,7 +81,7 @@ class TestJobIntel(unittest.TestCase):
         self.assertIn(kind, {"india", "international_fallback", "insufficient"})
         self.assertIn("excluded_seniority", stats)
         self.assertGreaterEqual(stats["excluded_seniority"]["senior"], 0)
-        self.assertTrue(all(job_intel.is_entry_level(row) for row in pool))
+        self.assertTrue(all(job_intel.is_early_career(row) for row in pool))
 
     def test_scope_reports_counts_instead_of_hiding_geography(self):
         self.assertEqual(self.reqs["market"], "India")
@@ -168,6 +168,21 @@ class TestJobIntel(unittest.TestCase):
         if job_intel.select_sample("ml-engineer")[1] != "insufficient":
             listing_steps = [s for s in plan["steps"] if s["requirement"] != "prerequisite"]
             self.assertTrue(any(s["sources"] for s in listing_steps))
+
+    def test_plan_keeps_synthetic_scenario_metadata_without_a_link(self):
+        plan = job_intel.build_plan("ml-engineer", orchestrator.normalise_concepts(PRIYA), 6)
+        illustrative = [s for s in plan["steps"] if s["illustrative"] and s["sources"]]
+        self.assertTrue(illustrative)
+        synthetic_sources = [
+            src for step in illustrative for src in step["sources"] if src.get("synthetic")
+        ]
+        self.assertTrue(synthetic_sources)
+        source = synthetic_sources[0]
+        self.assertTrue(source["synthetic"])
+        self.assertTrue(source["title"])
+        self.assertEqual(source["url"], "")
+        self.assertIsNone(source["apply_url"])
+        self.assertTrue(source["scenario_note"])
 
     def test_plan_respects_available_hours(self):
         slow = job_intel.build_plan("ml-engineer", self.concepts, 3)
@@ -287,6 +302,10 @@ class TestJobIntegrity(unittest.TestCase):
         self.assertEqual(reqs["real_benchmark_listings"] + reqs["synthetic_benchmark_listings"],
                          reqs["benchmark_listings"])
         self.assertGreater(reqs["synthetic_benchmark_listings"], 0)
+        for row in reqs["required"]:
+            self.assertEqual(row["requiredReal"] + row["requiredSynthetic"], row["required"])
+        for row in reqs["preferred"]:
+            self.assertEqual(row["preferredReal"] + row["preferredSynthetic"], row["preferred"])
         rows = reqs["required"] + reqs["preferred"] + reqs["frequent"]
         synthetic_rows = [row for row in rows if row.get("syntheticListings")]
         self.assertTrue(synthetic_rows)
@@ -370,7 +389,12 @@ class TestOrchestrator(unittest.TestCase):
     def test_deterministic_mode_without_key(self):
         result = self.run_goal()
         self.assertEqual(result["mode"], "deterministic")
-        self.assertIn("Deterministic run", result["mode_note"])
+        self.assertIn("No model was used", result["mode_note"])
+        self.assertEqual(result["mode"], "deterministic")
+        self.assertFalse(result["ai_flags"]["tool_selection"])
+        self.assertFalse(result["ai_flags"]["resume_extraction"])
+        self.assertFalse(result["ai_flags"]["coach_narrative"])
+        self.assertTrue(result["ai_flags"]["deterministic_scoring"])
 
     def test_target_detection_from_goal(self):
         self.assertEqual(orchestrator.detect_target("I want a data analyst job", "sde"), "data-analyst")
@@ -532,6 +556,10 @@ class TestOrchestrator(unittest.TestCase):
         self.assertEqual([step["tool"] for step in result["tool_trace"]], chosen)
         self.assertTrue(all(step["status"] == "success" for step in result["tool_trace"]))
         self.assertEqual(result["verification"]["status"], "passed")
+        self.assertTrue(result["ai_flags"]["tool_selection"])
+        self.assertTrue(result["ai_flags"]["deterministic_scoring"])
+        self.assertEqual(result["mode"], "ai-assisted")
+        self.assertIn("tool IDs", result["mode_note"])
 
     def test_provider_failure_falls_back_to_rules(self):
         original = orchestrator.llm_chat
@@ -548,6 +576,8 @@ class TestOrchestrator(unittest.TestCase):
         self.assertTrue(result["planner"]["fallback_reason"])
         self.assertEqual(result["verification"]["status"], "passed")
         self.assertNotIn("LLM-planned", result["planner"]["note"])
+        self.assertFalse(result["ai_flags"]["tool_selection"])
+        self.assertTrue(result["ai_flags"]["deterministic_scoring"])
 
     def test_tool_registry_cannot_be_changed_by_tool_output(self):
         before = json.loads(json.dumps(orchestrator.TOOL_REGISTRY))
@@ -915,7 +945,7 @@ class TestOrchestrator(unittest.TestCase):
         payload["plan"]["steps"][0]["sources"] = [{"title": "x", "url": "javascript:alert(1)"}]
         verification = orchestrator._verifier(payload)
         self.assertEqual(verification["status"], "failed")
-        self.assertTrue(any("source URLs are valid" in c["check"] for c in verification["errors"]))
+        self.assertTrue(any("sources are valid" in c["check"] for c in verification["errors"]))
 
     def test_verifier_rejects_empty_plan_without_reason(self):
         payload = self.base_payload()

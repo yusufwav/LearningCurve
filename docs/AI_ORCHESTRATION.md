@@ -104,6 +104,22 @@ the goal, target, resume presence and the registry description; it does not see
 hidden chain-of-thought, and its output is a JSON plan only. Provider calls
 time out at 20 seconds; a tool failure is recorded, not hidden.
 
+## AI status flags
+
+A single `mode` label is not enough to explain a run, so the response reports
+independent flags:
+
+| Flag | Meaning |
+|---|---|
+| `tool_selection` | The model chose tool IDs from the fixed registry inside the classified workflow. |
+| `resume_extraction` | The model extracted resume excerpts, each checked verbatim. |
+| `coach_narrative` | The model wrote a grounded coaching note. |
+| `deterministic_scoring` | Scores, gaps, order and verification stayed deterministic. Always true. |
+
+`mode` is `ai-assisted` when any of the first three is true, otherwise
+`deterministic`, but `mode_note` names exactly which parts used a model. A run
+with an LLM-planned tool list is therefore not described as deterministic.
+
 ## Execution limits
 
 - At most 8 tool calls.

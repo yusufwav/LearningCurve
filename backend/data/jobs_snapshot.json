@@ -1,6 +1,6 @@
 {
  "schema_version": 2,
- "retrieved_at": "2026-12-14T04:05:30+00:00",
+ "retrieved_at": "2026-12-14T04:46:34+00:00",
  "market": "India",
  "data_mode": "mixed",
  "real_count": 120,
@@ -39,7 +39,7 @@
    "date_posted": "2026-12-07",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-2",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/infotechtion/jobs/jr-qa-testing-engineer",
@@ -63,7 +63,7 @@
    "date_posted": "2026-12-13",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/accuknox/jobs/ai-ml-trainee",
@@ -91,7 +91,7 @@
    "date_posted": "2026-12-11",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-15",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/zerorisk-labs/jobs/cyber-security-intern",
@@ -115,7 +115,7 @@
    "date_posted": "2026-12-14",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/benchmark-construction-technology-corp/jobs/junior-software-engineer-backend-and-optimis",
@@ -140,7 +140,7 @@
    "date_posted": "2026-12-13",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/cynet-com/jobs/soc-analyst-6222431093",
@@ -164,7 +164,7 @@
    "date_posted": "2026-11-28",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-4",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/welocalize/jobs/telugu-audio-transcription-qa-4528141226",
@@ -192,7 +192,7 @@
    "date_posted": "2026-11-30",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-4",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/mco/jobs/data-entry-administrator",
@@ -216,7 +216,7 @@
    "date_posted": "2026-12-13",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/solvative/jobs/junior-boomi-developer",
@@ -241,7 +241,7 @@
    "date_posted": "2026-12-11",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/owensminor/jobs/junior-soc-analyst-1",
@@ -265,7 +265,7 @@
    "date_posted": "2026-11-26",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-5",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/welocalize/jobs/marathi-audio-transcription-qa-6637427526",
@@ -291,7 +291,7 @@
    "date_posted": "2026-11-30",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-4",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/weekday-com/jobs/talent-operations-intern",
@@ -316,7 +316,7 @@
    "date_posted": "2026-12-11",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/corporate-web-solutions/jobs/web-developer-intern-8152198664",
@@ -340,7 +340,7 @@
    "date_posted": "2026-11-26",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-4",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/alphasense/jobs/content-support-analyst-ii",
@@ -364,7 +364,7 @@
    "date_posted": "2026-11-26",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-5",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/welocalize/jobs/bengali-audio-transcription-qa-9625484309",
@@ -392,7 +392,7 @@
    "date_posted": "2026-11-30",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-4",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/sago/jobs/panel-helpdesk-trainee-voice-8884545269",
@@ -416,7 +416,7 @@
    "date_posted": "2026-12-07",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-2",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/nextgen-healthcare/jobs/engineer-i-infrastructure-operations-2",
@@ -441,7 +441,7 @@
    "date_posted": "2026-11-26",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-5",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/owensminor/jobs/junior-soc-analyst-2",
@@ -466,7 +466,7 @@
    "date_posted": "2026-11-26",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-5",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/welocalize/jobs/tamil-audio-transcription-qa",
@@ -493,7 +493,7 @@
    "date_posted": "2026-11-23",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-5",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/teladoc-health/jobs/junior-epm-engineer",
@@ -518,7 +518,7 @@
    "date_posted": "2026-12-06",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-2",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/rmgx/jobs/intern-java-8574784410",
@@ -541,7 +541,7 @@
    "date_posted": "2026-11-28",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-6",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/yum-brands/jobs/business-intelligence-analyst-i",
@@ -566,7 +566,7 @@
    "date_posted": "2026-11-24",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-5",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/accuknox/jobs/qa-trainee",
@@ -594,7 +594,7 @@
    "date_posted": "2026-12-11",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-15",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/savanta/jobs/internal-vacancy-executive-clariti-client-services-india",
@@ -618,7 +618,7 @@
    "date_posted": "2026-12-06",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-2",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/matrix-global/jobs/quantexa-developer",
@@ -642,7 +642,7 @@
    "date_posted": "2026-11-19",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-6",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/kfc-global-careers/jobs/business-intelligence-analyst-i",
@@ -667,7 +667,7 @@
    "date_posted": "2026-11-24",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-5",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/sprinto/jobs/product-support-engineer",
@@ -693,7 +693,7 @@
    "date_posted": "2026-12-07",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-17",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/atlys/jobs/growth-intern-2609981605",
@@ -721,7 +721,7 @@
    "date_posted": "2026-12-04",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-3",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/sixsense-pte-ltd/jobs/frontend-developer-intern",
@@ -744,7 +744,7 @@
    "date_posted": "2026-11-19",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-6",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/pizza-hut/jobs/business-intelligence-analyst-i",
@@ -769,7 +769,7 @@
    "date_posted": "2026-11-24",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-5",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/scopic/jobs/remote-meteorology-software-qa",
@@ -797,7 +797,7 @@
    "date_posted": "2026-12-05",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-20",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/livyo/jobs/growth-intern-remote-india",
@@ -825,7 +825,7 @@
    "date_posted": "2026-12-02",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-3",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/internshiphub/jobs/full-stack-web-developer-intern-5591305408",
@@ -850,7 +850,7 @@
    "date_posted": "2026-11-05",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-7",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/worldwide-clinical-trials/jobs/governance-risk-and-compliance-grc-junior-analyst-india",
@@ -875,7 +875,7 @@
    "date_posted": "2026-11-21",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-5",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/databento/jobs/technical-support-engineer-l1-frontline-support-apac-8526631739",
@@ -902,8 +902,8 @@
    "employment_type": "Full Time",
    "date_posted": "2026-11-19",
    "source": "Himalayas",
-   "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-24",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-23",
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/growthub-agency/jobs/junior-creative-strategist",
@@ -927,7 +927,7 @@
    "date_posted": "2026-12-01",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-3",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/meetaan-business-solutions-pvt-ltd/jobs/urgent-openings-for-wordpress-developer",
@@ -951,7 +951,7 @@
    "date_posted": "2026-11-19",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-7",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/intermanagement-manpower-services-limited/jobs/junior-business-analyst",
@@ -975,7 +975,7 @@
    "date_posted": "2026-11-13",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-6",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/pole-to-win-international/jobs/trainee-technical-support-representative-contract-3-month",
@@ -1000,8 +1000,8 @@
    "employment_type": "Contractor",
    "date_posted": "2026-11-19",
    "source": "Himalayas",
-   "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-27",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-26",
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/clanx/jobs/social-media-intern-instagram-remote",
@@ -1026,7 +1026,7 @@
    "date_posted": "2026-11-30",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-4",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/atlassian/jobs/bits-pilani-software-engineering-intern-2027-intern-india",
@@ -1052,7 +1052,7 @@
    "date_posted": "2026-11-19",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-8",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/crypto-com/jobs/client-services-analyst",
@@ -1077,7 +1077,7 @@
    "date_posted": "2026-11-19",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-6",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/canonical/jobs/associate-linux-support-engineer",
@@ -1105,7 +1105,7 @@
    "date_posted": "2026-11-19",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-22",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/apna/jobs/indian-english-ai-voice-data-collection-project",
@@ -1133,7 +1133,7 @@
    "date_posted": "2026-11-27",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-4",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/atlassian/jobs/iit-delhi-software-engineering-intern-2027-intern-india",
@@ -1160,7 +1160,7 @@
    "date_posted": "2026-11-19",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-8",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/max-security-solutions/jobs/junior-tactical-analyst",
@@ -1185,7 +1185,7 @@
    "date_posted": "2026-11-09",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-7",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/zeta-suite/jobs/intern",
@@ -1208,7 +1208,7 @@
    "date_posted": "2026-11-27",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-4",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/icorepioneer/jobs/php-developer",
@@ -1236,7 +1236,7 @@
    "date_posted": "2026-11-19",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-8",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/max-security-solutions/jobs/junior-geo-political-risk-analyst",
@@ -1260,7 +1260,7 @@
    "date_posted": "2026-11-08",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-7",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/finmid/jobs/entrepreneur-in-residence-intern-ops-focus",
@@ -1288,7 +1288,7 @@
    "date_posted": "2026-11-27",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-4",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/icorepioneer/jobs/asp-net-developer",
@@ -1316,7 +1316,7 @@
    "date_posted": "2026-11-19",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-8",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/foundation-ai/jobs/document-review-analyst-us-healthcare",
@@ -1341,7 +1341,7 @@
    "date_posted": "2026-11-06",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-7",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/corporate-web-solutions/jobs/electric-vehicles-designs-intern",
@@ -1365,7 +1365,7 @@
    "date_posted": "2026-11-26",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-4",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/numatix-solutions/jobs/quantitative-developer-intern",
@@ -1391,7 +1391,7 @@
    "date_posted": "2026-11-19",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-9",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/mykaarma/jobs/operations-analyst-1",
@@ -1415,7 +1415,7 @@
    "date_posted": "2026-11-19",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-7",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/corporate-web-solutions/jobs/web-development-intern",
@@ -1438,7 +1438,7 @@
    "date_posted": "2026-11-26",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-4",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/rajyug-it-solutions-pvt-ltd/jobs/react-js-developer",
@@ -1466,7 +1466,7 @@
    "date_posted": "2026-11-19",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-9",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/cloud-counselage-pvt-ltd/jobs/business-analyst-intern",
@@ -1493,7 +1493,7 @@
    "date_posted": "2026-10-17",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-12",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/accuknox/jobs/ai-security-engineer-trainee",
@@ -1518,7 +1518,7 @@
    "date_posted": "2026-11-24",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-5",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/cirqllabs/jobs/python-developer-intern",
@@ -1544,7 +1544,7 @@
    "date_posted": "2026-12-13",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-9",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/binance/jobs/binance-accelerator-program-data-scientist-analytics",
@@ -1572,7 +1572,7 @@
    "date_posted": "2026-12-01",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-19",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/noct/jobs/video-content-creator-intern",
@@ -1595,7 +1595,7 @@
    "date_posted": "2026-11-22",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-5",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/cryptoxpress/jobs/software-developer-cx-9th-may-841399692",
@@ -1622,7 +1622,7 @@
    "date_posted": "2026-10-20",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-10",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/altisource/jobs/pre-underwriting-analyst-granite-9766917638",
@@ -1650,7 +1650,7 @@
    "date_posted": "2026-11-21",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-21",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/weekday-com/jobs/sdr-intern",
@@ -1674,7 +1674,7 @@
    "date_posted": "2026-11-28",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-6",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/osos-private-limited/jobs/react-native-developer-intern",
@@ -1700,7 +1700,7 @@
    "date_posted": "2026-11-28",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-10",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/altisource/jobs/analyst-valuation-placement-320399164",
@@ -1726,7 +1726,7 @@
    "date_posted": "2026-11-21",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-21",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/purplebox/jobs/management-trainee-technical-recruitment",
@@ -1751,7 +1751,7 @@
    "date_posted": "2026-11-19",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-6",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/mintskill-hr-solutions-llp/jobs/software-engineer-zoho-developer-on-the-job-trainee",
@@ -1779,7 +1779,7 @@
    "date_posted": "2026-11-19",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-11",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/altisource/jobs/analyst-valuation",
@@ -1807,7 +1807,7 @@
    "date_posted": "2026-11-20",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-21",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/outright-international/jobs/internship-law-policy-and-research-spring-2027",
@@ -1832,7 +1832,7 @@
    "date_posted": "2026-11-19",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-6",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/cloud-counselage-pvt-ltd/jobs/java-intern",
@@ -1857,7 +1857,7 @@
    "date_posted": "2026-10-17",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-12",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/altisource/jobs/pre-underwriting-analyst-8927495703",
@@ -1885,7 +1885,7 @@
    "date_posted": "2026-11-20",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-22",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/gruve/jobs/l1-database-operations-engineer-oracle-sql-server",
@@ -1910,7 +1910,7 @@
    "date_posted": "2026-12-03",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-7",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/cloud-counselage-pvt-ltd/jobs/android-developer",
@@ -1938,7 +1938,7 @@
    "date_posted": "2026-10-17",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-12",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/altisource/jobs/operations-analyst",
@@ -1966,7 +1966,7 @@
    "date_posted": "2026-11-20",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-22",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/sanctuary-co/jobs/junior-associate-capital-markets",
@@ -1991,7 +1991,7 @@
    "date_posted": "2026-11-06",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-7",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/cloud-counselage-pvt-ltd/jobs/wordpress-developer-intern",
@@ -2016,7 +2016,7 @@
    "date_posted": "2026-10-17",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-12",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/quantumloopai/jobs/business-analyst-india-remote",
@@ -2042,7 +2042,7 @@
    "date_posted": "2026-11-19",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-23",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "himalayas-https://himalayas.app/companies/wavelength-network/jobs/junior-ai-specialist-claude",
@@ -2067,7 +2067,7 @@
    "date_posted": "2026-11-19",
    "source": "Himalayas",
    "source_query": "country=IN&seniority=Entry-level&ai_training=hide&page-7",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "jobicy-161675",
@@ -2088,7 +2088,7 @@
    "date_posted": "2026-12-13T03:31:58+00:00",
    "source": "Jobicy",
    "source_query": "global-engineering",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "arbeitnow-graduate-structures-engineer-germany-414824",
@@ -2108,7 +2108,7 @@
    "date_posted": "2026-12-13",
    "source": "Arbeitnow",
    "source_query": "page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "arbeitnow-partner-success-intern-paris-50964",
@@ -2128,7 +2128,7 @@
    "date_posted": "2026-12-12",
    "source": "Arbeitnow",
    "source_query": "page-2",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "jobicy-168830",
@@ -2149,7 +2149,7 @@
    "date_posted": "2026-12-13T12:10:16+00:00",
    "source": "Jobicy",
    "source_query": "global-engineering",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "jobicy-145744",
@@ -2170,7 +2170,7 @@
    "date_posted": "2026-12-13T03:28:30+00:00",
    "source": "Jobicy",
    "source_query": "global-engineering",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "jobicy-150364",
@@ -2191,7 +2191,7 @@
    "date_posted": "2026-12-13T03:28:12+00:00",
    "source": "Jobicy",
    "source_query": "india",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "jobicy-150360",
@@ -2212,7 +2212,7 @@
    "date_posted": "2026-12-13T03:27:37+00:00",
    "source": "Jobicy",
    "source_query": "india",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "jobicy-168701",
@@ -2233,7 +2233,7 @@
    "date_posted": "2026-12-12T18:34:53+00:00",
    "source": "Jobicy",
    "source_query": "global-data-science",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "jobicy-168696",
@@ -2254,7 +2254,7 @@
    "date_posted": "2026-12-12T18:34:44+00:00",
    "source": "Jobicy",
    "source_query": "global-data-science",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "jobicy-168642",
@@ -2275,7 +2275,7 @@
    "date_posted": "2026-12-12T09:31:07+00:00",
    "source": "Jobicy",
    "source_query": "global-data-science",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "jobicy-168135",
@@ -2296,7 +2296,7 @@
    "date_posted": "2026-12-09T04:09:56+00:00",
    "source": "Jobicy",
    "source_query": "india",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "jobicy-168723",
@@ -2317,7 +2317,7 @@
    "date_posted": "2026-12-13T10:37:21+00:00",
    "source": "Jobicy",
    "source_query": "india",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "jobicy-161075",
@@ -2338,7 +2338,7 @@
    "date_posted": "2026-12-11T03:23:44+00:00",
    "source": "Jobicy",
    "source_query": "india",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "jobicy-161693",
@@ -2359,7 +2359,7 @@
    "date_posted": "2026-12-13T03:32:35+00:00",
    "source": "Jobicy",
    "source_query": "global-data-science",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "jobicy-161424",
@@ -2380,7 +2380,7 @@
    "date_posted": "2026-12-12T03:48:45+00:00",
    "source": "Jobicy",
    "source_query": "global-data-science",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "arbeitnow-remote-software-test-engineer-bern-347797",
@@ -2401,7 +2401,7 @@
    "date_posted": "2026-12-14",
    "source": "Arbeitnow",
    "source_query": "page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "arbeitnow-remote-detection-security-automation-engineer-bonn-67942",
@@ -2422,7 +2422,7 @@
    "date_posted": "2026-12-12",
    "source": "Arbeitnow",
    "source_query": "page-2",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "arbeitnow-web-developer-full-time-berlin-377627",
@@ -2443,7 +2443,7 @@
    "date_posted": "2026-12-12",
    "source": "Arbeitnow",
    "source_query": "page-2",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "arbeitnow-remote-founding-product-engineer-ai-full-stack-322115",
@@ -2463,7 +2463,7 @@
    "date_posted": "2026-12-12",
    "source": "Arbeitnow",
    "source_query": "page-2",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "arbeitnow-remote-selbststandiger-handelsvertreter-vertrieb-landwirtschaftliche-software-munchen-434664",
@@ -2484,7 +2484,7 @@
    "date_posted": "2026-12-12",
    "source": "Arbeitnow",
    "source_query": "page-2",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "jobicy-168615",
@@ -2505,7 +2505,7 @@
    "date_posted": "2026-12-12T09:25:17+00:00",
    "source": "Jobicy",
    "source_query": "global-data-science",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "jobicy-161001",
@@ -2526,7 +2526,7 @@
    "date_posted": "2026-12-11T03:22:53+00:00",
    "source": "Jobicy",
    "source_query": "global-data-science",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "jobicy-160999",
@@ -2547,7 +2547,7 @@
    "date_posted": "2026-12-11T03:22:50+00:00",
    "source": "Jobicy",
    "source_query": "global-data-science",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "jobicy-168807",
@@ -2568,7 +2568,7 @@
    "date_posted": "2026-12-13T12:01:14+00:00",
    "source": "Jobicy",
    "source_query": "global-engineering",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "jobicy-168800",
@@ -2589,7 +2589,7 @@
    "date_posted": "2026-12-13T12:00:19+00:00",
    "source": "Jobicy",
    "source_query": "global-engineering",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "jobicy-168711",
@@ -2610,7 +2610,7 @@
    "date_posted": "2026-12-13T10:36:19+00:00",
    "source": "Jobicy",
    "source_query": "global-engineering",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "jobicy-161515",
@@ -2631,7 +2631,7 @@
    "date_posted": "2026-12-13T03:29:54+00:00",
    "source": "Jobicy",
    "source_query": "global-engineering",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "arbeitnow-thermal-analysis-engineer-munich-204287",
@@ -2651,7 +2651,7 @@
    "date_posted": "2026-12-13",
    "source": "Arbeitnow",
    "source_query": "page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "arbeitnow-composite-development-engineer-germany-187590",
@@ -2671,7 +2671,7 @@
    "date_posted": "2026-12-13",
    "source": "Arbeitnow",
    "source_query": "page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "arbeitnow-mechanical-design-engineer-germany-425531",
@@ -2691,7 +2691,7 @@
    "date_posted": "2026-12-13",
    "source": "Arbeitnow",
    "source_query": "page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "arbeitnow-structures-analyst-germany-380428",
@@ -2711,7 +2711,7 @@
    "date_posted": "2026-12-13",
    "source": "Arbeitnow",
    "source_query": "page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "arbeitnow-defect-inspection-engineer-aachen-453982",
@@ -2731,7 +2731,7 @@
    "date_posted": "2026-12-13",
    "source": "Arbeitnow",
    "source_query": "page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "arbeitnow-security-engineer-london-88033",
@@ -2751,7 +2751,7 @@
    "date_posted": "2026-12-13",
    "source": "Arbeitnow",
    "source_query": "page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "arbeitnow-performance-engineer-london-178101",
@@ -2771,7 +2771,7 @@
    "date_posted": "2026-12-13",
    "source": "Arbeitnow",
    "source_query": "page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "arbeitnow-platform-engineer-london-252091",
@@ -2791,7 +2791,7 @@
    "date_posted": "2026-12-13",
    "source": "Arbeitnow",
    "source_query": "page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "arbeitnow-data-engineer-london-145137",
@@ -2811,7 +2811,7 @@
    "date_posted": "2026-12-13",
    "source": "Arbeitnow",
    "source_query": "page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "arbeitnow-valve-test-engineer-bordeaux-54065",
@@ -2831,7 +2831,7 @@
    "date_posted": "2026-12-13",
    "source": "Arbeitnow",
    "source_query": "page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "arbeitnow-clinical-data-scientist-h-f-bordeaux-474098",
@@ -2852,7 +2852,7 @@
    "date_posted": "2026-12-13",
    "source": "Arbeitnow",
    "source_query": "page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "arbeitnow-clinical-data-scientist-h-f-montpellier-345790",
@@ -2873,7 +2873,7 @@
    "date_posted": "2026-12-13",
    "source": "Arbeitnow",
    "source_query": "page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "arbeitnow-clinical-data-scientist-h-f-lyon-111340",
@@ -2894,7 +2894,7 @@
    "date_posted": "2026-12-13",
    "source": "Arbeitnow",
    "source_query": "page-1",
-   "retrieved_at": "2026-12-14T04:05:30+00:00"
+   "retrieved_at": "2026-12-14T04:46:34+00:00"
   },
   {
    "id": "synthetic-ml-engineer-1",
@@ -2909,7 +2909,7 @@
    "employment_type": "Full Time",
    "url": "",
    "apply_url": null,
-   "description": "Python is required. Machine learning is required. SQL is preferred. Model validation and evaluation are frequently mentioned.",
+   "description": "Python is required. Machine learning is required. SQL is preferred. Model validation is frequently mentioned.",
    "tags": [
     "demo",
     "ml-engineer"
@@ -2957,7 +2957,7 @@
    "employment_type": "Full Time",
    "url": "",
    "apply_url": null,
-   "description": "Python is required. Machine learning is required. Regression, classification and validation are frequently mentioned.",
+   "description": "Python is required. Machine learning is required. Regression and classification are frequently mentioned.",
    "tags": [
     "demo",
     "ml-engineer"
@@ -2970,18 +2970,18 @@
   },
   {
    "id": "synthetic-ml-engineer-4",
-   "title": "Junior Machine Learning Engineer (Demo) - Scenario 4",
-   "company": "Example ML Works",
+   "title": "Computer Vision Trainee (Demo) - Scenario 4",
+   "company": "Placeholder Vision Lab",
    "location": "India (remote demo scenario)",
    "work_arrangement": "remote",
    "geography": "india_eligible_remote",
    "geography_evidence": "synthetic demo scenario; India-eligible by construction",
    "seniority": "fresher",
    "seniority_evidence": "synthetic demo scenario",
-   "employment_type": "Full Time",
+   "employment_type": "Intern",
    "url": "",
    "apply_url": null,
-   "description": "Python is required. Machine learning is required. SQL is preferred. Model validation and evaluation are frequently mentioned.",
+   "description": "Python is required. Machine learning is preferred. Image processing is frequently mentioned.",
    "tags": [
     "demo",
     "ml-engineer"
@@ -2994,18 +2994,18 @@
   },
   {
    "id": "synthetic-ml-engineer-5",
-   "title": "AI/ML Trainee (Demo) - Scenario 5",
-   "company": "Demo Model Lab",
+   "title": "NLP Engineer (Demo) - Scenario 5",
+   "company": "Demo Language Co",
    "location": "India (remote demo scenario)",
    "work_arrangement": "remote",
    "geography": "india_eligible_remote",
    "geography_evidence": "synthetic demo scenario; India-eligible by construction",
-   "seniority": "fresher",
+   "seniority": "junior",
    "seniority_evidence": "synthetic demo scenario",
-   "employment_type": "Intern",
+   "employment_type": "Full Time",
    "url": "",
    "apply_url": null,
-   "description": "Python is required. Machine learning is preferred. Statistics and data preparation are frequently expected.",
+   "description": "Python is required. NLP is required. Transformers are preferred.",
    "tags": [
     "demo",
     "ml-engineer"
@@ -3018,18 +3018,18 @@
   },
   {
    "id": "synthetic-ml-engineer-6",
-   "title": "Graduate Applied Scientist (Demo) - Scenario 6",
-   "company": "Sample AI Studio",
+   "title": "MLOps Associate (Demo) - Scenario 6",
+   "company": "Sample Ops AI",
    "location": "India (remote demo scenario)",
    "work_arrangement": "remote",
    "geography": "india_eligible_remote",
    "geography_evidence": "synthetic demo scenario; India-eligible by construction",
-   "seniority": "junior",
+   "seniority": "unknown",
    "seniority_evidence": "synthetic demo scenario",
    "employment_type": "Full Time",
    "url": "",
    "apply_url": null,
-   "description": "Python is required. Machine learning is required. Regression, classification and validation are frequently mentioned.",
+   "description": "Python is required. Docker is preferred. Machine learning deployment is frequently mentioned.",
    "tags": [
     "demo",
     "ml-engineer"
@@ -3042,18 +3042,18 @@
   },
   {
    "id": "synthetic-ml-engineer-7",
-   "title": "Junior Machine Learning Engineer (Demo) - Scenario 7",
-   "company": "Example ML Works",
+   "title": "Data Scientist Intern (Demo) - Scenario 7",
+   "company": "Example Science Lab",
    "location": "India (remote demo scenario)",
    "work_arrangement": "remote",
    "geography": "india_eligible_remote",
    "geography_evidence": "synthetic demo scenario; India-eligible by construction",
    "seniority": "fresher",
    "seniority_evidence": "synthetic demo scenario",
-   "employment_type": "Full Time",
+   "employment_type": "Intern",
    "url": "",
    "apply_url": null,
-   "description": "Python is required. Machine learning is required. SQL is preferred. Model validation and evaluation are frequently mentioned.",
+   "description": "Python is required. Machine learning is preferred. SQL and reporting are frequently mentioned.",
    "tags": [
     "demo",
     "ml-engineer"
@@ -3066,18 +3066,18 @@
   },
   {
    "id": "synthetic-ml-engineer-8",
-   "title": "AI/ML Trainee (Demo) - Scenario 8",
-   "company": "Demo Model Lab",
+   "title": "AI Engineer (Demo) - Scenario 8",
+   "company": "Demo AI Works",
    "location": "India (remote demo scenario)",
    "work_arrangement": "remote",
    "geography": "india_eligible_remote",
    "geography_evidence": "synthetic demo scenario; India-eligible by construction",
-   "seniority": "fresher",
+   "seniority": "junior",
    "seniority_evidence": "synthetic demo scenario",
-   "employment_type": "Intern",
+   "employment_type": "Full Time",
    "url": "",
    "apply_url": null,
-   "description": "Python is required. Machine learning is preferred. Statistics and data preparation are frequently expected.",
+   "description": "Python is required. Machine learning is required. API integration is preferred.",
    "tags": [
     "demo",
     "ml-engineer"
@@ -3090,18 +3090,18 @@
   },
   {
    "id": "synthetic-ml-engineer-9",
-   "title": "Graduate Applied Scientist (Demo) - Scenario 9",
-   "company": "Sample AI Studio",
+   "title": "Research Trainee - ML (Demo) - Scenario 9",
+   "company": "Sample Research Co",
    "location": "India (remote demo scenario)",
    "work_arrangement": "remote",
    "geography": "india_eligible_remote",
    "geography_evidence": "synthetic demo scenario; India-eligible by construction",
-   "seniority": "junior",
+   "seniority": "fresher",
    "seniority_evidence": "synthetic demo scenario",
-   "employment_type": "Full Time",
+   "employment_type": "Intern",
    "url": "",
    "apply_url": null,
-   "description": "Python is required. Machine learning is required. Regression, classification and validation are frequently mentioned.",
+   "description": "Python is required. Machine learning is required. Statistics is preferred.",
    "tags": [
     "demo",
     "ml-engineer"
@@ -3114,18 +3114,18 @@
   },
   {
    "id": "synthetic-ml-engineer-10",
-   "title": "Junior Machine Learning Engineer (Demo) - Scenario 10",
-   "company": "Example ML Works",
+   "title": "Model Validation Analyst (Demo) - Scenario 10",
+   "company": "Placeholder Model Lab",
    "location": "India (remote demo scenario)",
    "work_arrangement": "remote",
    "geography": "india_eligible_remote",
    "geography_evidence": "synthetic demo scenario; India-eligible by construction",
-   "seniority": "fresher",
+   "seniority": "unknown",
    "seniority_evidence": "synthetic demo scenario",
-   "employment_type": "Full Time",
+   "employment_type": "Part Time",
    "url": "",
    "apply_url": null,
-   "description": "Python is required. Machine learning is required. SQL is preferred. Model validation and evaluation are frequently mentioned.",
+   "description": "Python is required. Machine learning is preferred. Testing and evaluation are frequently mentioned.",
    "tags": [
     "demo",
     "ml-engineer"
@@ -3138,8 +3138,8 @@
   },
   {
    "id": "synthetic-ml-engineer-11",
-   "title": "AI/ML Trainee (Demo) - Scenario 11",
-   "company": "Demo Model Lab",
+   "title": "Generative AI Trainee (Demo) - Scenario 11",
+   "company": "Demo GenAI Co",
    "location": "India (remote demo scenario)",
    "work_arrangement": "remote",
    "geography": "india_eligible_remote",
@@ -3149,7 +3149,7 @@
    "employment_type": "Intern",
    "url": "",
    "apply_url": null,
-   "description": "Python is required. Machine learning is preferred. Statistics and data preparation are frequently expected.",
+   "description": "Python is required. Machine learning is preferred. Prompt engineering is frequently mentioned.",
    "tags": [
     "demo",
     "ml-engineer"
@@ -3173,7 +3173,7 @@
    "employment_type": "Full Time",
    "url": "",
    "apply_url": null,
-   "description": "SQL is required. Communication is preferred. Troubleshooting and ticket handling are frequently expected.",
+   "description": "SQL is required. Communication is preferred. Troubleshooting is frequently expected.",
    "tags": [
     "demo",
     "it-services"
@@ -3197,7 +3197,7 @@
    "employment_type": "Full Time",
    "url": "",
    "apply_url": null,
-   "description": "Python is required. Testing is preferred. Attention to detail and clear bug reports are frequently mentioned.",
+   "description": "Python is required. Testing is preferred. Clear bug reports are frequently mentioned.",
    "tags": [
     "demo",
     "it-services"

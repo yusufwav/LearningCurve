@@ -126,7 +126,8 @@ plan for the selected target and renders it verbatim: same steps, same order,
 same week estimates. If a covered concept has changed since the run it warns that
 the plan may be stale; if no plan exists for the target it asks for a run rather
 than computing one. `frontend/src/lib/careerPath.js` holds only the placement
-what-if scenarios.
+what-if scenarios. Plan step sources keep synthetic scenario names and notes
+without inventing an external URL.
 
 ## Readiness gates
 

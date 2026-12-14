@@ -97,7 +97,8 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
       <h2 className="adm-title">One goal, every capability</h2>
       <p className="adm-sub">
         Ask once. It reads your evidence, checks dated listings, finds the gaps and builds the next step.
-        Scoring and ordering stay deterministic; AI only helps with wording and verified resume excerpts.
+        Scoring and ordering stay deterministic; AI may select tools from the fixed
+        registry, review verified resume excerpts and write a grounded note.
       </p>
 
       <form onSubmit={execute} className="intel-form">
@@ -168,9 +169,8 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
       </form>
 
       <p className="adm-note intel-mode">
-        {result?.mode === "ai-assisted"
-          ? "Server-assisted mode: this backend has its own model key. The trace and every score stay deterministic."
-          : "Deterministic mode: every tool, gap and plan here is rule-based. Your BYOK key stays in this browser and is not sent to this endpoint; Interview and Resume use it browser-direct."}
+        {result?.mode_note
+          || "Scoring and verification are deterministic. Your BYOK key stays in this browser and is not sent to this endpoint; Interview and Resume use it browser-direct."}
       </p>
 
       {run.state === "loading" && (
@@ -247,10 +247,11 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
                 </p>
               </div>
               <div className="match-meta">
-                <span className={`intel-badge ${planner?.mode === "llm_planned" || result.mode === "ai-assisted" ? "ai" : ""}`}>
+                <span className={`intel-badge ${planner?.mode === "llm_planned" ? "ai" : ""}`}>
                   {planner?.mode === "llm_planned" ? "LLM-planned" : "Rule-based planner"}
-                  {result.mode === "ai-assisted" ? " + AI note" : ""}
                 </span>
+                {result.ai_flags?.resume_extraction && <span className="intel-badge ai">AI resume excerpts</span>}
+                {result.ai_flags?.coach_narrative && <span className="intel-badge ai">AI note</span>}
                 <span className="intel-badge">{result.targetLabel}</span>
                 <span className={`intel-badge ${verification.status === "failed" ? "failed" : ""}`}>
                   {verification.tool_calls ?? 0} tool calls ·{" "}
@@ -355,20 +356,17 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
               <div className="req-chips">
                 {(requirements.required ?? []).map((req) => (
                   <span key={req.conceptId} className="intel-chip essential" title={req.evidence}>
-                    {req.label} · required in {req.required} of {req.listings}
-                    {req.syntheticListings > 0 ? ` · demo ${req.syntheticListings}` : ""}
+                    {req.label} · required: {req.requiredReal} real + {req.requiredSynthetic} demo
                   </span>
                 ))}
                 {(requirements.preferred ?? []).map((req) => (
                   <span key={req.conceptId} className="intel-chip" title={req.evidence}>
-                    {req.label} · preferred in {req.preferred} of {req.listings}
-                    {req.syntheticListings > 0 ? ` · demo ${req.syntheticListings}` : ""}
+                    {req.label} · preferred: {req.preferredReal} real + {req.preferredSynthetic} demo
                   </span>
                 ))}
                 {(requirements.frequent ?? []).map((req) => (
                   <span key={req.conceptId} className="intel-chip frequent" title={req.evidence}>
-                    {req.label} · mentioned in {req.mentions} of {req.listings}
-                    {req.syntheticListings > 0 ? ` · demo ${req.syntheticListings}` : ""}
+                    {req.label} · mentioned: {req.realListings} real + {req.syntheticListings} demo
                   </span>
                 ))}
               </div>
@@ -517,8 +515,15 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
               <summary>Source references ({result.evidence_references.length})</summary>
               <ul>
                 {result.evidence_references.map((ref) => (
-                  <li key={ref.url}>
-                    <a href={ref.url} target="_blank" rel="noreferrer">{ref.label}</a>
+                  <li key={ref.url || `${ref.label}-${ref.scenario_note || ""}`}>
+                    {ref.synthetic ? (
+                      <>
+                        <strong>{ref.label}</strong> · Demo scenario
+                        {ref.scenario_note ? `: ${ref.scenario_note}` : ""}
+                      </>
+                    ) : (
+                      <a href={ref.url} target="_blank" rel="noreferrer">{ref.label}</a>
+                    )}
                     {ref.company ? ` · ${ref.company}` : ""}
                   </li>
                 ))}
