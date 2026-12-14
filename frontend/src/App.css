@@ -654,10 +654,6 @@ html { scrollbar-color: #3d3d46 #000000; scrollbar-width: thin; }::-webkit-scrol
 
 @media (max-width: 720px) {
   .jobsmap-wrap { padding-top: 56px; }
-  .job-dot { r: 16px; }
-  .job-dot.selected { r: 20px; }
-  .anchor-dot { r: 9px; }
-  .anchor-dot.selected { r: 22px; }
   .job-panel {
     position: fixed; top: 50%; left: 50% !important;
     transform: translate(-50%, -50%) !important;
@@ -713,16 +709,9 @@ html { scrollbar-color: #3d3d46 #000000; scrollbar-width: thin; }::-webkit-scrol
 }
 @media (max-width: 720px) {
   .province-pill.selected { display: none; }
-  .anchor-dot { r: 14px; }
-  .job-dot { r: 18px; }
-  .job-dot.selected { r: 22px; }
 }
 
 @media (max-width: 720px) {
-  .anchor-dot { r: 20px; }
-  .anchor-dot.selected { r: 26px; }
-  .job-dot { r: 26px; }
-  .job-dot.selected { r: 30px; }
 }
 
 /* fix pass 3: keep the desktop control row intact, reminder at the bottom on phones */

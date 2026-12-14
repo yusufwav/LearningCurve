@@ -1,10 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
 import { getConcept } from "../lib/profile.js";
-import { REGIONS, SYNTHETIC_JOBS, fitForJob, inferJobSkills, jobDotPosition, projectGeo, regionForLocation, skillLabel } from "../lib/jobs.js";
+import { REGIONS, SYNTHETIC_JOBS, fitForJob, inferJobSkills, jobDotPosition, projectGeo, regionForLocation, skillLabel, spreadDots } from "../lib/jobs.js";
 import { INDIA_OUTLINE_PATH, INDIA_VIEWBOX, INDIA_ZONE_BBOX, INDIA_ZONE_PATHS } from "../lib/indiaZones.js";
 import { API_BASE } from "../lib/apiBase.js";
 
 const API = API_BASE;
+
+// Marks keep a constant screen size: the province group is scaled by z, so
+// every user-unit radius is divided by that same z before rendering.
+const JOB_RADIUS = (fit) => 12 + fit * 0.04;
+const ANCHOR_RADIUS = 18;
+const SELECTED_ANCHOR_RADIUS = 22;
+const DOT_GAP = 10;
+
+const zoomScaleFor = (id) => {
+  const bb = INDIA_ZONE_BBOX[id];
+  if (!bb) return 1;
+  const bw = Math.max(1, bb.maxX - bb.minX);
+  const bh = Math.max(1, bb.maxY - bb.minY);
+  return Math.min(5, Math.min(INDIA_VIEWBOX.w / bw, INDIA_VIEWBOX.h / bh) * 0.92);
+};
 
 export default function JobsMap({ profile, onPracticeConcept }) {
   const [realJobs, setRealJobs] = useState([]);
@@ -68,15 +83,55 @@ export default function JobsMap({ profile, onPracticeConcept }) {
     };
   }, []);
 
-  const allJobs = useMemo(
-    () =>
-      [...realJobs, ...SYNTHETIC_JOBS].map((job) => ({
-        ...job,
-        fit: fitForJob(profile, job),
-        pos: jobDotPosition(job),
-      })),
-    [realJobs, profile]
-  );
+  const allJobs = useMemo(() => {
+    const base = [...realJobs, ...SYNTHETIC_JOBS].map((job) => ({
+      ...job,
+      fit: fitForJob(profile, job),
+      pos: jobDotPosition(job),
+    }));
+
+    // A province can hold thirty jobs in a box a few dots wide, so some
+    // positions land almost on top of each other. Spread each province's
+    // dots deterministically until every pair clears the largest dot.
+    const groups = new Map();
+    base.forEach((job, index) => {
+      const list = groups.get(job.regionId) ?? [];
+      list.push(index);
+      groups.set(job.regionId, list);
+    });
+
+    for (const [regionId, indexes] of groups) {
+      const bb = INDIA_ZONE_BBOX[regionId];
+      if (!bb || indexes.length < 2) continue;
+      const z = zoomScaleFor(regionId);
+      const region = REGIONS.find((r) => r.id === regionId);
+      const anchor = region ? projectGeo(region.anchorLonLat[0], region.anchorLonLat[1]) : null;
+      const maxRadius = JOB_RADIUS(100) / z;
+      const minDist = (JOB_RADIUS(100) * 2 + DOT_GAP) / z;
+      const anchorDist = (JOB_RADIUS(100) + SELECTED_ANCHOR_RADIUS + DOT_GAP) / z;
+      const margin = maxRadius + 2;
+      const bounds = {
+        minX: bb.minX + margin,
+        maxX: bb.maxX - margin,
+        minY: bb.minY + margin,
+        maxY: bb.maxY - margin,
+      };
+      if (bounds.minX >= bounds.maxX || bounds.minY >= bounds.maxY) continue;
+      const spread = spreadDots(
+        indexes.map((index) => ({ x: base[index].pos.x, y: base[index].pos.y })),
+        {
+          minDist,
+          anchor: anchor ? { x: anchor.x, y: anchor.y, minDist: anchorDist } : null,
+          bounds,
+        }
+      );
+      indexes.forEach((index, k) => {
+        base[index].pos = { x: spread[k].x, y: spread[k].y };
+      });
+    }
+
+    return base;
+  }, [realJobs, profile]);
 
   const regionJobs = useMemo(
     () =>
@@ -197,7 +252,7 @@ export default function JobsMap({ profile, onPracticeConcept }) {
                 <circle
                   cx={a.x}
                   cy={a.y}
-                  r={isSel ? 9 / (z?.scale ?? 1) : 2.6}
+                  r={isSel ? SELECTED_ANCHOR_RADIUS / (z?.scale ?? 1) : ANCHOR_RADIUS}
                   className={isSel ? "anchor-dot selected" : "anchor-dot"}
                   onClick={() => pickRegion(r.id)}
                 />
@@ -207,7 +262,7 @@ export default function JobsMap({ profile, onPracticeConcept }) {
                       key={job.id}
                       cx={job.pos.x}
                       cy={job.pos.y}
-                      r={(5 + job.fit * 0.1) / (z?.scale ?? 1)}
+                      r={JOB_RADIUS(job.fit) / (z?.scale ?? 1)}
                       className={[
                         "job-dot",
                         job.synthetic ? "synthetic" : "",

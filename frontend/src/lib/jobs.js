@@ -106,6 +106,65 @@ export function jobDotPosition(job) {
   };
 }
 
+/**
+ * Push overlapping dot positions apart until every pair is at least
+ * `minDist` apart, staying inside `bounds`. Deterministic (input order and
+ * index-based tie-breaks only), so a region looks the same on every render.
+ */
+export function spreadDots(points, { minDist, anchor = null, bounds, iterations = 260 }) {
+  const pts = points.map((p) => ({ ...p }));
+  const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+  for (let it = 0; it < iterations; it += 1) {
+    let moved = false;
+    for (let i = 0; i < pts.length; i += 1) {
+      for (let j = i + 1; j < pts.length; j += 1) {
+        const a = pts[i];
+        const b = pts[j];
+        let dx = b.x - a.x;
+        let dy = b.y - a.y;
+        let d = Math.hypot(dx, dy);
+        if (d >= minDist) continue;
+        if (d < 0.001) {
+          dx = ((i * 37) % 7) - 3;
+          dy = ((j * 53) % 7) - 3;
+          d = Math.hypot(dx, dy) || 1;
+        }
+        const push = (minDist - d) / 2 + 0.05;
+        const ux = dx / d;
+        const uy = dy / d;
+        a.x -= ux * push;
+        a.y -= uy * push;
+        b.x += ux * push;
+        b.y += uy * push;
+        moved = true;
+      }
+    }
+    if (anchor) {
+      for (const p of pts) {
+        let dx = p.x - anchor.x;
+        let dy = p.y - anchor.y;
+        let d = Math.hypot(dx, dy);
+        if (d >= anchor.minDist) continue;
+        if (d < 0.001) {
+          dx = 1;
+          dy = 0;
+          d = 1;
+        }
+        const push = anchor.minDist - d;
+        p.x += (dx / d) * push;
+        p.y += (dy / d) * push;
+        moved = true;
+      }
+    }
+    for (const p of pts) {
+      p.x = clamp(p.x, bounds.minX, bounds.maxX);
+      p.y = clamp(p.y, bounds.minY, bounds.maxY);
+    }
+    if (!moved) break;
+  }
+  return pts;
+}
+
 export const skillLabel = (conceptId) => CONCEPT_MAP[conceptId]?.label ?? conceptId;
 
 // ---------------------------------------------------------------------------
