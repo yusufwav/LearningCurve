@@ -18,6 +18,7 @@ export const CERT_NODE_CERTS = {
 };
 
 const hasWin = (p, source) => (p?.testWins ?? []).some((w) => w.source === source);
+const winCount = (p, source) => (p?.testWins ?? []).filter((w) => w.source === source).length;
 
 export const MILESTONES = [
   M("root", "You today", "career", null,
@@ -64,6 +65,20 @@ export const MILESTONES = [
     () => ({ done: false, evidence: "Mark a data certificate as earned on the Certifications card" })),
   M("govt-cert", "Govt-recognised cert", "cert", "certs-head",
     () => ({ done: false, evidence: "Mark CCC/SWAYAM/Tally as earned on the Certifications card" })),
+  // Each certificate branch continues into a project and a way it reaches
+  // an employer, so the branch is as tall as the programming one.
+  M("cloud-project", "Deploy a project", "build", "cloud-cert",
+    () => ({ done: false, evidence: "Self-marked: one app or job deployed on a cloud free tier" }), true),
+  M("cloud-live", "Live link on resume", "career", "cloud-project",
+    () => ({ done: false, evidence: "Self-marked: the live URL is on your resume" }), true),
+  M("data-story", "Publish an analysis", "build", "data-cert",
+    () => ({ done: false, evidence: "Self-marked: one public analysis or notebook using the certificate's tools" }), true),
+  M("data-dashboard", "Share a dashboard", "career", "data-story",
+    () => ({ done: false, evidence: "Self-marked: a dashboard you can send to an employer" }), true),
+  M("govt-use", "Apply with the cert", "career", "govt-cert",
+    () => ({ done: false, evidence: "Self-marked: the certificate was named in one real application" }), true),
+  M("govt-call", "Shortlist or interview", "career", "govt-use",
+    () => ({ done: false, evidence: "Self-marked: a shortlist or interview call followed that application" }), true),
   // Test scoring branch (head: any 8/10+ result)
   M("test-head", "Score 8/10+", "test", "root",
     (p) => ({ done: (p?.testWins ?? []).length >= 1, evidence: `${(p?.testWins ?? []).length} result(s) at 8/10 or higher` })),
@@ -73,6 +88,18 @@ export const MILESTONES = [
     (p) => ({ done: hasWin(p, "interview"), evidence: hasWin(p, "interview") ? "Logged from Interview practice" : "Score 80+ on an interview answer" })),
   M("test-resume", "Resume check 8/10+", "test", "test-head",
     (p) => ({ done: hasWin(p, "resume"), evidence: hasWin(p, "resume") ? "Logged from the Resume analyser" : "Reach 80+ in the Resume analyser's backed-skills score" })),
+  M("practice-repeat", "Two practice 80+", "test", "test-practice",
+    (p) => ({ done: winCount(p, "practice") >= 2, evidence: `${winCount(p, "practice")} practice result(s) at 80+` })),
+  M("practice-three", "Three practice 80+", "test", "practice-repeat",
+    (p) => ({ done: winCount(p, "practice") >= 3, evidence: `${winCount(p, "practice")} practice result(s) at 80+` })),
+  M("interview-repeat", "Two interview 80+", "test", "test-interview",
+    (p) => ({ done: winCount(p, "interview") >= 2, evidence: `${winCount(p, "interview")} interview answer(s) at 80+` })),
+  M("interview-mock", "Mock with a peer", "career", "interview-repeat",
+    () => ({ done: false, evidence: "Self-marked: one mock interview run with another person" }), true),
+  M("resume-repeat", "Two resume checks 80+", "test", "test-resume",
+    (p) => ({ done: winCount(p, "resume") >= 2, evidence: `${winCount(p, "resume")} resume check(s) at 80+` })),
+  M("resume-feedback", "Recruiter feedback", "career", "resume-repeat",
+    () => ({ done: false, evidence: "Self-marked: a recruiter or mentor reviewed the resume" }), true),
 ];
 
 const byId = Object.fromEntries(MILESTONES.map((m) => [m.id, m]));

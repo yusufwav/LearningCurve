@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CONCEPTS } from "../lib/data.js";
 import { evidenceFor, getConcept, removeEvidence, updateEvidence } from "../lib/profile.js";
 
@@ -51,6 +51,20 @@ function formatTrend(trend) {
 
 export default function SkillGraph({ profile, setProfile, target }) {
   const [selectedId, setSelectedId] = useState(CONCEPTS[0].id);
+  // Narrow screens scale the radar down, so the labels need a wider ring.
+  const [narrow, setNarrow] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia
+      ? window.matchMedia("(max-width: 720px)").matches
+      : false
+  );
+
+  useEffect(() => {
+    const query = window.matchMedia?.("(max-width: 720px)");
+    if (!query) return undefined;
+    const onChange = (event) => setNarrow(event.matches);
+    query.addEventListener?.("change", onChange);
+    return () => query.removeEventListener?.("change", onChange);
+  }, []);
 
   const rows = useMemo(
     () =>
@@ -121,7 +135,7 @@ export default function SkillGraph({ profile, setProfile, target }) {
           </svg>
 
           {CONCEPTS.map((concept, i) => {
-            const p = pointAt(i, CONCEPTS.length, 1.28);
+            const p = pointAt(i, CONCEPTS.length, narrow ? 1.5 : 1.28);
             return (
               <button
                 key={concept.id}

@@ -12,6 +12,35 @@ export default function JobsMap({ profile, onPracticeConcept }) {
   const [selectedId, setSelectedId] = useState(null);
   const [hoverId, setHoverId] = useState(null);
   const [selectedJobId, setSelectedJobId] = useState(null);
+  const [narrow, setNarrow] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia
+      ? window.matchMedia("(max-width: 720px)").matches
+      : false
+  );
+
+  useEffect(() => {
+    const query = window.matchMedia?.("(max-width: 720px)");
+    if (!query) return undefined;
+    const onChange = (event) => setNarrow(event.matches);
+    query.addEventListener?.("change", onChange);
+    return () => query.removeEventListener?.("change", onChange);
+  }, []);
+
+  // On a phone the job card is a dialog: lock the page behind it and let
+  // Escape close it.
+  useEffect(() => {
+    if (!selectedJobId || !narrow) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event) => {
+      if (event.key === "Escape") setSelectedJobId(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [selectedJobId, narrow]);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,8 +88,9 @@ export default function JobsMap({ profile, onPracticeConcept }) {
   const selectedJob = allJobs.find((j) => j.id === selectedJobId) ?? null;
   const region = REGIONS.find((r) => r.id === selectedId) ?? null;
 
+  // Picking a province never toggles the zoom off; only the button resets it.
   const pickRegion = (id) => {
-    setSelectedId((prev) => (prev === id ? null : id));
+    setSelectedId(id ?? null);
     setSelectedJobId(null);
   };
 
@@ -201,8 +231,8 @@ export default function JobsMap({ profile, onPracticeConcept }) {
         </svg>
 
         {selectedId && (
-          <button type="button" className="province-pill all-india-btn" onClick={() => pickRegion(selectedId)}>
-            ← All India
+          <button type="button" className="province-pill all-india-btn" onClick={() => pickRegion(null)}>
+            All India
           </button>
         )}
         {REGIONS.filter(
@@ -226,10 +256,19 @@ export default function JobsMap({ profile, onPracticeConcept }) {
           );
         })}
 
+        {selectedJob && narrow && (
+          <button
+            type="button"
+            className="job-panel-backdrop"
+            aria-label="Close job details"
+            onClick={() => setSelectedJobId(null)}
+          />
+        )}
+
         {selectedJob && (
           <aside
             className="job-panel"
-            style={(() => {
+            style={narrow ? undefined : (() => {
               const zp = zoomedPoint(selectedJob.pos);
               return {
                 left: `${(zp.x / INDIA_VIEWBOX.w) * 100}%`,

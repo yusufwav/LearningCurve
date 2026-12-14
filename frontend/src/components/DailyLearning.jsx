@@ -51,20 +51,35 @@ export function ReminderToast({ profile, target }) {
   );
 }
 
-/** Today's suggestion + 30-day activity graph (Overview card). */
+// The heatmap is a static prototype: the window is pinned to this date, so
+// the pattern and the yellow "today" cell never move with the real clock.
+const MAP_ANCHOR = new Date(2026, 11, 14);
+const MAP_CELLS = 53 * 7;
+
+/** Today's suggestion + a static 12-month study history (Overview card). */
 export default function DailyLearning({ profile, target, onPractice }) {
   const suggestion = useMemo(() => todaysSuggestion(profile, target), [profile, target]);
   const concept = CONCEPT_MAP[suggestion.conceptId];
-  // Exact-rectangle year grid. Persona profiles merge in the current
-  // seeded year (per-key max with real sessions) so the pattern stays fresh.
-  const { weeks, total, todayCount } = useMemo(() => {
+  // Persona profiles merge the seeded year so the demo history looks lived in.
+  const { weeks, total } = useMemo(() => {
     const seed = PERSONAS.find((p) => p.personaId === profile.personaId);
     const source = seed
       ? { ...profile, activityLog: mergeSeededHistory(profile, seed.activityLog) }
       : profile;
-    return buildYearGrid(source);
+    return buildYearGrid(source, MAP_ANCHOR);
   }, [profile]);
   const levelOf = (count) => (count >= 4 ? 4 : count);
+
+  // Rotate the 53x7 calendar so the anchor day is index 364: the first row
+  // of the last column, i.e. the top-right corner of the grid.
+  const cells = useMemo(() => {
+    const flat = weeks.flat();
+    const anchorIndex = flat.findIndex((d) => d.isToday);
+    if (anchorIndex < 0 || flat.length !== MAP_CELLS) return flat;
+    const target = MAP_CELLS - 7;
+    const shift = ((target - anchorIndex) % MAP_CELLS + MAP_CELLS) % MAP_CELLS;
+    return flat.map((_, i) => flat[(i - shift + MAP_CELLS) % MAP_CELLS]);
+  }, [weeks]);
 
   return (
     <section className="card daily-card">
@@ -77,34 +92,28 @@ export default function DailyLearning({ profile, target, onPractice }) {
         </p>
       )}
       <div className="quiz-nav" style={{ marginTop: 14 }}>
-        <span className="adm-note">
-          {total} practice sessions in the last 12 months · {todayCount} today
-        </span>
+        <span className="adm-note">{total} practice sessions in the last 12 months</span>
         <button type="button" className="btn-primary" onClick={() => onPractice?.()}>
           Practise {concept?.label ?? ""}
         </button>
       </div>
       <div className="commit-graph" role="img" aria-label={`Practice sessions per day for the last 12 months. Total ${total}.`}>
-        {weeks.map((week, wi) => (
-          <div className="commit-week" key={wi}>
-            {week.map((d) => (
-              <i
-                key={d.date}
-                className={`commit-dot lvl${levelOf(d.count)}${d.isToday ? " today" : ""}`}
-                title={`${d.date}: ${d.count} session${d.count === 1 ? "" : "s"}`}
-              />
-            ))}
-          </div>
+        {cells.map((d) => (
+          <i
+            key={d.date}
+            className={`commit-dot lvl${levelOf(d.count)}${d.isToday ? " today" : ""}`}
+            title={`${d.date}: ${d.count} session${d.count === 1 ? "" : "s"}`}
+          />
         ))}
       </div>
       <div className="activity-scale">
-        <span>12 months ago</span>
+        <span className="scale-start">12 months ago</span>
         <span className="commit-legend">
           Less {[0, 1, 2, 3, 4].map((l) => (
             <i key={l} className={`commit-dot lvl${l}`} />
           ))} More
         </span>
-        <span>Today in yellow</span>
+        <span className="scale-today">Today in yellow</span>
       </div>
     </section>
   );

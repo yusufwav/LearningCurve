@@ -181,8 +181,7 @@ export default function FacultyView() {
         {cohort.state === "error" && (
           <div>
             <p className="risk-error">
-              Couldn&apos;t reach the class summary just now. Start the backend (top-right shows
-              Connected/Offline) and try again.
+              Couldn&apos;t reach the class summary just now. Start the backend and try again.
             </p>
             <div className="quiz-nav">
               <span />
@@ -215,19 +214,20 @@ export default function FacultyView() {
                   >
                     <i className="imp-white" style={{ width: `${Math.round(s.share * 100)}%` }} />
                   </div>
-                  <span className="imp-nums">
-                    {Math.round(s.share * 100)}% · {s.count.toLocaleString()} students
+                  <span className="imp-nums support-numbers">
+                    <span className="support-pct">{Math.round(s.share * 100)}%</span>
+                    <span className="support-count">{s.count.toLocaleString()} students</span>
                   </span>
                 </div>
               ))}
             </div>
 
-            <h4 className="career-sub">What drives the risk flag most</h4>
+            <h4 className="career-sub">What drives the flag</h4>
             <div className="risk-drivers" style={{ marginTop: 8 }}>
               {importanceRows.map((r) => (
                 <div className="result-row" key={r.factor}>
                   <span>{r.label}</span>
-                  <span className="result-count">{pct(r.value, 1)} of the model&apos;s weight</span>
+                  <span className="result-count">{pct(r.value, 1)}</span>
                 </div>
               ))}
             </div>

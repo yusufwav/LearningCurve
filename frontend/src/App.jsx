@@ -8,8 +8,7 @@ import SkillGraph from "./components/SkillGraph.jsx";
 import ComponentScorecard from "./components/ComponentScorecard.jsx";
 import ViewPlaceholder from "./components/ViewPlaceholder.jsx";
 import DailyLearning, { ReminderToast } from "./components/DailyLearning.jsx";
-import { loadByokConfig } from "./lib/aiJudge.js";
-import { API_BASE } from "./lib/apiBase.js";
+import ByokDialog from "./components/ByokDialog.jsx";
 
 // Each tab is split into its own chunk. The shell and overview stay eager.
 const AdmissionView = lazy(() => import("./components/AdmissionView.jsx"));
@@ -223,14 +222,9 @@ export default function App() {
     setAcademicsFocus({ conceptId: conceptId ?? null, nonce: Date.now() });
     setTab("academics");
   };
-  const [backendOnline, setBackendOnline] = useState(false);
+  const [aiKeyOpen, setAiKeyOpen] = useState(false);
 
   useEffect(() => saveProfile(profile), [profile]);
-  useEffect(() => {
-    fetch(`${API_BASE}/health`)
-      .then((r) => setBackendOnline(r.ok))
-      .catch(() => setBackendOnline(false));
-  }, []);
 
   const target = TARGETS[targetKey];
   const result = useMemo(() => computeReadiness(profile, targetKey), [profile, targetKey]);
@@ -269,10 +263,6 @@ export default function App() {
   };
 
   const firstName = (profile.name || "Student").split(" ")[0];
-  const byok = loadByokConfig();
-  const aiChipLabel = byok?.apiKey
-    ? `AI: ${(byok.model || "custom").split("/").pop().replace(/:free$/, "")}`
-    : "AI: checklist";
 
   return (
     <div className="app-root">
@@ -316,48 +306,52 @@ export default function App() {
               ))}
             </nav>
 
-            <div className="topbar-status">
-              <span
-                className={backendOnline ? "status-chip ok" : "status-chip"}
-                title={backendOnline ? "ML backend reachable" : "Using local saved progress"}
+            <div className="topbar-actions">
+              <button
+                type="button"
+                className="ai-key-btn"
+                onClick={() => setAiKeyOpen(true)}
+                aria-haspopup="dialog"
               >
-                <span className="status-dot" aria-hidden="true" />
-                <span>{backendOnline ? "Connected" : "Offline"}</span>
-              </span>
-              <span
-                className="status-chip ai"
-                title={byok?.apiKey ? `Browser-direct BYOK model: ${byok.model} (set in Interview tab)` : "Deterministic checklist marking. A BYOK key in the Interview tab enables browser-direct AI marking."}
-              >
-                <span className="status-dot amber" aria-hidden="true" />
-                <span>{aiChipLabel}</span>
-              </span>
+                <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <circle cx="10" cy="10" r="2.6" stroke="currentColor" strokeWidth="1.5" />
+                  <path
+                    d="M10 2.2v2.1M10 15.7v2.1M2.2 10h2.1M15.7 10h2.1M4.5 4.5l1.5 1.5M14 14l1.5 1.5M15.5 4.5L14 6M6 14l-1.5 1.5"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <span>AI key</span>
+              </button>
             </div>
           </div>
         </header>
 
         <main className="shell">
           <section className="hero">
-            <p className="eyebrow">Nightly check-in</p>
-            <h1>
-              {getTimeGreeting()}, {firstName}
-            </h1>
-            <p className="hero-summary">{getHeroSummary(result.index, target.label)}</p>
-            <p className="hero-meta">
-              <span className={`mode-badge ${profile.mode}`}>
-                {profile.mode === "demo" ? "Demo · synthetic student" : "Your profile"}
-              </span>
-              {" "}{profile.name} · Year {profile.year || 1} {profile.stream} · CGPA{" "}
-              {profile.cgpa ?? "-"} · {formatArrears(profile.arrears)} · {profile.attendance}% attendance
-            </p>
+            <div className="hero-text">
+              <p className="eyebrow">Nightly check-in</p>
+              <h1>
+                {getTimeGreeting()}, {firstName}
+              </h1>
+              <p className="hero-mode">
+                <span className={`mode-badge ${profile.mode}`}>
+                  {profile.mode === "demo" ? "Demo · synthetic student" : "Your profile"}
+                </span>
+              </p>
+              <p className="hero-summary">{getHeroSummary(result.index, target.label)}</p>
+              <p className="hero-meta">
+                {profile.name} · Year {profile.year || 1} {profile.stream} · CGPA{" "}
+                {profile.cgpa ?? "-"} · {formatArrears(profile.arrears)} · {profile.attendance}% attendance
+              </p>
+            </div>
 
             <div className="hero-controls">
               <div className="control-group">
-                <span className="control-label">
-                  {profile.mode === "demo" ? "Demo students (sample data)" : "Profile mode"}
-                </span>
                 {profile.mode === "demo" ? (
                   <>
-                    <div className="persona-switch">
+                    <div className="persona-switch" role="group" aria-label="Demo students">
                       {PERSONAS.map((p) => (
                         <button
                           key={p.personaId}
@@ -472,6 +466,8 @@ export default function App() {
           </footer>
         </main>
       </div>
+
+      {aiKeyOpen && <ByokDialog onClose={() => setAiKeyOpen(false)} />}
     </div>
   );
 }

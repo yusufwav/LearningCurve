@@ -585,3 +585,151 @@ html { scrollbar-color: #3d3d46 #000000; scrollbar-width: thin; }::-webkit-scrol
 .intel-badge.failed { border-color: var(--gap-border); color: var(--gap); background: var(--gap-soft); }
 .intel-verify li.check-warning { color: var(--accent); }
 .intel-verify li.check-error { color: var(--gap); }
+
+/* ---------- fix pass: header, hero, mobile readability ---------- */
+.topbar-inner { max-width: none; gap: 16px; }
+.tabs { justify-content: center; }
+.tab-link { letter-spacing: 0.03em; padding: 8px 9px; }
+.brand-name { letter-spacing: 0.1em; font-size: 18px; }
+.topbar-actions { display: flex; align-items: center; flex-shrink: 0; }
+.ai-key-btn {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 36px;
+  padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong);
+  background: transparent; color: var(--text-secondary); font-size: 10pt;
+}
+.ai-key-btn:hover { color: var(--text); border-color: var(--text-muted); }
+.hero-mode { margin: 6px 0 10px; }
+
+@media (min-width: 981px) {
+  .hero-text { width: min(1180px, calc(100vw - 48px)); margin-left: 50%; transform: translateX(-50%); }
+  .hero h1 { font-size: clamp(38px, 5.2vw, 62px); }
+}
+
+@media (max-width: 980px) {
+  .topbar-inner { position: relative; flex-wrap: wrap; justify-content: center; padding: 10px 14px 0; gap: 6px; }
+  .brand { width: 100%; justify-content: center; }
+  .topbar-actions { position: absolute; top: 8px; right: 8px; }
+  .tabs { order: 3; flex-basis: 100%; justify-content: flex-start; padding-bottom: 8px; }
+  .app-content { padding-top: 108px; }
+}
+
+/* overview: scorecard rows, radar labels, heatmap */
+@media (max-width: 720px) {
+  .comp-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "label value" "bar bar";
+    row-gap: 8px; column-gap: 12px;
+  }
+  .comp-empty { white-space: normal; font-style: normal; text-align: right; }
+  .axis-pill { font-size: 9px; padding: 3px 7px; }
+  .activity-scale { justify-content: center; }
+  .scale-start, .scale-today { display: none; }
+}
+
+/* intelligence presets */
+@media (max-width: 720px) {
+  .intel-presets { justify-content: center; }
+  .intel-presets .pill-btn { white-space: normal; text-align: center; max-width: 100%; }
+}
+
+/* resume actions on a phone */
+@media (max-width: 720px) {
+  .resume-actions { flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .resume-actions .file-btn { order: 1; }
+  .resume-actions .btn-ghost:not(.file-btn) { order: 2; }
+  .resume-actions .btn-primary { order: 3; flex-basis: 100%; justify-content: center; }
+  .resume-actions .adm-note { order: 1; }
+}
+
+/* interview controls share one size */
+.interview-mode-row .pill-btn,
+.interview-mode-row .btn-primary {
+  min-height: 40px; min-width: 132px; justify-content: center;
+  padding: 8px 15px; font-size: 10pt; line-height: 1;
+}
+
+/* career: plan CTA spacing, map space and tap targets, job card dialog */
+.risk-panel > .btn-primary { margin-top: 14px; }
+.job-panel-backdrop { display: none; }
+
+@media (max-width: 720px) {
+  .jobsmap-wrap { padding-top: 56px; }
+  .job-dot { r: 16px; }
+  .job-dot.selected { r: 20px; }
+  .anchor-dot { r: 9px; }
+  .anchor-dot.selected { r: 22px; }
+  .job-panel {
+    position: fixed; top: 50%; left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    width: min(92vw, 420px); max-height: 86vh; overflow-y: auto;
+    z-index: 72; border-radius: 18px; padding: 22px;
+  }
+  .job-panel-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 71;
+    border: 0; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(2px);
+  }
+}
+
+/* faculty: bars get the full width, labels above, counts below */
+.support-numbers { display: inline-flex; gap: 4px; white-space: nowrap; }
+.result-row { align-items: baseline; gap: 12px; }
+.result-row > span:first-child { flex: 1; min-width: 0; }
+.result-row .result-count { flex: none; text-align: right; white-space: nowrap; }
+
+@media (max-width: 720px) {
+  .support-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "label label" "track track" "count pct";
+    row-gap: 6px; column-gap: 10px;
+  }
+  .support-row .imp-label { grid-area: label; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .support-row .imp-track { grid-area: track; }
+  .support-numbers { display: contents; }
+  .support-count { grid-area: count; white-space: nowrap; }
+  .support-pct { grid-area: pct; text-align: right; white-space: nowrap; }
+}
+
+/* AI key dialog */
+.modal-root { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; }
+.modal-scrim { position: absolute; inset: 0; border: 0; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(3px); }
+.modal {
+  position: relative; width: min(560px, 100%); max-height: 88vh; overflow-y: auto;
+  background: var(--surface-solid); border: 1px solid var(--border-strong);
+  border-radius: 18px; padding: 22px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+}
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.modal-head h2 { margin: 0; font-size: 18pt; }
+.modal-close { width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; color: var(--text-secondary); font-size: 20px; }
+.modal-close:hover { color: var(--text); }
+.modal .intake-grid { margin-top: 14px; }
+.modal-key { margin-top: 12px; }
+.modal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.modal-root input { min-height: 40px; }
+
+/* fix pass 2: reminder placement, bigger map targets, mobile zoom chrome */
+@media (max-width: 980px) {
+  .phone-notif { top: 116px; right: 12px; max-width: calc(100vw - 24px); }
+  .phone-notif-text { white-space: normal; }
+}
+@media (max-width: 720px) {
+  .province-pill.selected { display: none; }
+  .anchor-dot { r: 14px; }
+  .job-dot { r: 18px; }
+  .job-dot.selected { r: 22px; }
+}
+
+@media (max-width: 720px) {
+  .anchor-dot { r: 20px; }
+  .anchor-dot.selected { r: 26px; }
+  .job-dot { r: 26px; }
+  .job-dot.selected { r: 30px; }
+}
+
+/* fix pass 3: keep the desktop control row intact, reminder at the bottom on phones */
+@media (min-width: 981px) {
+  .hero-controls { flex-wrap: nowrap; gap: 18px; }
+  .target-select select { max-width: 220px; }
+}
+@media (max-width: 980px) {
+  .phone-notif { top: auto; bottom: 16px; right: 12px; }
+}
