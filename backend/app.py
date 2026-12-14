@@ -143,8 +143,6 @@ class OrchestrateRequest(BaseModel):
     target: str = "sde"
     available_hours_per_week: float = Field(6, ge=0.5, le=40)
     resume_text: str = ""
-    api_key: str | None = None  # optional BYOK for the demo; never stored/logged
-    model: str | None = None
 
 
 @app.post("/orchestrate")
@@ -152,8 +150,9 @@ def orchestrate(req: OrchestrateRequest, request: Request):
     """One goal -> relevant specialist tools -> validated, explainable result.
 
     The client supplies the sanitized student snapshot (localStorage remains
-    the source of truth). Scoring/gaps/ordering are deterministic; the optional
-    LLM only extracts verified resume excerpts and writes a grounded note.
+    the source of truth). The intent classifier fixes the workflow. An optional
+    server-side LLM may choose tools inside that workflow or review resume
+    wording; every score, gap and check stays deterministic.
     """
     client = (request.client.host if request.client else "local") + "|orchestrate"
     if not _rate_ok(client):
@@ -162,7 +161,7 @@ def orchestrate(req: OrchestrateRequest, request: Request):
         raise HTTPException(413, "Student snapshot too large.")
     if not isinstance(req.student.get("concepts"), dict):
         raise HTTPException(422, "student.concepts is required")
-    key = (os.environ.get("OPENROUTER_API_KEY") or req.api_key or "").strip()
+    key = (os.environ.get("OPENROUTER_API_KEY") or "").strip()
     try:
         return orchestrator.run_orchestration(
             profile=req.student,
@@ -171,7 +170,7 @@ def orchestrate(req: OrchestrateRequest, request: Request):
             hours=req.available_hours_per_week,
             resume_text=req.resume_text[:12000],
             api_key=key,
-            model=(req.model or ORCHESTRATOR_MODEL),
+            model=ORCHESTRATOR_MODEL,
         )
     except Exception as exc:  # never leak internals; the trace stays deterministic
         raise HTTPException(500, f"Orchestration failed safely: {type(exc).__name__}")

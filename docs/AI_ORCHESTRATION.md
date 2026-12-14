@@ -74,7 +74,8 @@ snapshot plus requirements, not a pretend full career plan.
 
 The server rejects a plan when any of these is true:
 
-- the workflow is unknown;
+- the workflow is unknown, or differs from the workflow the deterministic intent
+  classifier selected;
 - the tool list is empty, non-string, duplicated or longer than 8;
 - a tool ID is not in the registry;
 - a tool is outside the selected workflow;
@@ -89,13 +90,16 @@ A rejected plan runs nothing. The deterministic rule-based plan takes over.
 
 | Mode | Meaning |
 |---|---|
-| `llm_planned` | A provider selected the tool IDs, and validation passed. |
+| `llm_planned` | The provider selected tool IDs inside the classified workflow, and validation passed. |
 | `rule_based` | No model key was used. Intent rules selected the tools. |
 | `rule_based_fallback` | The provider failed or returned an invalid plan. Rules took over. |
 
-The UI prints the mode. A fallback is never labelled AI-planned. The optional LLM
-sees the goal, target, resume presence and the registry description; it does not
-see hidden chain-of-thought, and its output is a JSON plan only. Provider calls
+The UI prints the mode. A fallback is never labelled AI-planned. The
+deterministic classifier owns the workflow: the provider may choose tools only
+inside that workflow, so a model cannot turn a career question into an interview
+session or an admission question into a full career plan. The optional LLM sees
+the goal, target, resume presence and the registry description; it does not see
+hidden chain-of-thought, and its output is a JSON plan only. Provider calls
 time out at 20 seconds; a tool failure is recorded, not hidden.
 
 ## Execution limits

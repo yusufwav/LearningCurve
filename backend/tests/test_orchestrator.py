@@ -287,6 +287,69 @@ class TestOrchestrator(unittest.TestCase):
         self.assertIsNone(broken)
         self.assertIn("dependency", order_error)
 
+    def test_planner_rejects_a_workflow_that_does_not_match_the_intent(self):
+        plan, error = orchestrator._validate_plan(
+            {"workflow": "interview_prep",
+             "tools": ["get_student_snapshot", "search_career_requirements",
+                       "calculate_skill_gaps", "create_practice_activity"]},
+            "",
+            expected_workflow="career_readiness",
+        )
+        self.assertIsNone(plan)
+        self.assertIn("does not match", error)
+        self.assertIn("career_readiness", error)
+
+    def test_wrong_workflow_from_the_model_falls_back_to_the_classified_rules(self):
+        original = orchestrator.llm_chat
+        orchestrator.llm_chat = lambda *a, **k: json.dumps({
+            "workflow": "interview_prep",
+            "tools": ["get_student_snapshot", "search_career_requirements",
+                      "calculate_skill_gaps", "create_practice_activity"],
+            "reasons": {},
+            "skipped": [],
+        })
+        try:
+            result = orchestrator.run_orchestration(
+                profile=PRIYA, goal="I want to become a machine learning engineer",
+                target="sde", hours=6, resume_text="Python and SQL",
+                api_key="test-key", model="test/model",
+            )
+        finally:
+            orchestrator.llm_chat = original
+        self.assertEqual(result["planner"]["workflow"], "career_readiness")
+        self.assertEqual(result["planner"]["mode"], "rule_based_fallback")
+        self.assertIn("does not match", result["planner"]["fallback_reason"])
+        self.assertIn("generate_learning_plan", result["planner"]["selected_tools"])
+        self.assertEqual(result["verification"]["status"], "passed")
+
+    def test_valid_model_plan_runs_only_the_classified_workflow_tools(self):
+        chosen = [
+            "get_student_snapshot",
+            "search_career_requirements",
+            "calculate_skill_gaps",
+            "generate_learning_plan",
+        ]
+        original = orchestrator.llm_chat
+        orchestrator.llm_chat = lambda *a, **k: json.dumps({
+            "workflow": "career_readiness",
+            "tools": chosen,
+            "reasons": {t: "chosen for this career question" for t in chosen},
+            "skipped": [],
+        })
+        try:
+            result = orchestrator.run_orchestration(
+                profile=PRIYA, goal="I want to become a machine learning engineer",
+                target="sde", hours=6, resume_text="Python and SQL",
+                api_key="test-key", model="test/model",
+            )
+        finally:
+            orchestrator.llm_chat = original
+        self.assertEqual(result["planner"]["mode"], "llm_planned")
+        self.assertEqual(result["planner"]["selected_tools"], chosen)
+        self.assertEqual([step["tool"] for step in result["tool_trace"]], chosen)
+        self.assertTrue(all(step["status"] == "success" for step in result["tool_trace"]))
+        self.assertEqual(result["verification"]["status"], "passed")
+
     def test_provider_failure_falls_back_to_rules(self):
         original = orchestrator.llm_chat
         orchestrator.llm_chat = lambda *a, **k: "this is not a plan"

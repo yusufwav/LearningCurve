@@ -46,8 +46,8 @@ An operator can set `OPENROUTER_API_KEY` on the backend. If present,
 `/orchestrate` may use it to select registry tool IDs and to review resume
 wording. A plan is validated server-side and any failure falls back to rules. The
 key is read from the environment, never logged, and never returned to the
-browser. The request model still accepts an optional `api_key` field for API
-clients, but the current UI never sends one.
+browser. The `/orchestrate` request model accepts no key or model fields at all,
+so an API client cannot supply or override one.
 
 ## PDF extraction
 
