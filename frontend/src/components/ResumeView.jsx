@@ -154,8 +154,7 @@ export default function ResumeView({ profile, setProfile }) {
   return (
     <>
     <section className="card resume-card">
-      <span className="eyebrow">Resume &amp; paperwork</span>
-      <h2 className="adm-title">Does your resume match your real skills?</h2>
+      <h2 className="adm-title">Resume and evidence</h2>
       <p className="adm-sub">
         Paste your resume or upload a PDF. We compare claimed skills with your practised ones.
       </p>

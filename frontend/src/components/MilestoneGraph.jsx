@@ -49,8 +49,7 @@ export default function MilestoneGraph({ profile }) {
 
   return (
     <div className="card kg-card">
-      <span className="eyebrow">Career map · the long game</span>
-      <h3 className="fit-title" style={{ marginTop: 8 }}>Your career bingo card, as a graph</h3>
+      <h3 className="fit-title" style={{ marginTop: 8 }}>Career milestones</h3>
       <p className="adm-sub">
         White is earned. Black is still ahead. Tap a node for details.
       </p>

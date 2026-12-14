@@ -98,7 +98,6 @@ export default function AdmissionView({ profile, setProfile, onTargetChange, onS
     const progress = Math.round(((index + 1) / questions.length) * 100);
     return (
       <section className="card admission-card">
-        <span className="eyebrow">Starter check</span>
         <h2 className="adm-title">A few quick questions</h2>
         <p className="adm-sub">
           Question {index + 1} of {questions.length}. No marks.
@@ -161,10 +160,9 @@ export default function AdmissionView({ profile, setProfile, onTargetChange, onS
   if (stage === "done" && results) {
     return (
       <section className="card admission-card">
-        <span className="eyebrow">Your starting point</span>
         <div className="result-head">
           <div>
-            <h2 className="adm-title">Here's your first snapshot</h2>
+            <h2 className="adm-title">Your first snapshot</h2>
             <p className="adm-sub">Your skill map has been updated.</p>
           </div>
           <div className="result-score" aria-label={`Diagnostic score ${results.percent} out of 100`}>
@@ -235,7 +233,7 @@ export default function AdmissionView({ profile, setProfile, onTargetChange, onS
           </div>
         )}
 
-        <h3 className="fit-title">Which direction fits you best right now?</h3>
+        <h3 className="fit-title">Which stream fits you</h3>
         <p className="adm-sub">Smaller gap means closer fit.</p>
         <div className="fit-list">
           {fitRows.map((row, i) => (
@@ -273,8 +271,7 @@ export default function AdmissionView({ profile, setProfile, onTargetChange, onS
   );
   return (
     <section className="card admission-card">
-      <span className="eyebrow">Admission check-in</span>
-      <h2 className="adm-title">Where you're starting from</h2>
+      <h2 className="adm-title">Your starting point</h2>
       <p className="adm-sub">A few quick details and a short starter quiz.</p>
 
       <div className="intake-grid">

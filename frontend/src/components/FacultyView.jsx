@@ -107,17 +107,14 @@ export default function FacultyView() {
 
   return (
     <section className="card faculty-card">
-      <span className="eyebrow">Simulated faculty view · demo</span>
-      <h2 className="adm-title">The class picture, without naming anyone</h2>
+      <h2 className="adm-title">Synthetic class overview</h2>
       <p className="adm-sub">
         Aggregate patterns only. No student is ranked or labelled here. There is no authenticated
         college student store in this demo; the cohort below is synthetic and kept apart from your profile.
       </p>
 
       <div className="faculty-student">
-        <h3 className="fit-title" style={{ marginTop: 0 }}>
-          Intervention simulator: synthetic students only
-        </h3>
+        <h3 className="fit-title" style={{ marginTop: 0 }}>Intervention simulator</h3>
         <p className="adm-sub">
           Each case is built from a seeded demo profile. The proposal is never applied automatically,
           and the follow-up is a simulation. Nothing here reads or changes your personal profile.
@@ -172,7 +169,7 @@ export default function FacultyView() {
       </div>
 
       <div className="risk-panel">
-        <h3 className="fit-title" style={{ marginTop: 0 }}>Where the class needs support</h3>
+        <h3 className="fit-title" style={{ marginTop: 0 }}>Class support needs</h3>
         <p className="adm-sub">
           Demo cohort: 3,000 synthetic students. This shows the shape of the mentor view.
         </p>

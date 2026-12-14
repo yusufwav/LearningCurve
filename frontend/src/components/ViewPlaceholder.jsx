@@ -16,7 +16,6 @@ export default function ViewPlaceholder({ title, purpose, inputs = [], outputs =
   return (
     <section className="card placeholder">
       <div className="placeholder-head">
-        <span className="eyebrow">Coming next</span>
         <h2>{title}</h2>
         <p className="placeholder-purpose">{purpose}</p>
       </div>

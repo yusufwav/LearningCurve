@@ -120,8 +120,7 @@ export default function JobsMap({ profile, onPracticeConcept }) {
   return (
     <>
       <div className="card jobsmap-head-card">
-        <span className="eyebrow">Job explorer</span>
-        <h3 className="fit-title" style={{ marginTop: 8 }}>Jobs near you, on the map</h3>
+        <h3 className="fit-title" style={{ marginTop: 8 }}>India job explorer</h3>
         <p className="adm-sub">
           Click a province to zoom in. <strong>Bigger dot = stronger fit</strong> with your skill
           map. Some dots are synthetic, labelled in each panel.

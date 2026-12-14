@@ -113,8 +113,7 @@ export default function DayInLife({ setProfile, targetKey }) {
 
   return (
     <div className="card daylife-card">
-      <span className="eyebrow">Career intelligence · Day in the life</span>
-      <h3 className="fit-title" style={{ marginTop: 8 }}>Feel a real day in this job</h3>
+      <h3 className="fit-title" style={{ marginTop: 8 }}>A day in the life</h3>
       <p className="adm-sub">
         {ROLE_BLURBS[targetKey] ?? ROLE_BLURBS.sde} Pick a day and work its three tasks.
       </p>

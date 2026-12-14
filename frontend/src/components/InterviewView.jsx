@@ -281,8 +281,7 @@ export default function InterviewView({ profile, setProfile, target, targetKey, 
       >
         ⚙
       </button>
-      <span className="eyebrow">Interview practice</span>
-      <h2 className="adm-title">Calm interview practice</h2>
+      <h2 className="adm-title">Interview practice</h2>
       <p className="adm-sub">
         One question at a time, on your weakest goal topic. Answer out loud if you can.
       </p>

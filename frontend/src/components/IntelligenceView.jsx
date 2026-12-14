@@ -93,8 +93,7 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
 
   return (
     <section className="card intel-card">
-      <span className="eyebrow">Intelligence engine</span>
-      <h2 className="adm-title">One goal, every capability</h2>
+      <h2 className="adm-title">Your verified action plan</h2>
       <p className="adm-sub">
         Ask once. It reads your evidence, checks dated listings, finds the gaps and builds the next step.
         Scoring and ordering stay deterministic; AI may select tools from the fixed

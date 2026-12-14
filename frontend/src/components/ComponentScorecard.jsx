@@ -41,8 +41,7 @@ export default function ComponentScorecard({ result }) {
     <section className="card scorecard-card">
       <div className="score-head">
         <div>
-          <span className="eyebrow">Your journey so far</span>
-          <h2>{result.targetLabel}</h2>
+          <h2>Readiness for {result.targetLabel}</h2>
         </div>
         <div className="index-readout" aria-label={`Journey score ${result.index} out of 100`}>
           <span className="index-num">{result.index}</span>

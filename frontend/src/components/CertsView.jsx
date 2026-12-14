@@ -60,8 +60,7 @@ export default function CertsView({ profile, target, targetKey }) {
         </div>
       )}
     <section className="card certs-card">
-      <span className="eyebrow">Certifications</span>
-      <h2 className="adm-title">Certificates that actually help, cheapest first</h2>
+      <h2 className="adm-title">Certifications by cost</h2>
       <p className="adm-sub">
         For <strong>{target.label}</strong>, cheapest first. Prices are indicative. Confirm before paying.
       </p>

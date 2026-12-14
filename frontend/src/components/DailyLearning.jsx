@@ -83,7 +83,6 @@ export default function DailyLearning({ profile, target, onPractice }) {
 
   return (
     <section className="card daily-card">
-      <span className="eyebrow">Daily learning</span>
       <h3 className="fit-title" style={{ marginTop: 8 }}>Today&apos;s suggestion</h3>
       {concept && (
         <p className="adm-sub">

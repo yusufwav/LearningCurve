@@ -102,8 +102,7 @@ export default function SkillGraph({ profile, setProfile, target }) {
     <section className="card skill-card">
       <div className="card-head">
         <div>
-          <span className="eyebrow">Skill map</span>
-          <h2>Where your skills stand</h2>
+          <h2>Your skill map</h2>
         </div>
         <p className="card-sub">Tap a skill to look closer.</p>
       </div>

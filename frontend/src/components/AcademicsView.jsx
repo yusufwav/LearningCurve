@@ -145,8 +145,7 @@ export default function AcademicsView({ profile, setProfile, target, initialConc
 
   return (
     <section className="card academics-card">
-      <span className="eyebrow">Academics</span>
-      <h2 className="adm-title">Practise a topic, gently</h2>
+      <h2 className="adm-title">Practise a topic</h2>
       <p className="adm-sub">Pick a topic and answer its questions. Your skill map updates as you go.</p>
 
       <div className="concept-grid" role="group" aria-label="Choose a topic to practise">

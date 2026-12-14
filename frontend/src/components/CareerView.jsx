@@ -75,8 +75,7 @@ export default function CareerView({ profile, target, targetKey, result, onNavig
   return (
     <>
     <section className="card career-card">
-      <span className="eyebrow">Career &amp; path</span>
-      <h2 className="adm-title">Raising your odds, step by step</h2>
+      <h2 className="adm-title">Your career path</h2>
       <p className="adm-sub">
         <strong>Readiness</strong> is this app&apos;s gated score. <strong>Placement chance</strong> below
         comes from a separate model on real records.
@@ -221,7 +220,7 @@ export default function CareerView({ profile, target, targetKey, result, onNavig
       )}
 
       <div className="risk-panel">
-        <h3 className="fit-title" style={{ marginTop: 0 }}>Placement estimate from a historical sample</h3>
+        <h3 className="fit-title" style={{ marginTop: 0 }}>Placement estimate</h3>
         <p className="adm-sub">
           Trained on 1,137 real placement records. Uses CGPA, internships, backlog history and
           stream. Never gender, caste or income. This is a dataset-level estimate for similar past

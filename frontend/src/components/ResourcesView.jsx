@@ -6,8 +6,7 @@ import { CONCEPT_RESOURCES } from "../lib/daily.js";
 export default function ResourcesView() {
   return (
     <section className="card resources-card" aria-label="Learn interactively elsewhere">
-      <span className="eyebrow">Learn interactively elsewhere</span>
-      <h3 className="fit-title" style={{ marginTop: 8 }}>Practice sites worth your time</h3>
+      <h3 className="fit-title" style={{ marginTop: 8 }}>Learning resources</h3>
       <p className="adm-sub">
         Interactive courses and problem sets per topic. They open in a new tab.
       </p>
