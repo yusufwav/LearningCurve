@@ -531,13 +531,13 @@ def predict_real(f: RealStudentFeatures):
         "risk_band": band,
         "drivers": drivers,
         "model_holdout_auc": _uci_metrics.get("primary", {}).get("holdout_auc"),
-        "dataset": "UCI Predict Students Dropout (real, sem1-only)",
+        "dataset": "UCI Predict Students Dropout (real, sem1-only, Portuguese higher education)",
         "prediction_point": "End of semester 1. This is not a prediction for a student at any other stage.",
         "model_scope": {
             "kind": "real-data research model",
-            "population": "3,630 higher-education students in the UCI dataset (Dropout vs Graduate; Enrolled excluded from primary training)",
+            "population": "3,630 higher-education students in the UCI dataset, collected in Portugal (Dropout vs Graduate; Enrolled excluded from primary training)",
             "auc_meaning": "Holdout AUC 0.920 applies to inputs drawn from the dataset's semester-1 feature distribution.",
-            "proxy_warning": "If the caller substitutes profile-derived values for UCI fields, the original AUC does not transfer. The UI labels approximated inputs.",
+            "proxy_warning": "Inputs are collected on the UCI scale; a CGPA is never converted into a UCI grade. This model is not validated for Indian grading or admission contexts.",
             "appropriate_use": "Research/demo early-warning signal with visible uncertainty, never an admission or eligibility verdict.",
         },
     }

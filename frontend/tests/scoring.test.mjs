@@ -179,10 +179,32 @@ check("placement features: Priya/Arjun", (() => { const a = buildPlacementFeatur
 const realPriya = buildRealModel1Features(priya);
 check("real mapper: Priya payload", realPriya.admission_grade === 142 && realPriya.prev_qual_grade === 142 && realPriya.sem1_approved === 5 && realPriya.sem1_enrolled === 6 && Math.abs(realPriya.sem1_approved_ratio - 5 / 6) < 1e-9 && realPriya.sem1_grade === 12.8 && realPriya.sem1_evaluations === 78 && realPriya.sem1_without_evaluations === 1 && realPriya.age_at_enrollment === 19 && realPriya.tuition_up_to_date === true && realPriya.scholarship_holder === false);
 const realArjun = buildRealModel1Features(arjun);
-check("real mapper: Arjun payload (evaluations clamp 100)", realArjun.admission_grade === 172 && realArjun.sem1_approved_ratio === 1 && realArjun.sem1_grade === 17.2 && realArjun.sem1_evaluations === 100 && realArjun.age_at_enrollment === 20);
+check("real mapper: Arjun payload", realArjun.admission_grade === 172 && realArjun.sem1_approved_ratio === 1 && realArjun.sem1_grade === 17.2 && realArjun.sem1_evaluations === 100 && realArjun.age_at_enrollment === 20);
 check("real mapper: missing inputs return null, never fabricated", buildRealModel1Features({ ...structuredClone(priya), uciInputs: null }) === null);
+check("real mapper: no CGPA conversion", buildRealModel1Features({
+  ...structuredClone(priya),
+  uciInputs: { ...priya.uciInputs, sem1Grade: null },
+}) === null);
+check("real mapper: out-of-range input returns null, not a clamp", buildRealModel1Features({
+  ...structuredClone(priya),
+  uciInputs: { ...priya.uciInputs, sem1Grade: 64 },
+}) === null && buildRealModel1Features({
+  ...structuredClone(priya),
+  uciInputs: { ...priya.uciInputs, sem1Approved: 9 },
+}) === null);
+check("real mapper: unanswered boolean is missing, not false", buildRealModel1Features({
+  ...structuredClone(priya),
+  uciInputs: { ...priya.uciInputs, tuitionUpToDate: null },
+}) === null && buildRealModel1Features({
+  ...structuredClone(priya),
+  uciInputs: { ...priya.uciInputs, scholarshipHolder: null },
+}) === null);
 const prov = buildRealModel1Provenance(priya);
-check("real mapper provenance: collected and derived labelled", prov.some((p) => p.field === "admission_grade" && p.kind === "collected") && prov.some((p) => p.field === "sem1_grade" && p.kind === "derived") && prov.every((p) => p.value !== undefined));
+check("real mapper provenance: collected grade and derived ratio labelled",
+  prov.some((p) => p.field === "admission_grade" && p.kind === "collected") &&
+  prov.some((p) => p.field === "sem1_grade" && p.kind === "collected") &&
+  prov.some((p) => p.field === "sem1_approved_ratio" && p.kind === "derived") &&
+  prov.every((p) => p.value !== undefined));
 
 // Diagnostic session logic
 const diagQs = selectDiagnosticQuestions(2);

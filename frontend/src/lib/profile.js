@@ -82,16 +82,24 @@ const UCI_NUMERIC_FIELDS = {
   sem1Enrolled: [0, 60],
   sem1Approved: [0, 60],
   sem1Evaluations: [0, 100],
+  sem1WithoutEvaluations: [0, 60],
   admissionGrade: [0, 200],
   prevQualGrade: [0, 200],
+  sem1Grade: [0, 20],
 };
+const UCI_DECIMAL_FIELDS = new Set(["sem1Grade"]);
 
 function sanitizeUciInputs(raw) {
   const src = raw && typeof raw === "object" ? raw : {};
   const out = {};
   for (const [key, [lo, hi]] of Object.entries(UCI_NUMERIC_FIELDS)) {
     const n = finiteOrNull(src[key]);
-    out[key] = n === null ? null : Math.round(clamp(n, lo, hi));
+    if (n === null) {
+      out[key] = null;
+      continue;
+    }
+    const clamped = clamp(n, lo, hi);
+    out[key] = UCI_DECIMAL_FIELDS.has(key) ? Math.round(clamped * 10) / 10 : Math.round(clamped);
   }
   out.tuitionUpToDate = typeof src.tuitionUpToDate === "boolean" ? src.tuitionUpToDate : null;
   out.scholarshipHolder = typeof src.scholarshipHolder === "boolean" ? src.scholarshipHolder : null;
@@ -107,6 +115,8 @@ export function hasCompleteUciInputs(profile) {
     u.sem1Enrolled != null &&
     u.sem1Approved != null &&
     u.sem1Evaluations != null &&
+    u.sem1WithoutEvaluations != null &&
+    u.sem1Grade != null &&
     u.admissionGrade != null &&
     u.prevQualGrade != null &&
     typeof u.tuitionUpToDate === "boolean" &&

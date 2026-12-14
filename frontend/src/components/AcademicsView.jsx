@@ -3,7 +3,12 @@ import { CONCEPTS } from "../lib/data.js";
 import { getConcept, recordTestWin } from "../lib/profile.js";
 import { applyPractice, practiceQuestionsFor, weakestConceptForTarget } from "../lib/practice.js";
 import { scoreDiagnostic } from "../lib/diagnostic.js";
-import { academicComponentFromRisk, buildRealModel1Features, buildRealModel1Provenance } from "../lib/features.js";
+import {
+  UCI_DATASET_NOTE,
+  academicComponentFromRisk,
+  buildRealModel1Features,
+  buildRealModel1Provenance,
+} from "../lib/features.js";
 import { API_BASE } from "../lib/apiBase.js";
 
 const API = API_BASE;
@@ -25,10 +30,12 @@ export default function AcademicsView({ profile, setProfile, target, initialConc
     sem1Enrolled: profile.uciInputs?.sem1Enrolled ?? "",
     sem1Approved: profile.uciInputs?.sem1Approved ?? "",
     sem1Evaluations: profile.uciInputs?.sem1Evaluations ?? "",
+    sem1WithoutEvaluations: profile.uciInputs?.sem1WithoutEvaluations ?? "",
+    sem1Grade: profile.uciInputs?.sem1Grade ?? "",
     admissionGrade: profile.uciInputs?.admissionGrade ?? "",
     prevQualGrade: profile.uciInputs?.prevQualGrade ?? "",
-    tuitionUpToDate: profile.uciInputs?.tuitionUpToDate ?? false,
-    scholarshipHolder: profile.uciInputs?.scholarshipHolder ?? false,
+    tuitionUpToDate: profile.uciInputs?.tuitionUpToDate ?? null,
+    scholarshipHolder: profile.uciInputs?.scholarshipHolder ?? null,
   }));
   const [impression, setImpression] = useState(null); // { pre, estimate, conceptId }
   const [grown, setGrown] = useState(false);
@@ -87,16 +94,22 @@ export default function AcademicsView({ profile, setProfile, target, initialConc
 
   const checkRisk = async () => {
     setRisk({ state: "loading", data: null });
-    const numberOrNull = (v) => (v === "" || v == null ? null : Number(v));
+    const numberOrNull = (v) => {
+      if (v === "" || v == null) return null;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : null;
+    };
     const mergedInputs = {
       ageAtEnrollment: numberOrNull(uciDraft.ageAtEnrollment),
       sem1Enrolled: numberOrNull(uciDraft.sem1Enrolled),
       sem1Approved: numberOrNull(uciDraft.sem1Approved),
       sem1Evaluations: numberOrNull(uciDraft.sem1Evaluations),
+      sem1WithoutEvaluations: numberOrNull(uciDraft.sem1WithoutEvaluations),
+      sem1Grade: numberOrNull(uciDraft.sem1Grade),
       admissionGrade: numberOrNull(uciDraft.admissionGrade),
       prevQualGrade: numberOrNull(uciDraft.prevQualGrade),
-      tuitionUpToDate: Boolean(uciDraft.tuitionUpToDate),
-      scholarshipHolder: Boolean(uciDraft.scholarshipHolder),
+      tuitionUpToDate: uciDraft.tuitionUpToDate,
+      scholarshipHolder: uciDraft.scholarshipHolder,
     };
     const mergedProfile = { ...profile, uciInputs: mergedInputs };
     const payload = buildRealModel1Features(mergedProfile);
@@ -125,8 +138,11 @@ export default function AcademicsView({ profile, setProfile, target, initialConc
 
   const draftComplete =
     [uciDraft.ageAtEnrollment, uciDraft.admissionGrade, uciDraft.prevQualGrade,
-      uciDraft.sem1Enrolled, uciDraft.sem1Approved, uciDraft.sem1Evaluations]
-      .every((v) => v !== "" && v != null && Number.isFinite(Number(v)));
+      uciDraft.sem1Enrolled, uciDraft.sem1Approved, uciDraft.sem1Evaluations,
+      uciDraft.sem1WithoutEvaluations, uciDraft.sem1Grade]
+      .every((v) => v !== "" && v != null && Number.isFinite(Number(v))) &&
+    typeof uciDraft.tuitionUpToDate === "boolean" &&
+    typeof uciDraft.scholarshipHolder === "boolean";
 
   const riskWords = (band) =>
     band === "high" ? "Worth attention soon" : band === "medium" ? "Keep an eye on this" : "Looking steady";
@@ -289,7 +305,8 @@ export default function AcademicsView({ profile, setProfile, target, initialConc
           <summary>First-semester inputs for the real-data check</summary>
           <p className="adm-note">
             These are the exact fields the UCI model was trained on. We ask instead of guessing,
-            so the risk number is not built on invented data.
+            so the risk number is not built on invented data. The UCI dataset is from Portuguese
+            higher education; it is a research check, not an India-calibrated prediction.
           </p>
           <div className="intake-grid">
             <label className="adm-field">
@@ -346,25 +363,54 @@ export default function AcademicsView({ profile, setProfile, target, initialConc
                 placeholder="e.g. 78"
               />
             </label>
-            <label className="adm-field adm-check">
-              <span>
-                <input
-                  type="checkbox"
-                  checked={Boolean(uciDraft.tuitionUpToDate)}
-                  onChange={(e) => setUciDraft((d) => ({ ...d, tuitionUpToDate: e.target.checked }))}
-                />
-                Tuition up to date
-              </span>
+            <label className="adm-field">
+              <span>Units without evaluations</span>
+              <input
+                type="number" min="0" max="60"
+                value={uciDraft.sem1WithoutEvaluations}
+                onChange={(e) => setUciDraft((d) => ({ ...d, sem1WithoutEvaluations: e.target.value }))}
+                placeholder="e.g. 1"
+              />
             </label>
-            <label className="adm-field adm-check">
-              <span>
-                <input
-                  type="checkbox"
-                  checked={Boolean(uciDraft.scholarshipHolder)}
-                  onChange={(e) => setUciDraft((d) => ({ ...d, scholarshipHolder: e.target.checked }))}
-                />
-                Scholarship holder
-              </span>
+            <label className="adm-field">
+              <span>First-semester grade (UCI 0–20 scale)</span>
+              <input
+                type="number" min="0" max="20" step="0.1"
+                value={uciDraft.sem1Grade}
+                onChange={(e) => setUciDraft((d) => ({ ...d, sem1Grade: e.target.value }))}
+                placeholder="e.g. 12.8"
+              />
+              <small className="adm-hint">
+                Enter the grade on this scale directly. It is not converted from a 10-point CGPA.
+              </small>
+            </label>
+            <label className="adm-field">
+              <span>Tuition up to date</span>
+              <select
+                value={uciDraft.tuitionUpToDate === null ? "" : uciDraft.tuitionUpToDate ? "yes" : "no"}
+                onChange={(e) => setUciDraft((d) => ({
+                  ...d,
+                  tuitionUpToDate: e.target.value === "" ? null : e.target.value === "yes",
+                }))}
+              >
+                <option value="">Not answered</option>
+                <option value="yes">Yes</option>
+                <option value="no">No</option>
+              </select>
+            </label>
+            <label className="adm-field">
+              <span>Scholarship holder</span>
+              <select
+                value={uciDraft.scholarshipHolder === null ? "" : uciDraft.scholarshipHolder ? "yes" : "no"}
+                onChange={(e) => setUciDraft((d) => ({
+                  ...d,
+                  scholarshipHolder: e.target.value === "" ? null : e.target.value === "yes",
+                }))}
+              >
+                <option value="">Not answered</option>
+                <option value="yes">Yes</option>
+                <option value="no">No</option>
+              </select>
             </label>
           </div>
         </details>
@@ -397,8 +443,8 @@ export default function AcademicsView({ profile, setProfile, target, initialConc
                 <p className="risk-words">{riskWords(risk.data.risk_band)}</p>
               </div>
               <p className="risk-note">
-                Chance of struggling to finish based on first-semester patterns of real students.
-                Your studies score on the journey card has been updated.
+                A first-semester pattern check from the UCI research dataset. {UCI_DATASET_NOTE}
+                {" "}Your studies score on the journey card has been updated.
               </p>
             </div>
             <div className="risk-drivers">
@@ -423,7 +469,7 @@ export default function AcademicsView({ profile, setProfile, target, initialConc
                 </ul>
                 <p className="adm-note">
                   Collected fields come from your intake. Derived fields are computed from them and labelled.
-                  Nothing is silently defaulted.
+                  Nothing is silently defaulted, and your CGPA is never converted into a UCI grade.
                 </p>
               </details>
             )}
