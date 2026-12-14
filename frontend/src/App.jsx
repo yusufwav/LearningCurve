@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import "./App.css";
-import { PERSONAS, TARGETS } from "./lib/data.js";
-import { loadProfile, saveProfile } from "./lib/profile.js";
+import { CONCEPTS, PERSONAS, TARGETS } from "./lib/data.js";
+import { blankConcept, loadProfile, saveProfile } from "./lib/profile.js";
 import { computeReadiness } from "./lib/scoring.js";
 import AsciiBackground from "./components/AsciiBackground.jsx";
 import SkillGraph from "./components/SkillGraph.jsx";
@@ -172,8 +172,42 @@ function formatArrears(arrears) {
   return `${arrears} backlogs`;
 }
 
+function demoProfile(persona) {
+  return { ...structuredClone(persona), mode: "demo" };
+}
+
+function emptyRealProfile() {
+  return {
+    mode: "real",
+    personaId: "custom",
+    name: "You",
+    stream: "Your course",
+    year: 1,
+    cgpa: null,
+    arrears: null,
+    attendance: 0,
+    priorPercent: null,
+    studyHoursWeek: null,
+    onTimeRatio: null,
+    experienceCounts: { internships: 0, projects: 0 },
+    context: { internetAccess: null, tuition: null, medium: null, commuteMinutes: null },
+    concepts: Object.fromEntries(CONCEPTS.map((c) => [c.id, blankConcept()])),
+    components: {},
+    documents: {},
+    evidence: [],
+    activityLog: [],
+    suggestions: [],
+    testWins: [],
+    orchestratorRuns: [],
+  };
+}
+
 export default function App() {
-  const [profile, setProfile] = useState(() => loadProfile() ?? structuredClone(PERSONAS[0]));
+  // Real and demo profiles live under separate storage keys. With no real
+  // profile yet, open a clearly labelled synthetic demo student.
+  const [profile, setProfile] = useState(() =>
+    loadProfile("real") ?? loadProfile("demo") ?? demoProfile(PERSONAS[0])
+  );
   const [targetKey, setTargetKey] = useState("sde");
   const [tab, setTab] = useState("overview");
   const [academicsFocus, setAcademicsFocus] = useState({ conceptId: null, nonce: 0 });
@@ -190,12 +224,36 @@ export default function App() {
   const result = useMemo(() => computeReadiness(profile, targetKey), [profile, targetKey]);
 
   const loadPersona = (persona) => {
+    if (profile.mode !== "demo") {
+      if (!window.confirm(`Open the synthetic demo student ${persona.name}? Your personal profile stays saved separately.`)) return;
+      setProfile(demoProfile(persona));
+      return;
+    }
     const totalAttempts = (p) =>
       Object.values(p?.concepts ?? {}).reduce((s, c) => s + (Number(c?.attempts) || 0), 0);
     const currentSeed = PERSONAS.find((p) => p.personaId === profile.personaId);
     const hasProgress = currentSeed && totalAttempts(profile) > totalAttempts(currentSeed);
-    if (hasProgress && !window.confirm("Switching persona will discard progress on the current profile. Continue?")) return;
-    setProfile(structuredClone(persona));
+    if (hasProgress && !window.confirm("Switching demo student will discard this demo's progress. Continue?")) return;
+    setProfile(demoProfile(persona));
+  };
+
+  const startRealProfile = () => {
+    if (!window.confirm(
+      "Open your own profile? Demo students stay in separate demo storage, and no demo activity is copied over."
+    )) return;
+    setProfile(loadProfile("real") ?? emptyRealProfile());
+  };
+
+  const openDemo = () => {
+    if (profile.mode !== "demo" &&
+        !window.confirm("Open demo mode? Your personal profile is saved separately and will not be changed.")) return;
+    setProfile(loadProfile("demo") ?? demoProfile(PERSONAS[0]));
+  };
+
+  const resetDemo = () => {
+    if (!window.confirm("Reset this demo student to the seeded example? Personal profiles are not touched.")) return;
+    const seed = PERSONAS.find((p) => p.personaId === profile.personaId) ?? PERSONAS[0];
+    setProfile(demoProfile(seed));
   };
 
   const firstName = (profile.name || "Student").split(" ")[0];
@@ -256,7 +314,7 @@ export default function App() {
               </span>
               <span
                 className="status-chip ai"
-                title={byok?.apiKey ? `BYOK model: ${byok.model} (set in Interview tab)` : "Checklist marking only. Add a BYOK key in the Interview tab to enable AI marking."}
+                title={byok?.apiKey ? `Browser-direct BYOK model: ${byok.model} (set in Interview tab)` : "Deterministic checklist marking. A BYOK key in the Interview tab enables browser-direct AI marking."}
               >
                 <span className="status-dot amber" aria-hidden="true" />
                 <span>{aiChipLabel}</span>
@@ -273,25 +331,45 @@ export default function App() {
             </h1>
             <p className="hero-summary">{getHeroSummary(result.index, target.label)}</p>
             <p className="hero-meta">
-              {profile.name} · Year {profile.year || 1} {profile.stream} · CGPA{" "}
+              <span className={`mode-badge ${profile.mode}`}>
+                {profile.mode === "demo" ? "Demo · synthetic student" : "Your profile"}
+              </span>
+              {" "}{profile.name} · Year {profile.year || 1} {profile.stream} · CGPA{" "}
               {profile.cgpa ?? "-"} · {formatArrears(profile.arrears)} · {profile.attendance}% attendance
             </p>
 
             <div className="hero-controls">
               <div className="control-group">
-                <span className="control-label">Student</span>
-                <div className="persona-switch">
-                  {PERSONAS.map((p) => (
-                    <button
-                      key={p.personaId}
-                      type="button"
-                      className={profile.personaId === p.personaId ? "pill-btn active" : "pill-btn"}
-                      onClick={() => loadPersona(p)}
-                    >
-                      {p.name.split(" ")[0]} ({p.stream})
+                <span className="control-label">
+                  {profile.mode === "demo" ? "Demo students (sample data)" : "Profile mode"}
+                </span>
+                {profile.mode === "demo" ? (
+                  <>
+                    <div className="persona-switch">
+                      {PERSONAS.map((p) => (
+                        <button
+                          key={p.personaId}
+                          type="button"
+                          className={profile.personaId === p.personaId ? "pill-btn active" : "pill-btn"}
+                          onClick={() => loadPersona(p)}
+                        >
+                          {p.name.split(" ")[0]} ({p.stream})
+                        </button>
+                      ))}
+                    </div>
+                    <div className="mode-actions">
+                      <button type="button" className="text-link" onClick={startRealProfile}>Use my own data</button>
+                      <button type="button" className="text-link" onClick={resetDemo}>Reset demo</button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="mode-actions">
+                    <button type="button" className="btn-ghost" onClick={openDemo}>
+                      Open a demo student
                     </button>
-                  ))}
-                </div>
+                    <span className="adm-note">Saved separately from demo data.</span>
+                  </div>
+                )}
               </div>
 
               <label className="control-group target-select">

@@ -4,7 +4,6 @@
 import { API_BASE } from "./apiBase.js";
 import { CONCEPTS } from "./data.js";
 import { addEvidence, getConcept } from "./profile.js";
-import { loadByokConfig } from "./aiJudge.js";
 
 const CONCEPT_LABELS = Object.fromEntries(CONCEPTS.map((c) => [c.id, c.label]));
 
@@ -48,7 +47,9 @@ export function buildStudentSnapshot(profile, targetKey = "sde") {
 }
 
 export async function runOrchestrator({ profile, targetKey, goal, hours, resumeText }) {
-  const byok = loadByokConfig();
+  // The orchestrator never receives a BYOK key. Interview and resume AI calls
+  // go browser-direct; this endpoint stays deterministic (or uses an operator
+  // server key, which is disclosed in the UI).
   const body = {
     student: buildStudentSnapshot(profile, targetKey),
     goal: String(goal ?? "").trim(),
@@ -56,10 +57,6 @@ export async function runOrchestrator({ profile, targetKey, goal, hours, resumeT
     available_hours_per_week: Number(hours) || 6,
     resume_text: String(resumeText ?? "").slice(0, 12000),
   };
-  if (byok?.apiKey) {
-    body.api_key = byok.apiKey;
-    body.model = byok.model;
-  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 60000);
   let res;

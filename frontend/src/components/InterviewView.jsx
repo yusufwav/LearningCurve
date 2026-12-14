@@ -297,10 +297,12 @@ export default function InterviewView({ profile, setProfile, target, targetKey }
         <div className="byok-panel">
             <div>
               <p className="adm-note" style={{ marginTop: 10, lineHeight: 1.55 }}>
-                Bring your own API key (BYOK): answers are marked by the provider you choose,
-                called directly from this browser. Your key is stored only in this browser ,
-                never sent to LearningCurve&apos;s server. Any OpenAI-compatible endpoint works,
-                e.g. OpenRouter. Without a key, the built-in checklist marker is used.
+                Bring your own API key (BYOK). Your key is stored in this browser&apos;s local storage
+                and is sent only to the provider you choose, directly from this browser. It is not
+                sent to the LearningCurve backend. When AI marking is on, your answer or resume text
+                goes to that provider for scoring; the provider&apos;s privacy terms apply. Any
+                OpenAI-compatible endpoint works, e.g. OpenRouter. Without a key, the built-in
+                checklist marker is used.
               </p>
               <div className="byok-presets">
                 <span className="adm-note">Decision-model presets:</span>

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { applyEvidenceUpdates, buildRunSummary, diffRuns, runOrchestrator } from "../lib/orchestrator.js";
-import { loadByokConfig } from "../lib/aiJudge.js";
 
 const PRESETS = [
   "I want to become a machine learning engineer. What am I missing?",
@@ -36,7 +35,6 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
   const [run, setRun] = useState({ state: "idle", result: null, error: "" });
   const [diff, setDiff] = useState(null);
   const [applyNote, setApplyNote] = useState("");
-  const byok = loadByokConfig();
 
   const execute = async (e) => {
     e?.preventDefault?.();
@@ -150,9 +148,9 @@ export default function IntelligenceView({ profile, setProfile, targetKey, onNav
       </form>
 
       <p className="adm-note intel-mode">
-        {byok?.apiKey
-          ? `AI-assisted mode: ${(byok.model || "your model").split("/").pop()} may extract verified excerpts and write the note.`
-          : "Deterministic mode: no key needed. Add a BYOK key in Interview to let AI help with wording and extraction."}
+        {result?.mode === "ai-assisted"
+          ? "Server-assisted mode: this backend has its own model key. The trace and every score stay deterministic."
+          : "Deterministic mode: every tool, gap and plan here is rule-based. Your BYOK key stays in this browser and is not sent to this endpoint; Interview and Resume use it browser-direct."}
       </p>
 
       {run.state === "loading" && (

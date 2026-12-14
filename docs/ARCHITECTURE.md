@@ -31,7 +31,7 @@ docs/            this file
 }
 ```
 
-Every feature reads/writes this shape (localStorage key `learningcurve-profile-v1` (legacy `skillsetu-profile-v1` read as fallback) in demo; one `user_concept_metrics` table in production). Concept writes go through `applyConceptResult` so trend/attempts/confidence stay consistent.
+Every feature reads/writes this shape. Personal profiles use `learningcurve-profile-v1` (legacy `skillsetu-profile-v1` read as fallback); synthetic demo students use the separate key `learningcurve-demo-v1`, and the two namespaces are never merged. Concept writes go through `applyConceptResult` so trend/attempts/confidence stay consistent. BYOK keys stay in the browser (`learningcurve-byok-v1`) and AI marker calls go browser-direct to the configured provider; see `docs/SECURITY_AND_PRIVACY.md`.
 
 ## Scoring contract
 

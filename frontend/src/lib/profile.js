@@ -2,7 +2,13 @@
 // Persisted to localStorage in the demo; maps 1:1 to a user_concept_metrics table later.
 
 export const PROFILE_STORAGE_KEY = "learningcurve-profile-v1";
+export const DEMO_STORAGE_KEY = "learningcurve-demo-v1";
 const LEGACY_PROFILE_STORAGE_KEY = "skillsetu-profile-v1"; // pre-rename fallback
+
+/** Demo and personal profiles never share a storage key. */
+export function storageKeyFor(profile) {
+  return profile?.mode === "demo" ? DEMO_STORAGE_KEY : PROFILE_STORAGE_KEY;
+}
 
 export const EVIDENCE_TYPES = [
   "self_reported",
@@ -387,6 +393,10 @@ export function sanitizeProfile(raw) {
     evidence,
     orchestratorRuns,
     personaId: typeof raw.personaId === "string" && raw.personaId ? raw.personaId : "custom",
+    // Seeded personas are demo data. Anything explicitly marked real stays real.
+    mode: raw.mode === "real" || raw.mode === "demo"
+      ? raw.mode
+      : (typeof raw.personaId === "string" && raw.personaId && raw.personaId !== "custom" ? "demo" : "real"),
     name: typeof raw.name === "string" && raw.name ? raw.name : "Unknown",
     stream: typeof raw.stream === "string" && raw.stream ? raw.stream : "Unknown",
     year: Math.max(0, Math.floor(finite(raw.year) ?? 0)),
@@ -455,11 +465,16 @@ export function recordTestWin(profile, source) {
   return { ...profile, testWins };
 }
 
-export function loadProfile() {
+export function loadProfile(mode = "real") {
   try {
-    const raw = localStorage.getItem(PROFILE_STORAGE_KEY) ?? localStorage.getItem(LEGACY_PROFILE_STORAGE_KEY);
+    const key = mode === "demo" ? DEMO_STORAGE_KEY : PROFILE_STORAGE_KEY;
+    const raw = localStorage.getItem(key)
+      ?? (mode === "demo" ? null : localStorage.getItem(LEGACY_PROFILE_STORAGE_KEY));
     if (!raw) return null;
-    return sanitizeProfile(JSON.parse(raw));
+    const profile = sanitizeProfile(JSON.parse(raw));
+    if (!profile) return null;
+    // A demo record can never be loaded as a real profile, or the reverse.
+    return profile.mode === mode ? profile : null;
   } catch {
     return null;
   }
@@ -467,7 +482,7 @@ export function loadProfile() {
 
 export function saveProfile(profile) {
   try {
-    localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+    localStorage.setItem(storageKeyFor(profile), JSON.stringify(profile));
   } catch {
     // storage unavailable (private mode etc.), demo continues in-memory
   }

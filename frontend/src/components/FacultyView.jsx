@@ -89,9 +89,12 @@ export default function FacultyView({ profile, result }) {
 
   return (
     <section className="card faculty-card">
-      <span className="eyebrow">Faculty · mentors</span>
+      <span className="eyebrow">Simulated faculty view · demo</span>
       <h2 className="adm-title">The class picture, without naming anyone</h2>
-      <p className="adm-sub">Aggregate patterns only. No student is ranked or labelled here.</p>
+      <p className="adm-sub">
+        Aggregate patterns only. No student is ranked or labelled here. There is no authenticated
+        college student store in this demo; the cohort below is synthetic and kept apart from your profile.
+      </p>
 
       <div className="faculty-student">
         <h3 className="fit-title" style={{ marginTop: 0 }}>

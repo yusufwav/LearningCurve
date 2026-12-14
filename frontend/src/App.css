@@ -550,7 +550,7 @@ html { scrollbar-color: #3d3d46 #000000; scrollbar-width: thin; }::-webkit-scrol
 .detail-evidence ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
 .detail-evidence li { font-size: 10pt; color: var(--text-secondary); line-height: 1.4; }
 .evidence-type { color: var(--accent); letter-spacing: 0.04em; text-transform: lowercase; }
-.evidence-source { color: var(--text-muted); }.evidence-actions { display: inline-flex; gap: 8px; margin-left: 8px; }.evidence-actions .text-link { font-size: 9pt; }
+.evidence-source { color: var(--text-muted); }.mode-badge { display: inline-block; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.3); font-size: 8pt; letter-spacing: 0.04em; text-transform: uppercase; }.mode-badge.demo { border-color: var(--accent-border); color: var(--accent); background: var(--accent-soft); }.mode-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }.evidence-actions { display: inline-flex; gap: 8px; margin-left: 8px; }.evidence-actions .text-link { font-size: 9pt; }
 .detail-evidence.empty { font-size: 10pt; color: var(--text-muted); line-height: 1.4; }
 
 /* ---------- UCI intake + provenance ---------- */

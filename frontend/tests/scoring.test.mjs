@@ -1,7 +1,7 @@
 // Edge-case suite for lib/profile.js + lib/scoring.js. Run: npm test (in frontend/)
 import { PERSONAS } from "../src/lib/data.js";
 import { computeReadiness } from "../src/lib/scoring.js";
-import { addEvidence, applyConceptResult, deriveDocumentsComponent, deriveExperienceComponent, evidenceFor, getConcept, recordTestWin, removeEvidence, sanitizeProfile, updateEvidence } from "../src/lib/profile.js";
+import { DEMO_STORAGE_KEY, PROFILE_STORAGE_KEY, addEvidence, applyConceptResult, deriveDocumentsComponent, deriveExperienceComponent, evidenceFor, getConcept, loadProfile, recordTestWin, removeEvidence, sanitizeProfile, saveProfile, storageKeyFor, updateEvidence } from "../src/lib/profile.js";
 import { DIAGNOSTIC_BANK } from "../src/lib/diagnosticBank.js";
 import { INTERVIEW_BANK } from "../src/lib/interviewBank.js";
 import { academicComponentFromRisk, buildModel1Features, buildPlacementFeatures, buildRealModel1Features, buildRealModel1Provenance, streamForPlacement } from "../src/lib/features.js";
@@ -420,6 +420,28 @@ check("employer requirement never enters the student ledger", (() => {
   return rejected === blank && imported.evidence.length === 0;
 })());
 check("orchestrator runs capped at 8", badEvidence.orchestratorRuns.length === 8);
+
+// Demo and personal profiles must never share storage or leak into each other.
+const memoryStore = new Map();
+globalThis.localStorage = {
+  getItem: (key) => (memoryStore.has(key) ? memoryStore.get(key) : null),
+  setItem: (key, value) => memoryStore.set(key, String(value)),
+  removeItem: (key) => memoryStore.delete(key),
+};
+const realProfile = { ...structuredClone(priya), mode: "real", personaId: "custom", name: "Real Student" };
+const demoPerson = { ...structuredClone(priya), mode: "demo" };
+check("storage keys are separate by mode", storageKeyFor(realProfile) === PROFILE_STORAGE_KEY && storageKeyFor(demoPerson) === DEMO_STORAGE_KEY);
+saveProfile(realProfile);
+const demoWithProgress = applyConceptResult(demoPerson, "python", { scoreDelta: 10, source: "academics" });
+saveProfile(demoWithProgress);
+check("demo operations leave the real profile unchanged", loadProfile("real").name === "Real Student" && getConcept(loadProfile("real"), "python").mastery === 68 && getConcept(loadProfile("demo"), "python").mastery === 78);
+check("a demo record cannot load as a real profile", (() => {
+  memoryStore.set(PROFILE_STORAGE_KEY, JSON.stringify(demoPerson));
+  const result = loadProfile("real");
+  saveProfile(realProfile);
+  return result === null;
+})());
+check("seeded personas sanitize as demo data", sanitizeProfile(structuredClone(priya)).mode === "demo");
 
 check("ml engineer target exists with goals", TARGETS["ml-engineer"]?.conceptTargets?.["ml-basics"] === 85);
 check("new target scores without throwing", Number.isFinite(computeReadiness(arjun, "ml-engineer").index));
