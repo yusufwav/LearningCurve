@@ -1,5 +1,3 @@
-# LearningCurve
-
 [![LearningCurve product showcase — click to play on YouTube](docs/assets/showcase-poster.gif)](https://youtu.be/Mecy4v-rtwQ)
 
 Career and admission readiness for Indian students, grounded in evidence rather
